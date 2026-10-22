@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-22
 **Track:** music-video
-**Verdict:** works (machine gates); the owner's listen is open
+**Verdict:** works; the owner accepted the machine picks
 
 ## Goal
 
@@ -38,8 +38,8 @@ in the Deep*). Songs only; no video yet.
 | Check | Gate | Outcome |
 |---|---|---|
 | Lyric originality | lyrics | pass |
-| Voice likeness | candidate-pick | open (the owner's listen) |
-| Melodic familiarity | candidate-pick | open (the owner's listen) |
+| Voice likeness | candidate-pick | pass: the owner's listen, 2026-10-22 |
+| Melodic familiarity | candidate-pick | pass: the owner's listen, 2026-10-22 |
 | Prompt hygiene (tags) | lyrics | pass: no artist, song or franchise named |
 | Prompt hygiene (shots) | shot-list | n/a: no shots |
 
@@ -88,5 +88,5 @@ owner re-picks with `repick.py` or by naming a seed.
 
 ## Next
 
-- The owner listens to the nine takes and picks, or asks for changes to tags or lyrics.
+- The owner listened on 2026-10-22 and accepted the three machine picks.
 - Then the remaining nine songs; the language fix (WI 2462) before or alongside.
