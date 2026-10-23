@@ -14,7 +14,7 @@
     {
       "lines": 2,
       "kind": "kenburns",
-      "prompt": "a chain of seven stone beacon towers along snowy mountain crests at dusk, the line of towers leading from a narrow mountain pass to a walled city built in tiers up a lone small mountain on the plain",
+      "prompt": "a single tall stone beacon tower standing alone on a high snowy mountain peak at dusk, a great iron fire basket on its top, the next beacon tower only a tiny speck on a far distant peak many miles away, a narrow mountain pass far below, vast empty distances between the peaks",
       "kb": {
         "zoom": "none",
         "pan": "r"
@@ -126,7 +126,7 @@
       4612,
       4613
     ],
-    "stills_n": 3,
+    "stills_n": 5,
     "clips_n": 2,
     "seed_base_stills": 41,
     "seed_base_clips": 901

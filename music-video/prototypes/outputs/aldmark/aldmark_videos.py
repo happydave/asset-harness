@@ -42,6 +42,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("song")
     ap.add_argument("--mode", default="provisional", choices=["assisted", "provisional"])
+    ap.add_argument("--accept-brief-change", action="store_true",
+                    help="re-derive after a brief edit; shots whose prompt changed are re-swept")
     args = ap.parse_args()
     brief_path = HERE / "briefs" / f"{args.song}.brief.json"
     brief = json.loads(brief_path.read_text())
@@ -55,7 +57,8 @@ def main() -> int:
             shutil.copy2(src, dst)
     tools = LangTools(brief["song"].get("language", "en"))
     try:
-        return RB.run(brief_path, out, mode=args.mode, tools=tools)
+        return RB.run(brief_path, out, mode=args.mode, tools=tools,
+                      accept_brief_change=args.accept_brief_change)
     except RB.Stop as e:
         print(str(e), file=sys.stderr)
         return e.code
