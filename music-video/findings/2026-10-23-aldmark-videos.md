@@ -73,3 +73,28 @@ unchanged.
 - The owner watches the cuts and re-picks stills (`repick.py pick <manifest> --shot N --to <asset>
   --by owner`, then `aldmark_videos.py <song>` resumes and re-renders).
 - A Wan hero clip per song once the owner can restart ComfyUI after it.
+
+## Addendum: shot 0 re-prompt and the chained-clip test (2026-10-23)
+
+**Shot 0 of Die Feuerkette** drew seven towers in a row; beacon towers stood miles apart, so the owner
+asked for one in view, or one near and one far. Re-prompted to one tower with the next as a speck on
+a far peak, 5 candidates; all five show that composition. The owner picked seed 41 (`repick.py`, by
+owner).
+
+**Chained Wan clips** (`chain_clip.py`, 1280×720 × 97 f per link, 16 fps, default cleanup without
+sharpen or grade), from the chosen stills of shot 1 (beacon, 3 links, 18.2 s for a 13.3 s window) and
+shot 3 (horde, 2 links, 12.1 s for a 9.2 s window):
+
+- **Cost:** 34.7 min for 3 links and 22.5 min for 2, **about 11.5 min a link** on the R9700,
+  below the skill's 791 s figure.
+- **Seam gate failed on every seam, on acuity only:** −14.0% and −14.9% (beacon), −21.8% (horde),
+  limit ±10%; continuity SSIM passed on all three. By eye, the frames either side of a seam are
+  continuous in content and colour; the frame after is softer in fine texture (rock, crowd).
+- **No drift** across either clip, sampled at start, middle and end: the scene, the watchman and the
+  fortress hold; fire, sparks, torches and the crowd move.
+- A test cut (`watch/Die Feuerkette - animated test (shots 1 and 3).mp4`) puts both clips in place
+  of their stills from a copy of the manifest with the two shots' candidate lists cleared, since a
+  manifest refuses a promoted asset that is not its chosen candidate.
+- ComfyUI on `ai2` restarted by `notdave` after the Wan jobs (ops WI 2473).
+
+**Full animation at this recipe:** 106 links across the three videos (32, 37, 37), about 20 h of GPU.
