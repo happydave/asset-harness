@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-22
 **Track:** music-video
-**Verdict:** works (machine gates); the owner's listen is open
+**Verdict:** works; the owner accepted all twelve picks
 
 ## Goal
 
@@ -29,8 +29,8 @@ own `en` is asset-harness WI 2462); Audiobox Aesthetics; WhisperX `small` for th
 | Check | Gate | Outcome |
 |---|---|---|
 | Lyric originality | lyrics | pass |
-| Voice likeness | candidate-pick | open (the owner's listen) |
-| Melodic familiarity | candidate-pick | open (the owner's listen) |
+| Voice likeness | candidate-pick | pass: the owner's listen, 2026-10-23 |
+| Melodic familiarity | candidate-pick | pass: the owner's listen, 2026-10-23 |
 | Prompt hygiene (tags) | lyrics | pass: no artist, song or franchise named |
 | Prompt hygiene (shots) | shot-list | n/a: no shots |
 
@@ -69,5 +69,7 @@ they burn, I'll take my axe, and I'll open up the door."*). The accent is the ow
 
 ## Next
 
-- The owner listens and picks; MP3s of the twelve picks in album order are in
+- The owner listened on 2026-10-23 and accepted all twelve picks. The Scottish accent does not come
+  through cleanly or consistently on the dwarven songs; the owner accepted that rather than re-rolling.
+  MP3s of the twelve picks in album order are in
   `prototypes/outputs/aldmark/listen/` (gitignored).
