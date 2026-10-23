@@ -1,0 +1,134 @@
+{
+  "name": "aldmark_die_feuerkette_video",
+  "song": {
+    "name": "aldmark_die_feuerkette",
+    "seconds": 165.0,
+    "bpm": 92,
+    "key": "E minor",
+    "tags": "epic dark folk, medieval battle hymn, war drums, taiko, nyckelharpa, low male choir chants, building intensity, powerful haunting female lead vocal",
+    "lyrics": "[verse]\nSieben Feuer auf sieben Höhen,\nvon der Kehle bis zum Wachenfels.\nBrennt das erste, wird keiner gehen —\nbrennt das letzte, dann brennt die Welt.\n\n[verse]\nHedwig stand auf den Mauern der Torwacht,\nvierzig Nächte, kein Schlaf, keine Ruh.\nUnter ihr brüllte die südliche Sturmnacht,\nund sie rief in das Dunkel: „Nur zu!\"\n\n[pre-chorus]\n(Zündet die Feuer! Zündet die Feuer!)\n\n[chorus - anthemic]\nBrenne, brenne, Kette aus Licht,\nvon Gipfel zu Gipfel, verlösche nicht!\nSolang' eine Flamme die Zinnen erhellt,\nsolange steht die Kehle, solange sie hält.\n\n[verse]\nSie kamen wie Regen, sie kamen wie Schnee,\nsie füllten die Kehle mit Eisen und Weh.\nDoch oben die Mauer, und oben das Licht,\nund unten das Dunkel — es brach sie nicht.\n\n[bridge - soft]\nAm einundvierzigsten Morgen\nwar der Süden still.\n\n[chorus - anthemic]\nBrenne, brenne, Kette aus Licht,\nvon Gipfel zu Gipfel, verlösche nicht!\nSolang' eine Flamme die Zinnen erhellt,\nsolange steht die Kehle, solange sie hält.\n",
+    "language": "de"
+  },
+  "style": "dark painterly fantasy concept art, medieval central European fortress architecture, dramatic firelight against cold blue night, cinematic wide composition, richly detailed, muted palette with glowing embers, atmospheric haze",
+  "shots": [
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "a chain of seven stone beacon towers along snowy mountain crests at dusk, the line of towers leading from a narrow mountain pass to a walled city built in tiers up a lone small mountain on the plain",
+      "kb": {
+        "zoom": "none",
+        "pan": "r"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "a stone beacon tower on a snowy peak bursting into towering flame at night, a cloaked watchman with a torch silhouetted beside the great brazier, sparks streaming into the wind",
+      "kb": {
+        "zoom": "in",
+        "pan": "u"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "a stern woman commander in battered iron-grey plate armour and a dark cloak standing on the battlements of a fortress that spans a narrow mountain pass, night storm, torchlight on her face, unbowed",
+      "kb": {
+        "zoom": "in",
+        "pan": "c"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "a vast horde of orcs with torches and crude iron weapons filling a narrow mountain pass far below a towering fortress wall, storm clouds, rain, menace",
+      "kb": {
+        "zoom": "out",
+        "pan": "c"
+      }
+    },
+    {
+      "lines": 1,
+      "kind": "kenburns",
+      "prompt": "soldiers in medieval armour throwing torches into a great iron beacon brazier atop a tower, flames roaring upward, sparks everywhere",
+      "kb": {
+        "zoom": "in",
+        "pan": "u"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "a line of beacon fires burning on mountain peak after mountain peak across a dark range at night, seen from far away, a chain of light against the black sky",
+      "kb": {
+        "zoom": "none",
+        "pan": "l"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "medieval defenders with spears and banners lining a fortress wall, lit from below by firelight, smoke and embers, determined faces",
+      "kb": {
+        "zoom": "in",
+        "pan": "r"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "a desperate siege in a mountain pass under falling rain and snow, arrows in the air, fire on the walls, orcs climbing ladders, chaos below and resolve above",
+      "kb": {
+        "zoom": "out",
+        "pan": "c"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "a fortress wall holding in the night, firelit defenders above and a sea of darkness below, the light of the wall pushing back the dark",
+      "kb": {
+        "zoom": "in",
+        "pan": "d"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "grey dawn over a silent mountain pass after a battle, smoke rising, the armoured woman commander alone on the wall looking south, stillness",
+      "kb": {
+        "zoom": "out",
+        "pan": "c"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "beacon fires glowing on the snowy crests at night, a chain of flame from peak to peak, triumphant and solemn",
+      "kb": {
+        "zoom": "none",
+        "pan": "r"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "a walled city built in tiers up a lone small mountain at night, a great beacon fire burning on its summit, the mountain range and the pass on the far horizon",
+      "kb": {
+        "zoom": "out",
+        "pan": "c"
+      }
+    }
+  ],
+  "candidates": {
+    "song_seeds": [
+      4611,
+      4612,
+      4613
+    ],
+    "stills_n": 3,
+    "clips_n": 2,
+    "seed_base_stills": 41,
+    "seed_base_clips": 901
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "name": "aldmark_doon_in_the_deep_video",
+  "song": {
+    "name": "aldmark_doon_in_the_deep",
+    "seconds": 180.0,
+    "bpm": 78,
+    "key": "D minor",
+    "tags": "dark folk, work song, anvil and hammer percussion, low drums, bagpipe drone, deep male choir, cavern reverb, heavy, steadfast, deep bass male lead vocal, Scottish accent",
+    "lyrics": "[verse]\nWe cut the stair by lantern light\na thousand fathoms doon,\nwhere never sun has kissed the stane\nnor ever shone the moon.\n\n[verse]\nThe Brief Folk sing o' summer, lads,\no' barley, wine and gold,\nbut we hae kept the auld ways here,\nfor the deep is dark and cold.\n\n[chorus]\nDoon in the deep, doon in the deep,\nthe stane remembers, the stane disnae sleep.\nStrike for yer faither, strike for yer kin,\nhold back the dark, keep the hearth-fire in.\n\n[verse]\nThere's things that crawl beneath the roots\nthat never learned a name,\nthey come when lanterns gutter low,\nand we meet them all the same.\n\n[verse]\nThree hundred winters I hae seen,\nI stood on Torwacht's wall,\nI kent the Iron Lady, lads,\nthe bravest o' them all.\n\n[bridge - spoken low]\nShe went doon intae the dark that night.\nShe didnae come back up.\nAnd the south went quiet.\n\n[chorus]\nDoon in the deep, doon in the deep,\nthe stane remembers, the stane disnae sleep.\nStrike for yer faither, strike for yer kin,\nhold back the dark, keep the hearth-fire in.\n",
+    "language": "en"
+  },
+  "style": "dark painterly fantasy concept art, deep underground dwarven halls carved from living stone, warm coal-fire and lantern glow against deep black shadow, drifting smoke, cinematic, richly detailed, muted earthy palette",
+  "shots": [
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "stocky bearded dwarves cutting a stone stairway downward by lantern light into an immense dark shaft, hammers and chisels, dust in the lantern beams",
+      "kb": {
+        "zoom": "in",
+        "pan": "d"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "an immense underground hall far beneath a mountain, carved pillars rising into darkness, coal lanterns burning, no sky anywhere",
+      "kb": {
+        "zoom": "out",
+        "pan": "c"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "far above on the surface, a bright sunny human market town with barley fields, wine barrels and golden summer light, carefree people",
+      "kb": {
+        "zoom": "none",
+        "pan": "r"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "dwarven warriors in heavy plate armour with axes and round shields guarding the mouth of a deep tunnel, coal lanterns hung on chains, grim and watchful",
+      "kb": {
+        "zoom": "in",
+        "pan": "c"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "dwarves hammering at anvils in a great forge hall, showers of sparks, ancestral faces carved into the stone walls above them",
+      "kb": {
+        "zoom": "in",
+        "pan": "u"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "a warm dwarven hearth hall with a great coal fire, dwarf families gathered close, smoke drawn up through carved vents, safety against the dark",
+      "kb": {
+        "zoom": "out",
+        "pan": "c"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "pale blind eyeless creatures crawling out of cracks in deep black rock toward a guttering lantern, many-limbed and wet, horror at the edge of the light",
+      "kb": {
+        "zoom": "in",
+        "pan": "c"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "a line of armoured dwarves with lanterns and axes meeting pale crawling creatures in a narrow tunnel, shields locked, steadfast",
+      "kb": {
+        "zoom": "in",
+        "pan": "r"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "an ancient white-bearded dwarf veteran with a scarred face sitting by a coal fire, staring into the embers, remembering, deep sorrow and pride",
+      "kb": {
+        "zoom": "in",
+        "pan": "c"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "long ago, a stocky dwarf in armour standing beside a tall armoured human woman commander on a fortress wall in a mountain pass at night, beacon fires burning",
+      "kb": {
+        "zoom": "none",
+        "pan": "l"
+      }
+    },
+    {
+      "lines": 3,
+      "kind": "kenburns",
+      "prompt": "an armoured woman walking alone down into a vast black chasm beneath a mountain pass, no torch, while a single dwarf watches from the edge above with a lantern",
+      "kb": {
+        "zoom": "in",
+        "pan": "d"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "a column of dwarves with lanterns marching down a great carved stairway into the deep, a river of small lights descending into darkness",
+      "kb": {
+        "zoom": "out",
+        "pan": "d"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "a single coal lantern glowing at the bottom of an endless dark shaft, everything else black",
+      "kb": {
+        "zoom": "out",
+        "pan": "c"
+      }
+    }
+  ],
+  "candidates": {
+    "song_seeds": [
+      4611,
+      4612,
+      4613
+    ],
+    "stills_n": 3,
+    "clips_n": 2,
+    "seed_base_stills": 41,
+    "seed_base_clips": 901
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "name": "aldmark_namen_im_stein_video",
+  "song": {
+    "name": "aldmark_namen_im_stein",
+    "seconds": 190.0,
+    "bpm": 58,
+    "key": "D minor",
+    "tags": "dark folk lament, a cappella opening, solo cello, sparse harp, cathedral reverb, whispered layered voices, mournful, intimate haunting female vocal, slow",
+    "lyrics": "[intro - a cappella]\nIch singe die Namen, die keiner mehr kennt,\nich singe sie leise, solang' die Kerze brennt.\n\n[verse]\nAlbrecht und Wilhelm, Gerlind und Ruth —\nsie gaben der Kehle ihr Herz und ihr Blut.\nDie Mauer ist kalt, und die Schrift ist verweht,\ndas Moos füllt die Kerben, wo ein Name noch steht.\n\n[verse]\nIch lege die Hand auf den Namen der Frau,\ndie starb an der Torwacht im Morgengrau.\n\n[chorus]\nVergesst sie nicht, vergesst sie nicht,\nsie stehen im Stein, sie stehen im Licht.\nUnd wenn ich verstumme, wer singt dann für sie?\nWer singt dann für sie? — Niemand. Nie.\n\n[verse]\nEinst waren wir hundert, die Stadt stand und schwieg,\nvon Abend bis Morgen, ein Name, ein Lied.\nNun bin ich die Letzte, die Gassen sind leer —\nman feiert da unten und hört mich nicht mehr.\n\n[bridge - whispered]\n(Hedwig… Konrad… Mechthild… Ulrich… Adelheid…)\n\n[chorus]\nVergesst sie nicht, vergesst sie nicht,\nsie stehen im Stein, sie stehen im Licht.\nUnd wenn ich verstumme, wer singt dann für sie?\nWer singt dann für sie? — Niemand. Nie.\n",
+    "language": "de"
+  },
+  "style": "dark painterly fantasy concept art, intimate candlelit night, cold weathered stone and warm candle glow, deep shadows, melancholy, quiet cinematic composition, richly detailed, muted palette, soft atmospheric haze",
+  "shots": [
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "a lone woman in a dark hooded robe holding a single candle before a vast wall of carved names cut into a mountain cliff face at night, tiny against the stone",
+      "kb": {
+        "zoom": "in",
+        "pan": "c"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "close view of rows of names carved in weathered grey stone, warm candlelight raking across the letters, deep cut inscriptions in an old script",
+      "kb": {
+        "zoom": "none",
+        "pan": "r"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "moss and lichen filling worn carved letters in cold stone, inscriptions half erased by weather, dew glistening in candlelight",
+      "kb": {
+        "zoom": "in",
+        "pan": "l"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "a woman's hand resting gently on a single carved name in a cold stone wall, a candle held close, reverent",
+      "kb": {
+        "zoom": "in",
+        "pan": "c"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "a woman singer in a dark hooded robe in profile, eyes closed, singing softly, her face lit only by the candle she holds, the stone wall behind her",
+      "kb": {
+        "zoom": "in",
+        "pan": "c"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "a vast cliff wall of carved names above a sleeping walled city at night, one tiny candle flame on a ledge where a lone singer stands",
+      "kb": {
+        "zoom": "out",
+        "pan": "c"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "long ago, a hundred women in hooded robes holding candles in rows before a great wall of carved names, a silent crowd of townsfolk standing listening in the dark, solemn vigil",
+      "kb": {
+        "zoom": "none",
+        "pan": "r"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "seen from a high cliff ledge, the streets of a city far below glowing with festival lanterns and crowds of masked revellers, a lone hooded singer with a candle in the foreground, alone",
+      "kb": {
+        "zoom": "out",
+        "pan": "d"
+      }
+    },
+    {
+      "lines": 1,
+      "kind": "kenburns",
+      "prompt": "faint ghostly figures of soldiers in old armour standing within the stone of a carved wall, barely visible in the candlelight, watchful",
+      "kb": {
+        "zoom": "in",
+        "pan": "c"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "a single candle flame before carved names in stone, the letters faintly glowing as if remembered",
+      "kb": {
+        "zoom": "in",
+        "pan": "u"
+      }
+    },
+    {
+      "lines": 2,
+      "kind": "kenburns",
+      "prompt": "a candle guttering out at the foot of a vast wall of names, grey dawn light creeping over the cliff, the singer gone",
+      "kb": {
+        "zoom": "out",
+        "pan": "c"
+      }
+    }
+  ],
+  "candidates": {
+    "song_seeds": [
+      4611,
+      4612,
+      4613
+    ],
+    "stills_n": 3,
+    "clips_n": 2,
+    "seed_base_stills": 41,
+    "seed_base_clips": 901
+  }
+}
