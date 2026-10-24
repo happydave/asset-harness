@@ -98,3 +98,27 @@ shot 3 (horde, 2 links, 12.1 s for a 9.2 s window):
 - ComfyUI on `ai2` restarted by `notdave` after the Wan jobs (ops WI 2473).
 
 **Full animation at this recipe:** 106 links across the three videos (32, 37, 37), about 20 h of GPU.
+
+## Addendum: full animation of the three videos (2026-10-23 to 2026-10-24)
+
+`aldmark_animate.py` chained a Wan clip from every shot's chosen still, 106 links in all (32, 37, 37), in
+~103-minute batches on `ai2` under reeve claims, about 11.4 min a link; ComfyUI restarted by the driver after
+each batch. Rendered `<song>_animated.mp4` for all three.
+
+- **Seam gate:** most seams fail it, on acuity (−10% to −31%) and on some, continuity (gap up to 0.13, shot 5
+  of Die Feuerkette, where flickering beacon points dominate a dark frame). By eye the seams read as a softening
+  step, not a jump; the owner accepted the joins on the test cut.
+- **Black links:** links 3–5 of Doon in the Deep's shot 0 came back black (mean luma 16 on every sampled frame)
+  and each later link chained from the black frame; a scan of all 106 links found no others. Regenerated with
+  the same seed and came back normal, so the failure was transient. The driver now checks each new link,
+  moves a black one aside (`videos/<song>/quarantine/`), retries once with a seed offset of 1000, and stops if it
+  is black again; the check was run on the black link (true) and two good ones including the darkest real shot
+  (false).
+- **Drift grows with chain length:** Die Feuerkette shot 0 goes from dusk to night over 6 links; Doon in the
+  Deep shot 12 turns harsh and greenish over 7; Namen im Stein shot 10 invents a hooded figure walking in.
+  Shots of 2–3 links hold.
+- **Motion that chaining cannot carry:** the owner saw crowds moving both ways reverse at seams and speeds
+  change; uniform motion (the horde in the pass) survives. Arrows in flight read as slow and string-pulled, not
+  ballistic. Momentum and per-actor direction are not in a still frame, so a link cannot inherit them.
+- **Link count:** a shot needing 2 links for a window 0.04 s past one link's length (Doon shots 6–8) spent a
+  whole link each; a short hold of the last frame would have served.
