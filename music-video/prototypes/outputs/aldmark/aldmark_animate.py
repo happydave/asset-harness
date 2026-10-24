@@ -39,6 +39,30 @@ POST = {
 }
 
 
+# A link whose every sampled frame is at or below this mean luma (16 is black in limited range) is
+# black: Wan returned nothing, and a link chained from it starts from black too.
+BLACK_YAVG = 17.0
+BLACK_RETRY_SEED_OFFSET = 1000
+
+
+def is_black(link: Path) -> bool:
+    r = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(link), "-vf",
+                        "select='not(mod(n,24))',signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-",
+                        "-f", "null", "-"], capture_output=True, text=True)
+    vals = [float(l.split("=")[1]) for l in r.stdout.splitlines() if "YAVG=" in l]
+    return bool(vals) and max(vals) <= BLACK_YAVG
+
+
+def quarantine(stem: Path, n: int, run: Path, attempt: int) -> None:
+    """Move a black link n, the seam frames cut from it and the shot's concat aside."""
+    work = stem.parent / f"{stem.name}_links"
+    dest = run / "quarantine" / f"{stem.name}_link{n:02d}_try{attempt}"
+    dest.mkdir(parents=True, exist_ok=True)
+    for p in [work / f"link{n:02d}.mp4", *work.glob(f"seam{n:02d}_*.png"), stem.with_suffix(".mp4")]:
+        if p.exists():
+            p.rename(dest / p.name)
+
+
 def links_on_disk(stem: Path) -> int:
     return len(list((stem.parent / f"{stem.name}_links").glob("link*.mp4")))
 
@@ -99,15 +123,21 @@ def main() -> int:
             if not claim_live(args.wi):
                 stopped = f"no live claim on ai2 for WI {args.wi} before shot {i} link {n}"
                 break
-            seed = 3000 + song_no * 200 + i * 10
-            print(f"== shot {i} link {n}/{need} (window {window:.1f}s) seed {seed}", flush=True)
-            r = subprocess.run([sys.executable, str(PROTO / "chain_clip.py"), "--image", str(run / s["asset"]),
-                                "--links", str(n), "--width", "1280", "--height", "720", "--seed", str(seed),
-                                "--out", str(stem), "--prompt", motions[i]], capture_output=True, text=True)
-            tail = [l for l in r.stdout.splitlines() + r.stderr.splitlines() if "waiting" not in l][-2:]
-            print("   " + " | ".join(tail), flush=True)
+            for attempt, offset in enumerate((0, BLACK_RETRY_SEED_OFFSET)):
+                seed = 3000 + song_no * 200 + i * 10 + offset
+                print(f"== shot {i} link {n}/{need} (window {window:.1f}s) seed {seed}", flush=True)
+                r = subprocess.run([sys.executable, str(PROTO / "chain_clip.py"), "--image", str(run / s["asset"]),
+                                    "--links", str(n), "--width", "1280", "--height", "720", "--seed", str(seed),
+                                    "--out", str(stem), "--prompt", motions[i]], capture_output=True, text=True)
+                tail = [l for l in r.stdout.splitlines() + r.stderr.splitlines() if "waiting" not in l][-2:]
+                print("   " + " | ".join(tail), flush=True)
+                link = stem.parent / f"{stem.name}_links" / f"link{n:02d}.mp4"
+                if not link.exists() or not is_black(link):
+                    break
+                quarantine(stem, n, run, attempt)
+                print(f"   link {n} came out black; moved aside", flush=True)
             if links_on_disk(stem) < n:
-                stopped = f"shot {i} link {n} was not produced (exit {r.returncode})"
+                stopped = f"shot {i} link {n} was not produced, or black twice (exit {r.returncode})"
                 break
         if stopped:
             break
