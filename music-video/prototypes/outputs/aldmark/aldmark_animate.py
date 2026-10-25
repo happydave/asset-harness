@@ -149,6 +149,13 @@ def main() -> int:
         have = links_on_disk(stem)
         if have >= need and stem.with_suffix(".mp4").exists():
             continue
+        if have >= need:
+            # Every link is on disk but the joined clip is not (moved aside with a later link): rejoin.
+            subprocess.run([sys.executable, str(PROTO / "chain_clip.py"), "--image", str(run / s["asset"]),
+                            "--links", str(need), "--width", "1280", "--height", "720", "--seed", "0",
+                            "--out", str(stem), "--prompt", motions[i]], capture_output=True, text=True)
+            print(f"== shot {i}: rejoined {need} links", flush=True)
+            continue
         for n in range(max(have, 0) + 1, need + 1):
             left = args.budget_min - (time.time() - t0) / 60
             if left < LINK_MIN:
