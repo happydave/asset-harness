@@ -14,7 +14,7 @@
     {
       "lines": 2,
       "kind": "kenburns",
-      "prompt": "a single tall stone beacon tower standing alone on a high snowy mountain peak at dusk, a great iron fire basket on its top, the next beacon tower only a tiny speck on a far distant peak many miles away, a narrow mountain pass far below, vast empty distances between the peaks",
+      "prompt": "a single tall stone beacon tower standing alone on a high snowy mountain peak at dusk, seen from a distance so the whole tower and the burning iron fire basket on its top sit in the lower half of the frame with wide open sky above it, the next beacon tower only a tiny speck on a far distant peak many miles away, vast empty distances between the peaks",
       "kb": {
         "zoom": "none",
         "pan": "r"
@@ -59,7 +59,7 @@
     {
       "lines": 2,
       "kind": "kenburns",
-      "prompt": "a line of beacon fires burning on mountain peak after mountain peak across a dark range at night, seen from far away, a chain of light against the black sky",
+      "prompt": "two or three distant beacon fires burning on far separate mountain peaks across a dark range at night, many miles apart, each only a tiny point of flame, the rest of the range dark and quiet under a vast night sky",
       "kb": {
         "zoom": "none",
         "pan": "l"
