@@ -10,7 +10,9 @@ Everything runs on the workstation. Commands run from `prototypes/`.
 1. **Write the script.** Copy `inputs/sample.script.json`. One section per topic. Put `[[shot-id]]`
    before the word each later shot starts on. Add a lexicon entry for any name the voice may misread.
 2. **Draft it.** `python3 narrate.py <script> --out outputs/<name>`. This writes the takes, alignment,
-   `manifest.json`, `capture-sheet.md` and `<name>.mp4`; captures not yet recorded show as slates.
+   `manifest.json`, `capture-sheet.md`, `<name>.srt` and `<name>.mp4` with captions burned in;
+   captures not yet recorded show as slates. If a caption covers the action in a shot, set that
+   shot's `captions` to `top` (or `off`).
 3. **Hand the owner the capture sheet.** `outputs/<name>/capture-sheet.md` says what to record and for
    how long. Clips go in `outputs/<name>/captures/<shot-id>.mp4`.
 4. **Re-run** once clips arrive. Set a capture's `in_point` in the script when its useful part starts

@@ -52,7 +52,9 @@ def main():
     check("an untimed word starts midway between its neighbours' starts", sp[3]["start"] == 1.15, str(sp[3]))
     check("a word scored below 0.3 is low", sp[5]["confidence"] == "low")
     check("a word scored 0.8 is high", sp[4]["confidence"] == "high")
-    ki5 = next(w for w in m["written"] if w["text"] == "KI5")
+    ki5 = next((w for w in m["written"] if w["text"] == "KI5"), None)
+    check("a lexicon word keeps its written form", ki5 is not None, str([w["text"] for w in m["written"]]))
+    ki5 = ki5 or {"start": None, "end": None, "confidence": None}
     check("a written word starts at its first spoken token", ki5["start"] == 1.15, str(ki5))
     check("a written word ends at its last spoken token", ki5["end"] == 2.0, str(ki5))
     check("a written word with a low token is low", ki5["confidence"] == "low")

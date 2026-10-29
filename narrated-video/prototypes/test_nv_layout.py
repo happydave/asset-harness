@@ -73,6 +73,19 @@ def main():
         check("a still resolves relative to the script",
               (run / sh["s2a"]["asset"]).resolve() == (tmp / "still.png").resolve(), sh["s2a"]["asset"])
         check("output is 1920x1080 at 30 fps", (m["size"], m["fps"]) == ([1920, 1080], 30))
+        check("the captions, joined, are the section's written words in order",
+              " ".join(" ".join(c["lines"]) for c in m["captions"]) == "Zero one two three.", str(m["captions"]))
+        check("captions take their times from the words", m["captions"][0]["start"] == m["words"][0]["start"])
+
+        sc_top = make(tmp, "kenburns")
+        sc_top.sections[0].shots[1].captions = "top"
+        mt = L.layout(sc_top, rec(10.0), al([0.4, 1.0, 3.0, 3.6]), run)
+        s1b_start = next(s["start"] for s in mt["shots"] if s["id"] == "s1b")
+        tops = [c for c in mt["captions"] if c["placement"] == "top"]
+        check("a top shot's words get top captions, starting at or after the shot",
+              tops and tops[0]["start"] >= s1b_start and tops[0]["lines"] == ["two three."], str(mt["captions"]))
+        check("a shot carries its caption placement into the manifest",
+              next(s for s in mt["shots"] if s["id"] == "s1b")["captions"] == "top")
 
         # even split when a silent section gives no durations
         sc2 = make(tmp, "kenburns")
@@ -98,6 +111,8 @@ def main():
         lowal = al([0.4, 1.0, 3.0, 3.6], ["high", "high", "low", "high"])
         m3 = L.layout(sc, rec(10.0), lowal, run)
         check("a low-confidence cue lays out with a warning", any("'s1b'" in w for w in m3["warnings"]), str(m3["warnings"]))
+        check("a caption on a low-confidence word is flagged in the warnings",
+              any(w.startswith("caption at") for w in m3["warnings"]), str(m3["warnings"]))
         try:
             L.layout(sc, rec(10.0), lowal, run, final=True)
             check("a low-confidence cue refuses under final", False, "laid out")

@@ -12,7 +12,8 @@ Pipeline, ffmpeg on the workstation:
   2. each section's segments -> one section file, crossfaded at the shot boundaries;
   3. the voice track: each section's take placed at its voice start in silence, exactly the video's
      length;
-  4. the sections crossfaded at their boundaries, muxed with the voice, encoded once (h264 + aac).
+  4. the sections crossfaded at their boundaries, the manifest's captions burned in with libass, muxed
+     with the voice, encoded once (h264 + aac).
 
 A draft render allows slates and short captures (warned); `final=True` refuses both.
 """
@@ -29,8 +30,11 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent / "music-video" / "prototypes"))
 import render as MV  # noqa: E402  (importable only after the path line above)
 
+import nv_captions as K  # noqa: E402
+
 XFADE = MV.XFADE
 RATE = 48000
+FONT_DIR = "/usr/share/fonts/truetype/dejavu"
 EPS = 1e-6
 
 
@@ -87,6 +91,11 @@ def _chain(inputs: list[Path], boundaries: list[float]) -> tuple[list[str], str,
         steps.append(f"{prev}[{i}:v]xfade=transition=fade:duration={XFADE}:offset={boundaries[i]:.3f}[v{i}]")
         prev = f"[v{i}]"
     return args, ";".join(steps), prev
+
+
+def _filter_path(path: Path) -> str:
+    """A path as an ffmpeg filter option value: quoted, with the quote and backslash escaped."""
+    return "'" + str(path).replace("\\", "\\\\").replace("'", "'\\''") + "'"
 
 
 def check_final(m: dict, run_dir: Path) -> list[str]:
@@ -172,6 +181,13 @@ def render(m: dict, run_dir: Path, out: Path) -> Path:
 
     voice = voice_track(m, run_dir, work / "voice.wav")
     args, graph, label = _chain(sec_files, sec_bounds)
+    cues = m.get("captions", [])
+    if K.drawable(cues):
+        ass = work / "captions.ass"
+        ass.write_text(K.ass(cues))
+        burn = f"subtitles=filename={_filter_path(ass)}:fontsdir={_filter_path(Path(FONT_DIR))}"
+        graph = (graph + ";" if graph else "") + f"{label if graph else '[0:v]'}{burn}[burned]"
+        label = "[burned]"
     cmd = ["ffmpeg", "-nostdin", "-y", "-loglevel", "error", *args, "-i", str(voice)]
     cmd += (["-filter_complex", graph, "-map", label] if graph else ["-map", "0:v"])
     cmd += ["-map", f"{len(sec_files)}:a", "-t", f"{m['duration']:.3f}", "-c:v", "libx264", "-crf", "20",

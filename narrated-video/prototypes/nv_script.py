@@ -22,6 +22,7 @@ from pathlib import Path
 
 KINDS = ("capture", "still", "kenburns", "card")
 BACKENDS = ("kokoro-local", "owner-recorded")
+PLACEMENTS = ("bottom", "top", "off")
 DEFAULT_LEAD_IN = 0.5
 DEFAULT_TAIL = 0.8
 SILENT_SUM_TOL = 0.05
@@ -47,6 +48,7 @@ class Shot:
     title: str = ""
     subtitle: str = ""
     duration: float | None = None
+    captions: str = "bottom"
 
 
 @dataclass
@@ -157,7 +159,10 @@ def _shot(d: dict, section_id: str, silent: bool) -> Shot:
     sh = Shot(id=sid, kind=kind, section=section_id, asset=d.get("asset", ""), record=d.get("record", ""),
               in_point=float(d.get("in_point", 0.0)), kb=d.get("kb", {"zoom": "in", "pan": "c"}),
               title=d.get("title", ""), subtitle=d.get("subtitle", ""),
-              duration=float(d["duration"]) if "duration" in d else None)
+              duration=float(d["duration"]) if "duration" in d else None,
+              captions=d.get("captions", "bottom"))
+    if sh.captions not in PLACEMENTS:
+        raise ScriptError(f"shot {sid!r}: captions must be one of {', '.join(PLACEMENTS)}, not {sh.captions!r}")
     if kind in ("still", "kenburns") and not sh.asset:
         raise ScriptError(f"shot {sid!r}: a {kind} shot needs an asset")
     if kind == "capture" and not sh.record.strip():

@@ -5,7 +5,8 @@
     python3 narrate.py <script> --out <dir> --final      # refuses slates, short captures, low-confidence cues
 
 Writes under <dir>: narration/ (takes and recipes), alignment/, manifest.json, capture-sheet.md, cards/,
-work/ and <name>.mp4. Every stage runs every time; resuming and caching are not here yet.
+work/, <name>.srt and <name>.mp4 (captions burned in). Every stage runs every time; resuming and caching
+are not here yet.
 """
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ import time
 from pathlib import Path
 
 import nv_align as A
+import nv_captions as K
 import nv_cards as C
 import nv_layout as L
 import nv_render as R
@@ -47,6 +49,8 @@ def run(script_path: Path, out: Path, *, final: bool = False) -> Path:
     slates = sum(s["kind"] == "slate" for s in m["shots"])
     print(f"layout   {m['duration']:.2f}s, {len(m['shots'])} shots, {slates} slate(s) -> manifest.json, capture-sheet.md")
     C.render_cards(m, out)
+    srt = K.write_srt(m["captions"], out / f"{sc.name}.srt")
+    print(f"captions {len(m['captions'])} cues -> {srt.name}")
     t = time.time()
     video = R.render(m, out, out / f"{sc.name}.mp4")
     print(f"render   {video} ({time.time() - t:.1f}s; {time.time() - t0:.1f}s in all)")

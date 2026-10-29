@@ -1,0 +1,73 @@
+1
+00:00:00,820 --> 00:00:03,821
+This is a short test of the narrated video
+track.
+
+2
+00:00:04,062 --> 00:00:08,083
+It runs on one workstation, with a local
+voice and no network.
+
+3
+00:00:08,443 --> 00:00:11,345
+Every cut you see is placed by the
+narration itself.
+
+4
+00:00:12,246 --> 00:00:15,951
+Here is a screenshot, drifting slowly
+while the voice describes it.
+
+5
+00:00:16,272 --> 00:00:19,557
+A slow move keeps a still image alive on
+screen.
+
+6
+00:00:19,898 --> 00:00:23,644
+The words decide when the picture changes,
+not the other way round.
+
+7
+00:00:25,525 --> 00:00:30,228
+The tank truck mods began with one
+request: carry water, not just fuel.
+
+8
+00:00:30,529 --> 00:00:34,331
+KI5 built the truck we started from, and
+we only patched it.
+
+9
+00:00:34,592 --> 00:00:38,914
+The pump runs from the engine, so the
+truck must be running to fill its tank.
+
+10
+00:00:39,755 --> 00:00:44,162
+When the tank is full, the extra weight
+changes how the truck brakes and turns.
+
+11
+00:00:44,564 --> 00:00:48,229
+Nobody has recorded that clip yet, so a
+slate stands in for it.
+
+12
+00:00:50,070 --> 00:00:54,855
+That is the whole pipeline: a script, a
+voice, and pictures placed on its words.
+
+13
+00:00:55,215 --> 00:00:59,039
+The capture sheet in the output folder
+lists every clip still to record,
+
+14
+00:00:59,119 --> 00:01:01,041
+and how long each one must run.
+
+15
+00:01:01,402 --> 00:01:04,684
+Captions, music, and the owner's own voice
+come next.

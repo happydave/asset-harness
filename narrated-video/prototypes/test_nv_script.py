@@ -145,6 +145,11 @@ def main():
     refuses("a duration on a narrated section's shot",
             mutate(lambda d: d["sections"][0]["shots"][1].update(duration=2.0)), "s1b")
     refuses("no sections", mutate(lambda d: d.update(sections=[])), "no sections")
+    top = S.from_dict(mutate(lambda d: d["sections"][0]["shots"][1].update(captions="top")))
+    check("a shot's caption placement loads", top.sections[0].shots[1].captions == "top")
+    check("caption placement defaults to bottom", sc.sections[0].shots[0].captions == "bottom")
+    refuses("an unknown caption placement", mutate(lambda d: d["sections"][0]["shots"][1].update(captions="side")),
+            "'s1b'")
 
     print()
     if FAILS:
