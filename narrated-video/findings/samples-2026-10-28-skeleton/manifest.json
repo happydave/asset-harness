@@ -1,0 +1,1401 @@
+{
+  "name": "sample",
+  "size": [
+    1920,
+    1080
+  ],
+  "fps": 30,
+  "duration": 65.725,
+  "final": false,
+  "sections": [
+    {
+      "id": "intro",
+      "heading": "What this is",
+      "start": 0.0,
+      "end": 24.725,
+      "voice": "narration/intro.wav",
+      "voice_start": 0.5
+    },
+    {
+      "id": "trucks",
+      "heading": "The tank truck",
+      "start": 24.725,
+      "end": 49.25,
+      "voice": "narration/trucks.wav",
+      "voice_start": 25.225
+    },
+    {
+      "id": "close",
+      "heading": "What comes next",
+      "start": 49.25,
+      "end": 65.725,
+      "voice": "narration/close.wav",
+      "voice_start": 49.75
+    }
+  ],
+  "shots": [
+    {
+      "id": "intro-title",
+      "section": "intro",
+      "kind": "card",
+      "start": 0.0,
+      "end": 12.096,
+      "asset": "cards/intro-title.png",
+      "card": {
+        "title": "Narrated Video",
+        "subtitle": "A walking skeleton"
+      }
+    },
+    {
+      "id": "intro-screen",
+      "section": "intro",
+      "kind": "kenburns",
+      "start": 12.096,
+      "end": 24.725,
+      "cue_word": "Here",
+      "cue_confidence": "high",
+      "asset": "../../inputs/sample-screenshot.png",
+      "kb": {
+        "zoom": "in",
+        "pan": "l"
+      }
+    },
+    {
+      "id": "truck-screen",
+      "section": "trucks",
+      "kind": "kenburns",
+      "start": 24.725,
+      "end": 30.379,
+      "asset": "../../inputs/sample-screenshot.png",
+      "kb": {
+        "zoom": "out",
+        "pan": "c"
+      }
+    },
+    {
+      "id": "truck-drive",
+      "section": "trucks",
+      "kind": "capture",
+      "start": 30.379,
+      "end": 39.605,
+      "cue_word": "KI5",
+      "cue_confidence": "high",
+      "asset": "captures/truck-drive.mp4",
+      "in_point": 0.0,
+      "available": 15.0
+    },
+    {
+      "id": "truck-full",
+      "section": "trucks",
+      "kind": "slate",
+      "start": 39.605,
+      "end": 49.25,
+      "cue_word": "When",
+      "cue_confidence": "high",
+      "asset": "cards/truck-full.png",
+      "card": {
+        "slate": true,
+        "id": "truck-full",
+        "record": "A full tank truck braking hard on a gravel road",
+        "required": 15,
+        "slot": 9.645
+      }
+    },
+    {
+      "id": "close-title",
+      "section": "close",
+      "kind": "card",
+      "start": 49.25,
+      "end": 61.252,
+      "asset": "cards/close-title.png",
+      "card": {
+        "title": "Script, voice, pictures",
+        "subtitle": ""
+      }
+    },
+    {
+      "id": "close-next",
+      "section": "close",
+      "kind": "card",
+      "start": 61.252,
+      "end": 65.725,
+      "cue_word": "Captions,",
+      "cue_confidence": "high",
+      "asset": "cards/close-next.png",
+      "card": {
+        "title": "Next",
+        "subtitle": "Captions, a music bed, and the cloned voice"
+      }
+    }
+  ],
+  "words": [
+    {
+      "section": "intro",
+      "text": "This",
+      "start": 0.82,
+      "end": 0.98,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "is",
+      "start": 1.04,
+      "end": 1.14,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "a",
+      "start": 1.18,
+      "end": 1.22,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "short",
+      "start": 1.32,
+      "end": 1.58,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "test",
+      "start": 1.64,
+      "end": 1.981,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "of",
+      "start": 2.061,
+      "end": 2.121,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "the",
+      "start": 2.141,
+      "end": 2.241,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "narrated",
+      "start": 2.321,
+      "end": 2.761,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "video",
+      "start": 2.821,
+      "end": 3.161,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "track.",
+      "start": 3.201,
+      "end": 3.521,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "It",
+      "start": 4.062,
+      "end": 4.122,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "runs",
+      "start": 4.202,
+      "end": 4.482,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "on",
+      "start": 4.582,
+      "end": 4.682,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "one",
+      "start": 4.822,
+      "end": 4.922,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "workstation,",
+      "start": 4.962,
+      "end": 5.622,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "with",
+      "start": 5.902,
+      "end": 6.022,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "a",
+      "start": 6.062,
+      "end": 6.102,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "local",
+      "start": 6.142,
+      "end": 6.443,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "voice",
+      "start": 6.503,
+      "end": 6.823,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "and",
+      "start": 7.023,
+      "end": 7.123,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "no",
+      "start": 7.203,
+      "end": 7.343,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "network.",
+      "start": 7.403,
+      "end": 7.783,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "Every",
+      "start": 8.443,
+      "end": 8.644,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "cut",
+      "start": 8.684,
+      "end": 8.844,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "you",
+      "start": 8.864,
+      "end": 8.984,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "see",
+      "start": 9.024,
+      "end": 9.224,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "is",
+      "start": 9.304,
+      "end": 9.384,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "placed",
+      "start": 9.444,
+      "end": 9.744,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "by",
+      "start": 9.824,
+      "end": 9.924,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "the",
+      "start": 9.964,
+      "end": 10.044,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "narration",
+      "start": 10.084,
+      "end": 10.564,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "itself.",
+      "start": 10.644,
+      "end": 11.045,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "Here",
+      "start": 12.246,
+      "end": 12.426,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "is",
+      "start": 12.466,
+      "end": 12.546,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "a",
+      "start": 12.586,
+      "end": 12.626,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "screenshot,",
+      "start": 12.666,
+      "end": 13.287,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "drifting",
+      "start": 13.548,
+      "end": 13.908,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "slowly",
+      "start": 13.988,
+      "end": 14.389,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "while",
+      "start": 14.449,
+      "end": 14.569,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "the",
+      "start": 14.609,
+      "end": 14.67,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "voice",
+      "start": 14.71,
+      "end": 14.97,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "describes",
+      "start": 15.01,
+      "end": 15.511,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "it.",
+      "start": 15.591,
+      "end": 15.651,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "A",
+      "start": 16.272,
+      "end": 16.312,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "slow",
+      "start": 16.372,
+      "end": 16.693,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "move",
+      "start": 16.773,
+      "end": 17.034,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "keeps",
+      "start": 17.094,
+      "end": 17.334,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "a",
+      "start": 17.374,
+      "end": 17.414,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "still",
+      "start": 17.454,
+      "end": 17.755,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "image",
+      "start": 17.875,
+      "end": 18.135,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "alive",
+      "start": 18.195,
+      "end": 18.576,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "on",
+      "start": 18.696,
+      "end": 18.776,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "screen.",
+      "start": 18.857,
+      "end": 19.257,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "The",
+      "start": 19.898,
+      "end": 19.998,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "words",
+      "start": 20.039,
+      "end": 20.339,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "decide",
+      "start": 20.399,
+      "end": 20.84,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "when",
+      "start": 20.88,
+      "end": 20.98,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "the",
+      "start": 21.0,
+      "end": 21.08,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "picture",
+      "start": 21.12,
+      "end": 21.461,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "changes,",
+      "start": 21.501,
+      "end": 21.962,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "not",
+      "start": 22.342,
+      "end": 22.503,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "the",
+      "start": 22.523,
+      "end": 22.603,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "other",
+      "start": 22.643,
+      "end": 22.803,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "way",
+      "start": 22.863,
+      "end": 23.003,
+      "confidence": "high"
+    },
+    {
+      "section": "intro",
+      "text": "round.",
+      "start": 23.064,
+      "end": 23.344,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "The",
+      "start": 25.525,
+      "end": 25.605,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "tank",
+      "start": 25.645,
+      "end": 25.946,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "truck",
+      "start": 25.986,
+      "end": 26.226,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "mods",
+      "start": 26.266,
+      "end": 26.586,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "began",
+      "start": 26.646,
+      "end": 26.986,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "with",
+      "start": 27.006,
+      "end": 27.126,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "one",
+      "start": 27.246,
+      "end": 27.346,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "request:",
+      "start": 27.407,
+      "end": 27.907,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "carry",
+      "start": 28.327,
+      "end": 28.647,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "water,",
+      "start": 28.687,
+      "end": 29.028,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "not",
+      "start": 29.188,
+      "end": 29.368,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "just",
+      "start": 29.408,
+      "end": 29.568,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "fuel.",
+      "start": 29.608,
+      "end": 29.928,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "KI5",
+      "start": 30.529,
+      "end": 31.269,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "built",
+      "start": 31.309,
+      "end": 31.509,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "the",
+      "start": 31.549,
+      "end": 31.629,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "truck",
+      "start": 31.67,
+      "end": 31.89,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "we",
+      "start": 31.93,
+      "end": 32.05,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "started",
+      "start": 32.09,
+      "end": 32.43,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "from,",
+      "start": 32.49,
+      "end": 32.71,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "and",
+      "start": 32.95,
+      "end": 33.05,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "we",
+      "start": 33.071,
+      "end": 33.171,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "only",
+      "start": 33.271,
+      "end": 33.471,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "patched",
+      "start": 33.531,
+      "end": 33.891,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "it.",
+      "start": 33.951,
+      "end": 34.031,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "The",
+      "start": 34.592,
+      "end": 34.672,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "pump",
+      "start": 34.712,
+      "end": 34.952,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "runs",
+      "start": 35.032,
+      "end": 35.332,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "from",
+      "start": 35.372,
+      "end": 35.492,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "the",
+      "start": 35.532,
+      "end": 35.612,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "engine,",
+      "start": 35.712,
+      "end": 36.033,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "so",
+      "start": 36.393,
+      "end": 36.513,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "the",
+      "start": 36.553,
+      "end": 36.653,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "truck",
+      "start": 36.713,
+      "end": 36.993,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "must",
+      "start": 37.053,
+      "end": 37.233,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "be",
+      "start": 37.273,
+      "end": 37.394,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "running",
+      "start": 37.474,
+      "end": 37.754,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "to",
+      "start": 37.814,
+      "end": 37.894,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "fill",
+      "start": 37.934,
+      "end": 38.114,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "its",
+      "start": 38.154,
+      "end": 38.274,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "tank.",
+      "start": 38.314,
+      "end": 38.614,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "When",
+      "start": 39.755,
+      "end": 39.876,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "the",
+      "start": 39.896,
+      "end": 39.976,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "tank",
+      "start": 39.996,
+      "end": 40.236,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "is",
+      "start": 40.296,
+      "end": 40.397,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "full,",
+      "start": 40.477,
+      "end": 40.777,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "the",
+      "start": 41.098,
+      "end": 41.198,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "extra",
+      "start": 41.338,
+      "end": 41.619,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "weight",
+      "start": 41.659,
+      "end": 41.879,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "changes",
+      "start": 41.959,
+      "end": 42.32,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "how",
+      "start": 42.36,
+      "end": 42.48,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "the",
+      "start": 42.52,
+      "end": 42.6,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "truck",
+      "start": 42.62,
+      "end": 42.861,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "brakes",
+      "start": 42.921,
+      "end": 43.241,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "and",
+      "start": 43.341,
+      "end": 43.422,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "turns.",
+      "start": 43.462,
+      "end": 43.862,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "Nobody",
+      "start": 44.564,
+      "end": 44.864,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "has",
+      "start": 44.884,
+      "end": 45.024,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "recorded",
+      "start": 45.084,
+      "end": 45.505,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "that",
+      "start": 45.545,
+      "end": 45.685,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "clip",
+      "start": 45.745,
+      "end": 45.966,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "yet,",
+      "start": 46.006,
+      "end": 46.206,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "so",
+      "start": 46.507,
+      "end": 46.647,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "a",
+      "start": 46.687,
+      "end": 46.727,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "slate",
+      "start": 46.787,
+      "end": 47.128,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "stands",
+      "start": 47.188,
+      "end": 47.488,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "in",
+      "start": 47.528,
+      "end": 47.609,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "for",
+      "start": 47.669,
+      "end": 47.809,
+      "confidence": "high"
+    },
+    {
+      "section": "trucks",
+      "text": "it.",
+      "start": 47.869,
+      "end": 47.929,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "That",
+      "start": 50.07,
+      "end": 50.23,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "is",
+      "start": 50.271,
+      "end": 50.351,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "the",
+      "start": 50.411,
+      "end": 50.491,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "whole",
+      "start": 50.551,
+      "end": 50.731,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "pipeline:",
+      "start": 50.791,
+      "end": 51.292,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "a",
+      "start": 51.712,
+      "end": 51.752,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "script,",
+      "start": 51.812,
+      "end": 52.192,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "a",
+      "start": 52.453,
+      "end": 52.513,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "voice,",
+      "start": 52.573,
+      "end": 52.933,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "and",
+      "start": 53.033,
+      "end": 53.133,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "pictures",
+      "start": 53.193,
+      "end": 53.614,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "placed",
+      "start": 53.674,
+      "end": 53.954,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "on",
+      "start": 54.014,
+      "end": 54.074,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "its",
+      "start": 54.094,
+      "end": 54.194,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "words.",
+      "start": 54.234,
+      "end": 54.555,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "The",
+      "start": 55.215,
+      "end": 55.295,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "capture",
+      "start": 55.316,
+      "end": 55.736,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "sheet",
+      "start": 55.776,
+      "end": 55.976,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "in",
+      "start": 55.996,
+      "end": 56.056,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "the",
+      "start": 56.096,
+      "end": 56.156,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "output",
+      "start": 56.236,
+      "end": 56.557,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "folder",
+      "start": 56.617,
+      "end": 56.937,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "lists",
+      "start": 56.997,
+      "end": 57.217,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "every",
+      "start": 57.378,
+      "end": 57.558,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "clip",
+      "start": 57.618,
+      "end": 57.878,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "still",
+      "start": 57.898,
+      "end": 58.118,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "to",
+      "start": 58.158,
+      "end": 58.238,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "record,",
+      "start": 58.298,
+      "end": 58.739,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "and",
+      "start": 59.119,
+      "end": 59.199,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "how",
+      "start": 59.259,
+      "end": 59.4,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "long",
+      "start": 59.46,
+      "end": 59.74,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "each",
+      "start": 59.82,
+      "end": 59.98,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "one",
+      "start": 60.08,
+      "end": 60.2,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "must",
+      "start": 60.26,
+      "end": 60.461,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "run.",
+      "start": 60.541,
+      "end": 60.741,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "Captions,",
+      "start": 61.402,
+      "end": 61.962,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "music,",
+      "start": 62.142,
+      "end": 62.523,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "and",
+      "start": 62.623,
+      "end": 62.703,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "the",
+      "start": 62.743,
+      "end": 62.803,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "owner's",
+      "start": 62.943,
+      "end": 63.243,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "own",
+      "start": 63.363,
+      "end": 63.484,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "voice",
+      "start": 63.524,
+      "end": 63.824,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "come",
+      "start": 63.884,
+      "end": 64.064,
+      "confidence": "high"
+    },
+    {
+      "section": "close",
+      "text": "next.",
+      "start": 64.124,
+      "end": 64.384,
+      "confidence": "high"
+    }
+  ],
+  "warnings": [],
+  "captures": [
+    {
+      "id": "truck-drive",
+      "section": "trucks",
+      "record": "The tank truck driving away from a farm, filmed from behind",
+      "slot": 9.226,
+      "required": 14,
+      "in_point": 0.0,
+      "status": "ready",
+      "available": 15.0
+    },
+    {
+      "id": "truck-full",
+      "section": "trucks",
+      "record": "A full tank truck braking hard on a gravel road",
+      "slot": 9.645,
+      "required": 15,
+      "in_point": 0.0,
+      "status": "missing"
+    }
+  ]
+}

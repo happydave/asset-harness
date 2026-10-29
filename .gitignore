@@ -41,6 +41,9 @@ rigged-avatars/prototypes/out/debug/
 # Session scratch (rsync targets, pulled artifacts) — commit samples explicitly under findings/
 tmp/
 
+# narrated-video: Kokoro weights and spaCy model, cached here through HF_HOME (setup_kokoro.sh)
+narrated-video/models/
+
 # WI 1370 spike: vendored web deps (~27 MB wasm + model), re-fetchable via fetch_vendor.sh
 rigged-avatars/prototypes/obs_page/vendor/
 
