@@ -15,8 +15,9 @@ Everything runs on the workstation. Commands run from `prototypes/`.
    shot's `captions` to `top` (or `off`).
 3. **Hand the owner the capture sheet.** `outputs/<name>/capture-sheet.md` says what to record and for
    how long. Clips go in `outputs/<name>/captures/<shot-id>.mp4`.
-4. **Re-run** once clips arrive. Set a capture's `in_point` in the script when its useful part starts
-   late.
+4. **Re-run** once clips arrive; the same command resumes. Only what changed is redone: a new clip
+   re-renders its section, and a text edit re-voices its section. `run.json` says where the run
+   stands. Set a capture's `in_point` in the script when its useful part starts late.
 5. **Final.** Add `--final`: it refuses slates, captures shorter than their slots, and cues on
    low-confidence words.
 

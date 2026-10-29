@@ -135,15 +135,19 @@ Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shad
 MarginV, Encoding
 Style: Bottom,DejaVu Sans,52,&H00FFFFFF,&H00FFFFFF,&H30101010,&H00000000,0,0,0,0,100,100,0,0,3,10,0,2,160,160,56,1
 Style: Top,DejaVu Sans,52,&H00FFFFFF,&H00FFFFFF,&H30101010,&H00000000,0,0,0,0,100,100,0,0,3,10,0,8,160,160,56,1
+Style: Mark,DejaVu Sans,30,&H00FFFFFF,&H00FFFFFF,&H40101010,&H00000000,1,0,0,0,100,100,2,0,3,8,0,7,40,40,32,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
 
 
-def ass(cues: list[dict]) -> str:
-    """The ASS script for burning: `off` cues are left out."""
+def ass(cues: list[dict], draft_mark_until: float | None = None) -> str:
+    """The ASS script for burning: `off` cues are left out. With `draft_mark_until`, a DRAFT label sits in
+    the top-left corner from 0 to that time."""
     rows = []
+    if draft_mark_until is not None:
+        rows.append(f"Dialogue: 1,{_ass_time(0.0)},{_ass_time(draft_mark_until)},Mark,,0,0,0,,DRAFT")
     for c in cues:
         if c["placement"] == "off":
             continue

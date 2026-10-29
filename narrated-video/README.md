@@ -4,8 +4,9 @@
 1920×1080 draft cut, with the voice from Kokoro on the workstation or an owner recording, and the shot
 cuts on the words the script cues ([findings](findings/2026-10-28-walking-skeleton.md)). **Captions**
 are burned in from the same alignment, with an SRT beside the video (WI 2512,
-[findings](findings/2026-10-28-captions.md)). The music bed, run/resume and the cloned voice come next
-(WIs 2513–2515). Design:
+[findings](findings/2026-10-28-captions.md)). Runs **resume**: a re-run reuses every take, alignment,
+segment and section whose inputs are unchanged (WI 2514, [findings](findings/2026-10-28-driver.md)).
+The music bed and the cloned voice come next (WIs 2513, 2515). Design:
 [design-narrated-video.md](../../../tickets/docs/projects/asset-harness/design-narrated-video.md).
 
 **Making a video?** Read [`AGENTS.md`](AGENTS.md), the operator card. The rest of this README is the
@@ -43,7 +44,7 @@ the owner how long each clip must be. Until a clip exists, its shot renders as a
 | Captions: cues from the aligned written words, SRT, ASS | `nv_captions.py` | system |
 | Cards and slates | `nv_cards.py` | system (Pillow) |
 | Render: segments, section crossfades, burned captions, voice track, one encode | `nv_render.py` | system + ffmpeg (libass) |
-| All of the above | `narrate.py` | system |
+| All of the above, resumable, state in `run.json` | `nv_driver.py`, CLI `narrate.py` | system |
 
 The renderer is a pure function of `manifest.json` and the files it names. Stills and Ken Burns shots
 use music-video's `render.py` shot functions at 1920×1080/30 (WI 2510). No module here shares a name
@@ -100,11 +101,33 @@ From `prototypes/`:
 
     python3 narrate.py inputs/sample.script.json --out outputs/sample
     python3 narrate.py <script> --out <dir> --final
+    python3 narrate.py <script> --out <dir> --force      # ignore every cache
 
-`<dir>` holds `narration/`, `alignment/`, `manifest.json`, `capture-sheet.md`, `cards/`, `work/` and
-`<name>.srt` and `<name>.mp4`. Owner captures go in `<dir>/captures/<shot-id>.mp4`. `make_synthetic_captures.py`
-writes stand-in clips for checking timing. Every stage re-runs each time; resume and caching are
-WI 2514.
+`<dir>` holds:
+
+- `run.json`, where the run stands;
+- `narration/`, `alignment/`, `manifest.json`, `capture-sheet.md` and `cards/`;
+- `work/cache/`, the segments and sections, keyed by their inputs;
+- `<name>.srt` and `<name>.mp4`.
+
+Owner captures go in `<dir>/captures/<shot-id>.mp4`; `make_synthetic_captures.py` writes stand-in
+clips for checking timing.
+
+**Resuming.** Every run re-checks every stage, and a stage's work is reused while its inputs are
+unchanged:
+
+- a take is keyed on its section's spoken text, the voice settings, and an owner recording's sha256;
+- an alignment on its take's bytes and spans;
+- a segment on its shot, its duration, its asset's fingerprint, and the frame size and rate (sha256
+  up to 64 MiB, size and modification time above that);
+- a section on its segments.
+
+Adding a capture re-renders only that capture's segment and section. Editing one section's text
+re-voices only that section. The final encode always runs.
+
+**Draft and final.** A draft carries a small DRAFT mark in the top-left corner, and allows slates
+and short captures. `--final` removes the mark and refuses slates, short captures and cues on
+low-confidence words.
 
 ## Tests
 
@@ -113,10 +136,11 @@ Plain `python3 test_<name>.py` from `prototypes/`, each exiting non-zero on fail
 - `test_nv_script.py`, `test_nv_layout.py`, `test_nv_captions.py`, `test_nv_cards.py`, `test_nv_names.py`;
 - `test_nv_voices.py` and `test_nv_align.py` (their Kokoro and WhisperX parts skip without the
   venvs);
-- `test_nv_render.py` (renders an 18 s 1080p manifest, and short caption renders).
+- `test_nv_render.py` (renders an 18 s 1080p manifest, and short caption and mark renders);
+- `test_nv_driver.py`: the whole driver, end to end, with no model. It uses owner recordings made of
+  tones and a stub aligner, and checks resume, invalidation, force and failures.
 
 ## Not yet
 
 - Capture audio, the music bed and the loudness target (WI 2513); the output carries the voice only.
-- Resume, caching and an on-screen DRAFT mark (WI 2514).
-- Takes with gates, and the cloned voice on `ai2` (WI 2515).
+- Takes with gates, the cloned voice on `ai2`, and the assisted and provisional pick modes (WI 2515).

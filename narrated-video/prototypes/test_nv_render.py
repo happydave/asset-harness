@@ -170,8 +170,8 @@ def main():
         run = Path(d)
         png(run / "flat.png", "blue")
 
-        def cap_manifest(cues):
-            return {"name": "c", "size": [1920, 1080], "fps": 30, "duration": 6.0, "final": False,
+        def cap_manifest(cues, final=True):   # final: no DRAFT mark in the bands these checks read
+            return {"name": "c", "size": [1920, 1080], "fps": 30, "duration": 6.0, "final": final,
                     "sections": [{"id": "S", "start": 0.0, "end": 6.0, "voice": None, "voice_start": None}],
                     "shots": [{"id": "f", "section": "S", "kind": "card", "start": 0.0, "end": 6.0,
                                "asset": "flat.png"}],
@@ -179,6 +179,12 @@ def main():
         cues = [{"start": 1.0, "end": 3.0, "lines": ["Bottom caption here"], "placement": "bottom"},
                 {"start": 3.5, "end": 5.5, "lines": ["Top caption here"], "placement": "top"}]
         out = R.render(cap_manifest(cues), run, run / "c.mp4")
+
+        def white_box(video, t, x0, x1, y0, y1):
+            raw = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-ss", f"{t:.3f}", "-i", str(video),
+                                  "-frames:v", "1", "-vf", f"crop={x1 - x0}:{y1 - y0}:{x0}:{y0},format=gray",
+                                  "-f", "rawvideo", "-"], check=True, capture_output=True).stdout
+            return sum(1 for b in raw if b > 220)
 
         def white(video, t, y0, y1):
             raw = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-ss", f"{t:.3f}", "-i", str(video),
@@ -199,6 +205,11 @@ def main():
         mixed = R.render(cap_manifest([{"start": 1.0, "end": 2.5, "lines": ["Shown"], "placement": "bottom"},
                                        {"start": 3.0, "end": 5.0, "lines": ["Hidden"], "placement": "off"}]),
                          run, run / "mixed.mp4")
+        draft = R.render(cap_manifest([], final=False), run, run / "draft.mp4")
+        corner = lambda v: white_box(v, 2.0, 0, 300, 0, 100)
+        check("a draft carries a DRAFT mark in the top-left corner", corner(draft) > 200, str(corner(draft)))
+        check("a final render carries no mark", corner(R.render(cap_manifest([], final=True), run,
+                                                                run / "final.mp4")) == 0)
         check("beside a drawn cue, an off cue still draws nothing",
               white(mixed, 1.5, 900, 1080) > 0 and white(mixed, 4.0, 900, 1080) == 0,
               f"{white(mixed, 1.5, 900, 1080)} / {white(mixed, 4.0, 900, 1080)}")

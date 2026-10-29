@@ -15,12 +15,16 @@ Pipeline, ffmpeg on the workstation:
   4. the sections crossfaded at their boundaries, the manifest's captions burned in with libass, muxed
      with the voice, encoded once (h264 + aac).
 
-A draft render allows slates and short captures (warned); `final=True` refuses both.
+A draft render allows slates and short captures (warned) and carries a DRAFT mark; `final=True` refuses
+both. Segments and section files are cached under work/cache by a key over everything they depend on, so
+a re-run renders only what changed; the final encode always runs.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
 import subprocess
 import sys
 import wave
@@ -35,6 +39,8 @@ import nv_captions as K  # noqa: E402
 XFADE = MV.XFADE
 RATE = 48000
 FONT_DIR = "/usr/share/fonts/truetype/dejavu"
+HASH_LIMIT = 64 * 1024 * 1024
+CACHE_VERSION = 1       # bump when a segment or section recipe changes, so old cache files stop matching
 EPS = 1e-6
 
 
@@ -93,6 +99,34 @@ def _chain(inputs: list[Path], boundaries: list[float]) -> tuple[list[str], str,
     return args, ";".join(steps), prev
 
 
+def fingerprint(path: Path) -> str:
+    """Identify a file's content: its sha256 up to HASH_LIMIT, size and mtime beyond (long captures)."""
+    st = path.stat()
+    if st.st_size > HASH_LIMIT:
+        return f"{st.st_size}:{st.st_mtime_ns}"
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def _key(obj) -> str:
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()).hexdigest()[:24]
+
+
+def _cached(target: Path, make, expect: float, what: str, fps: float) -> bool:
+    """Make `target` through a temporary file unless it exists; a failed or short render is never cached.
+    Returns True when the file was reused."""
+    if target.exists():
+        return True
+    tmp = target.with_name(target.stem + ".part.mp4")
+    make(tmp)
+    MV._assert_duration(tmp, expect, what, fps=fps)
+    os.replace(tmp, target)
+    return False
+
+
 def _filter_path(path: Path) -> str:
     """A path as an ffmpeg filter option value: quoted, with the quote and backslash escaped."""
     return "'" + str(path).replace("\\", "\\\\").replace("'", "'\\''") + "'"
@@ -139,52 +173,67 @@ def voice_track(m: dict, run_dir: Path, out: Path) -> Path:
     return out
 
 
-def render(m: dict, run_dir: Path, out: Path) -> Path:
-    """Render manifest `m` (paths relative to `run_dir`) to `out`."""
+def render(m: dict, run_dir: Path, out: Path, stats: dict | None = None) -> Path:
+    """Render manifest `m` (paths relative to `run_dir`) to `out`. `stats`, if given, receives the counts of
+    segments and sections made and reused."""
     validate(m)
     for w in check_final(m, run_dir):
         print(f"   warning: {w}")
     size, fps = tuple(m["size"]), m["fps"]
     work = run_dir / "work"
-    work.mkdir(parents=True, exist_ok=True)
+    cache = work / "cache"
+    cache.mkdir(parents=True, exist_ok=True)
+    counts = {"segments_made": 0, "segments_reused": 0, "sections_made": 0, "sections_reused": 0}
     shots = m["shots"]
     last = len(shots) - 1
-    seg_paths = {}
+    seg_keys, seg_paths = {}, {}
     for i, s in enumerate(shots):
-        dur = s["end"] - s["start"] + (XFADE if i < last else 0.0)
-        seg = work / f"seg_{i:03d}_{s['id']}.mp4"
+        dur = round(s["end"] - s["start"] + (XFADE if i < last else 0.0), 6)
         asset = run_dir / s["asset"]
-        if s["kind"] in ("still", "kenburns"):
-            MV._render_still_segment(asset, s.get("kb", {"zoom": "in", "pan": "c"}), dur, seg, size=size, fps=fps)
-        elif s["kind"] in ("card", "slate"):
-            _static_segment(asset, dur, seg, size, fps)
-        elif s["kind"] == "capture":
-            _capture_segment(asset, s.get("in_point", 0.0), dur, seg, size, fps)
-        else:
-            raise RenderError(f"shot {s['id']!r}: unknown kind {s['kind']!r}")
-        MV._assert_duration(seg, dur, f"shot {s['id']} segment ({s['kind']})", fps=fps)
-        seg_paths[s["id"]] = seg
+        entry = {k: v for k, v in s.items() if k not in ("start", "end")}
+        key = _key({"v": CACHE_VERSION, "entry": entry, "dur": dur, "asset": fingerprint(asset), "size": size,
+                    "fps": fps})
+        seg = cache / f"seg_{key}.mp4"
+
+        def make(tmp, s=s, asset=asset, dur=dur):
+            if s["kind"] in ("still", "kenburns"):
+                MV._render_still_segment(asset, s.get("kb", {"zoom": "in", "pan": "c"}), dur, tmp, size=size, fps=fps)
+            elif s["kind"] in ("card", "slate"):
+                _static_segment(asset, dur, tmp, size, fps)
+            elif s["kind"] == "capture":
+                _capture_segment(asset, s.get("in_point", 0.0), dur, tmp, size, fps)
+            else:
+                raise RenderError(f"shot {s['id']!r}: unknown kind {s['kind']!r}")
+        reused = _cached(seg, make, dur, f"shot {s['id']} segment ({s['kind']})", fps)
+        counts["segments_reused" if reused else "segments_made"] += 1
+        seg_keys[s["id"]], seg_paths[s["id"]] = key, seg
 
     sec_files, sec_bounds = [], []
     for k, sec in enumerate(m["sections"]):
         own = [s for s in shots if s["section"] == sec["id"]]
-        bounds = [s["start"] - sec["start"] for s in own]
-        length = sec["end"] - sec["start"] + (XFADE if k < len(m["sections"]) - 1 else 0.0)
-        f = work / f"section_{k:02d}_{sec['id']}.mp4"
-        args, graph, label = _chain([seg_paths[s["id"]] for s in own], bounds)
-        cmd = ["ffmpeg", "-nostdin", "-y", "-loglevel", "error", *args]
-        cmd += (["-filter_complex", graph, "-map", label] if graph else ["-map", "0:v"])
-        _run(cmd + ["-t", f"{length:.3f}", "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", str(f)])
-        MV._assert_duration(f, length, f"section {sec['id']}", fps=fps)
+        bounds = [round(s["start"] - sec["start"], 6) for s in own]
+        length = round(sec["end"] - sec["start"] + (XFADE if k < len(m["sections"]) - 1 else 0.0), 6)
+        key = _key({"v": CACHE_VERSION, "segs": [seg_keys[s["id"]] for s in own], "bounds": bounds,
+                    "length": length})
+        f = cache / f"section_{key}.mp4"
+
+        def make(tmp, own=own, bounds=bounds, length=length):
+            args, graph, label = _chain([seg_paths[s["id"]] for s in own], bounds)
+            cmd = ["ffmpeg", "-nostdin", "-y", "-loglevel", "error", *args]
+            cmd += (["-filter_complex", graph, "-map", label] if graph else ["-map", "0:v"])
+            _run(cmd + ["-t", f"{length:.3f}", "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", str(tmp)])
+        reused = _cached(f, make, length, f"section {sec['id']}", fps)
+        counts["sections_reused" if reused else "sections_made"] += 1
         sec_files.append(f)
         sec_bounds.append(sec["start"])
 
     voice = voice_track(m, run_dir, work / "voice.wav")
     args, graph, label = _chain(sec_files, sec_bounds)
     cues = m.get("captions", [])
-    if K.drawable(cues):
-        ass = work / "captions.ass"
-        ass.write_text(K.ass(cues))
+    draft = not m.get("final")
+    ass = work / "captions.ass"
+    if K.drawable(cues) or draft:
+        ass.write_text(K.ass(cues, draft_mark_until=m["duration"] if draft else None))
         burn = f"subtitles=filename={_filter_path(ass)}:fontsdir={_filter_path(Path(FONT_DIR))}"
         graph = (graph + ";" if graph else "") + f"{label if graph else '[0:v]'}{burn}[burned]"
         label = "[burned]"
@@ -194,6 +243,8 @@ def render(m: dict, run_dir: Path, out: Path) -> Path:
             "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out)]
     _run(cmd)
     MV._assert_duration(out, m["duration"], "output video stream", tol=3.0 / fps, video_stream=True, fps=fps)
+    if stats is not None:
+        stats.update(counts)
     return out
 
 

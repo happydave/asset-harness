@@ -1,0 +1,49 @@
+{
+  "script": "inputs/sample.script.json",
+  "final": false,
+  "stages": {
+    "preflight": {
+      "status": "done",
+      "at": "2026-10-28T21:21:03"
+    },
+    "narration": {
+      "status": "done",
+      "at": "2026-10-28T21:21:03",
+      "sections": {
+        "intro": "reused",
+        "trucks": "reused",
+        "close": "reused"
+      }
+    },
+    "alignment": {
+      "status": "done",
+      "at": "2026-10-28T21:21:03",
+      "sections": {
+        "intro": "reused",
+        "trucks": "reused",
+        "close": "reused"
+      }
+    },
+    "layout": {
+      "status": "done",
+      "at": "2026-10-28T21:21:03",
+      "duration": 65.725,
+      "slates": 0,
+      "warnings": 0
+    },
+    "cards": {
+      "status": "done",
+      "at": "2026-10-28T21:21:03",
+      "drawn": 3
+    },
+    "render": {
+      "status": "done",
+      "at": "2026-10-28T21:21:15",
+      "output": "sample.mp4",
+      "segments_made": 1,
+      "segments_reused": 6,
+      "sections_made": 1,
+      "sections_reused": 2
+    }
+  }
+}
