@@ -1,0 +1,23 @@
+{
+  "spec": {
+    "tags": "instrumental, ambient, soft synth pads, slow, calm, no drums, no vocals",
+    "bpm": 70,
+    "key": "C major",
+    "seed": 11
+  },
+  "gen_length": 68,
+  "checkpoint": "turbo",
+  "server": "http://ai2:8188",
+  "elapsed_s": 30.2,
+  "qc": {
+    "ceiling": {
+      "applied_gain_db": -0.03,
+      "before_dbtp": -0.97,
+      "after_dbtp": -1.0,
+      "changed": true
+    },
+    "truncated": false,
+    "end_decay_s": 3.9,
+    "true_peak_dbtp": -1.0
+  }
+}

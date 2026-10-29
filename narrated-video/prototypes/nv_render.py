@@ -11,7 +11,7 @@ Pipeline, ffmpeg on the workstation:
      the dissolve into the next shot begins exactly at the boundary;
   2. each section's segments -> one section file, crossfaded at the shot boundaries;
   3. the voice track: each section's take placed at its voice start in silence, exactly the video's
-     length;
+     length; then the mix (nv_mix): voice, game and bed buses, ducked under the voice, normalised;
   4. the sections crossfaded at their boundaries, the manifest's captions burned in with libass, muxed
      with the voice, encoded once (h264 + aac).
 
@@ -35,6 +35,7 @@ sys.path.insert(0, str(HERE.parent.parent / "music-video" / "prototypes"))
 import render as MV  # noqa: E402  (importable only after the path line above)
 
 import nv_captions as K  # noqa: E402
+import nv_mix as NM  # noqa: E402
 
 XFADE = MV.XFADE
 RATE = 48000
@@ -227,7 +228,8 @@ def render(m: dict, run_dir: Path, out: Path, stats: dict | None = None) -> Path
         sec_files.append(f)
         sec_bounds.append(sec["start"])
 
-    voice = voice_track(m, run_dir, work / "voice.wav")
+    voice_track(m, run_dir, work / "voice.wav")
+    report = NM.mix({**m, "mix": m.get("mix", NM.MIX_DEFAULTS)}, run_dir, work / "mix.wav")
     args, graph, label = _chain(sec_files, sec_bounds)
     cues = m.get("captions", [])
     draft = not m.get("final")
@@ -237,14 +239,15 @@ def render(m: dict, run_dir: Path, out: Path, stats: dict | None = None) -> Path
         burn = f"subtitles=filename={_filter_path(ass)}:fontsdir={_filter_path(Path(FONT_DIR))}"
         graph = (graph + ";" if graph else "") + f"{label if graph else '[0:v]'}{burn}[burned]"
         label = "[burned]"
-    cmd = ["ffmpeg", "-nostdin", "-y", "-loglevel", "error", *args, "-i", str(voice)]
+    cmd = ["ffmpeg", "-nostdin", "-y", "-loglevel", "error", *args, "-i", str(work / "mix.wav")]
     cmd += (["-filter_complex", graph, "-map", label] if graph else ["-map", "0:v"])
     cmd += ["-map", f"{len(sec_files)}:a", "-t", f"{m['duration']:.3f}", "-c:v", "libx264", "-crf", "20",
             "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out)]
     _run(cmd)
     MV._assert_duration(out, m["duration"], "output video stream", tol=3.0 / fps, video_stream=True, fps=fps)
     if stats is not None:
-        stats.update(counts)
+        stats.update(counts, loudness_i=report.get("output", {}).get("i"),
+                     true_peak=report.get("output", {}).get("tp"), ducking_db=report.get("ducking_db"))
     return out
 
 

@@ -1,0 +1,41 @@
+{
+  "target_lufs": -16.0,
+  "true_peak_target": -1.0,
+  "premix": {
+    "input_i": "-17.93",
+    "input_tp": "-4.45",
+    "input_lra": "2.90",
+    "input_thresh": "-28.70",
+    "target_offset": "0.00"
+  },
+  "gains": {
+    "voice_db": 0.0,
+    "game_db": {
+      "truck-drive": -14.0,
+      "truck-full": -14.0
+    },
+    "bed_db": {
+      "cue0": -20.0
+    }
+  },
+  "compressor": {
+    "threshold": 0.015,
+    "ratio": 8,
+    "attack": 15,
+    "release": 350
+  },
+  "window_s": 0.1,
+  "active_threshold_dbfs": -40.0,
+  "normalised": true,
+  "applied": {
+    "normalization_type": "linear",
+    "target_offset": "-0.02"
+  },
+  "output": {
+    "i": -16.0,
+    "tp": -2.52
+  },
+  "ducking_db": 14.18,
+  "active": 463,
+  "silent": 159
+}

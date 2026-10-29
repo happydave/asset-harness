@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """The driver: run a script through every stage, resumably, recording where the run stands in run.json.
 
-Stages, in order: preflight, narration, alignment, layout (manifest, capture sheet, SRT), cards, render.
+Stages, in order: preflight, narration, alignment, layout (manifest, capture sheet, SRT), bed, cards,
+render. The bed stage generates each missing instrumental bed on ai2's ComfyUI; reserve ai2 with reeve
+before a run that needs one (AGENTS.md).
 A take is reused while its key (spoken text, voice settings, and an owner recording's sha256) is
 unchanged; an alignment while its key (the take's bytes and the spans) is. Segments and sections are
 reused by the renderer's own keys. So adding a capture re-renders only its section, and editing one
@@ -15,7 +17,9 @@ from __future__ import annotations
 import hashlib
 import json
 import shutil
+import tempfile
 import time
+import urllib.request
 from pathlib import Path
 
 import nv_align as A
@@ -31,7 +35,7 @@ class PreflightError(RuntimeError):
 
 
 ERRORS = (PreflightError, S.ScriptError, V.VoiceError, A.AlignError, L.LayoutError, C.CardError, R.RenderError,
-          R.MV.RenderError)
+          R.MV.RenderError, R.NM.MixError)
 
 
 class Tools:
@@ -50,6 +54,27 @@ class Tools:
 
     def align(self, sections: list[S.Section], records: dict, out: Path) -> dict:
         return A.align(sections, records, out)
+
+    def bed(self, cue: dict, path: Path) -> None:
+        """Generate one instrumental bed with music-video's song stage: empty lyrics, the cue's tags."""
+        import comfy_client
+        import generate_song as GS
+        server = comfy_client.DEFAULT_SERVER
+        try:
+            urllib.request.urlopen(f"{server}/system_stats", timeout=5)
+        except OSError as e:
+            raise PreflightError(f"a bed must be generated but ComfyUI at {server} does not answer ({e}); "
+                                 f"check ai2 and reserve it with reeve first") from e
+        spec = cue["spec"]
+        t = {"name": f"nvbed_{cue['key'][:12]}", "seconds": cue["gen_length"], "bpm": spec["bpm"],
+             "key": spec["key"], "tags": spec["tags"], "lyrics": ""}
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=path.parent) as d:
+            made, elapsed, qc = GS.generate(server, t, spec["seed"], Path(d), checkpoint=R.NM.CHECKPOINT)
+            shutil.move(str(made), path)
+        path.with_suffix(".json").write_text(json.dumps(
+            {"spec": spec, "gen_length": cue["gen_length"], "checkpoint": R.NM.CHECKPOINT, "server": server,
+             "elapsed_s": round(elapsed, 1), "qc": qc}, indent=2) + "\n")
 
 
 def _sha(data: bytes) -> str:
@@ -153,6 +178,19 @@ def run(script_path: Path, out: Path, *, final: bool = False, force: bool = Fals
         print(f"layout   {m['duration']:.2f}s, {len(m['shots'])} shots, {slates} slate(s), {len(m['captions'])} cues")
         r.stage("layout", "done", duration=m["duration"], slates=slates, warnings=len(m["warnings"]))
 
+        current = "bed"
+        bmade = {}
+        for cue in m["beds"]:
+            path = out / cue["asset"]
+            if force or not path.exists():
+                tools.bed(cue, path)
+                bmade[cue["id"]] = "made"
+            else:
+                bmade[cue["id"]] = "reused"
+        if bmade:
+            print(f"bed      {', '.join(f'{k} {v}' for k, v in bmade.items())}")
+        r.stage("bed", "done", cues=bmade)
+
         current = "cards"
         cards = C.render_cards(m, out)
         r.stage("cards", "done", drawn=len(cards))
@@ -165,7 +203,8 @@ def run(script_path: Path, out: Path, *, final: bool = False, force: bool = Fals
         video = R.render(m, out, out / f"{sc.name}.mp4", stats)
         print(f"render   {video} ({time.time() - t:.1f}s; segments {stats['segments_made']} made / "
               f"{stats['segments_reused']} reused, sections {stats['sections_made']} made / "
-              f"{stats['sections_reused']} reused)")
+              f"{stats['sections_reused']} reused; {stats['loudness_i']} LUFS, {stats['true_peak']} dBTP, "
+              f"bed ducked {stats['ducking_db']} dB)")
         r.stage("render", "done", output=video.name, **stats)
     except ERRORS as e:
         r.stage(current, "failed", error=str(e))

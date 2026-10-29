@@ -20,9 +20,14 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from nv_mix import MIX_DEFAULTS
+
 KINDS = ("capture", "still", "kenburns", "card")
 BACKENDS = ("kokoro-local", "owner-recorded")
 PLACEMENTS = ("bottom", "top", "off")
+DEFAULT_GAME_DB = -14.0
+DEFAULT_BED_DB = -20.0
+INSTRUMENTAL = re.compile(r"\binstrumental\b", re.I)
 DEFAULT_LEAD_IN = 0.5
 DEFAULT_TAIL = 0.8
 SILENT_SUM_TOL = 0.05
@@ -49,6 +54,7 @@ class Shot:
     subtitle: str = ""
     duration: float | None = None
     captions: str = "bottom"
+    game_db: float = DEFAULT_GAME_DB
 
 
 @dataclass
@@ -79,6 +85,7 @@ class Section:
     lead_in: float = DEFAULT_LEAD_IN
     tail: float = DEFAULT_TAIL
     text: SectionText | None = None
+    bed: str | None = None
 
     @property
     def silent(self) -> bool:
@@ -92,6 +99,8 @@ class Script:
     lexicon: dict[str, str]
     sections: list[Section]
     path: Path | None = None
+    beds: dict[str, dict] = field(default_factory=dict)
+    mix: dict = field(default_factory=lambda: dict(MIX_DEFAULTS))
 
     @property
     def shots(self) -> list[Shot]:
@@ -160,7 +169,7 @@ def _shot(d: dict, section_id: str, silent: bool) -> Shot:
               in_point=float(d.get("in_point", 0.0)), kb=d.get("kb", {"zoom": "in", "pan": "c"}),
               title=d.get("title", ""), subtitle=d.get("subtitle", ""),
               duration=float(d["duration"]) if "duration" in d else None,
-              captions=d.get("captions", "bottom"))
+              captions=d.get("captions", "bottom"), game_db=float(d.get("game_db", DEFAULT_GAME_DB)))
     if sh.captions not in PLACEMENTS:
         raise ScriptError(f"shot {sid!r}: captions must be one of {', '.join(PLACEMENTS)}, not {sh.captions!r}")
     if kind in ("still", "kenburns") and not sh.asset:
@@ -191,7 +200,8 @@ def _section(d: dict, lexicon: dict[str, str]) -> Section:
         raise ScriptError(f"section {sec_id!r}: has no shots")
     sec = Section(id=sec_id, heading=d.get("heading", ""), shots=shots, narration=narration,
                   duration=float(duration) if duration is not None else None,
-                  lead_in=float(d.get("lead_in", DEFAULT_LEAD_IN)), tail=float(d.get("tail", DEFAULT_TAIL)))
+                  lead_in=float(d.get("lead_in", DEFAULT_LEAD_IN)), tail=float(d.get("tail", DEFAULT_TAIL)),
+                  bed=d.get("bed"))
     if silent:
         if sec.duration <= 0:
             raise ScriptError(f"section {sec_id!r}: duration must be positive")
@@ -232,6 +242,17 @@ def _voice(d: dict) -> dict:
     return v
 
 
+def _beds(d: dict) -> dict[str, dict]:
+    beds = {}
+    for bid, b in (d or {}).items():
+        tags = str(b.get("tags", ""))
+        if not INSTRUMENTAL.search(tags):
+            raise ScriptError(f"bed {bid!r}: tags must include `instrumental` (the bed is instrumental only)")
+        beds[bid] = {"tags": tags, "bpm": int(b.get("bpm", 80)), "key": str(b.get("key", "C major")),
+                     "seed": int(b.get("seed", 0)), "gain_db": float(b.get("gain_db", DEFAULT_BED_DB))}
+    return beds
+
+
 def from_dict(d: dict, path: Path | None = None) -> Script:
     lexicon = d.get("lexicon", {})
     if not isinstance(lexicon, dict) or not all(isinstance(k, str) and isinstance(v, str) and v.split()
@@ -250,8 +271,17 @@ def from_dict(d: dict, path: Path | None = None) -> Script:
         if sh.id in seen:
             raise ScriptError(f"duplicate shot id {sh.id!r}")
         seen.add(sh.id)
+    beds = _beds(d.get("beds"))
+    for sec in sections:
+        if sec.bed is not None and sec.bed not in beds:
+            raise ScriptError(f"section {sec.id!r}: bed {sec.bed!r} is not in the script's beds")
+    unknown = set(d.get("mix", {})) - set(MIX_DEFAULTS)
+    if unknown:
+        raise ScriptError(f"mix: unknown setting(s) {sorted(unknown)}")
+    mix = {**MIX_DEFAULTS, **{k: float(v) for k, v in d.get("mix", {}).items()}}
     return Script(name=d.get("name") or (path.stem.split(".")[0] if path else "untitled"),
-                  voice=_voice(d.get("voice", {})), lexicon=lexicon, sections=sections, path=path)
+                  voice=_voice(d.get("voice", {})), lexicon=lexicon, sections=sections, path=path,
+                  beds=beds, mix=mix)
 
 
 def load(path: Path) -> Script:

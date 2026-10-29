@@ -18,7 +18,11 @@ Everything runs on the workstation. Commands run from `prototypes/`.
 4. **Re-run** once clips arrive; the same command resumes. Only what changed is redone: a new clip
    re-renders its section, and a text edit re-voices its section. `run.json` says where the run
    stands. Set a capture's `in_point` in the script when its useful part starts late.
-5. **Final.** Add `--final`: it refuses slates, captures shorter than their slots, and cues on
+5. **A bed** (`beds` in the script) is generated on `ai2` the first time a run needs it. Before that
+   run, reserve the GPU and release it after:
+   `reeve reserve --wi <id> --for 30m --cores 16-19 --gpu r9700 --note "<what>" ai2`, then
+   `reeve release --wi <id> ai2`. Re-runs reuse the bed and need no reservation.
+6. **Final.** Add `--final`: it refuses slates, captures shorter than their slots, and cues on
    low-confidence words.
 
 ## Rules
@@ -28,6 +32,7 @@ Everything runs on the workstation. Commands run from `prototypes/`.
 - A shot under 1.5 s is refused: move a cue.
 - An owner recording or cloned-voice take never leaves `outputs/` and is never committed.
 - Say on the end card that the voice is synthetic (D6).
+- A bed's tags must say `instrumental`; the script refuses otherwise. Never give a bed lyrics.
 
 ## Never
 

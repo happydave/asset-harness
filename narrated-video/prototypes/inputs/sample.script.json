@@ -1,35 +1,91 @@
 {
   "name": "sample",
-  "voice": {"backend": "kokoro-local", "voice": "af_heart", "seed": 7, "speed": 1.0},
-  "lexicon": {"KI5": "K I five"},
+  "voice": {
+    "backend": "kokoro-local",
+    "voice": "af_heart",
+    "seed": 7,
+    "speed": 1.0
+  },
+  "lexicon": {
+    "KI5": "K I five"
+  },
+  "beds": {
+    "pads": {
+      "tags": "instrumental, ambient, soft synth pads, slow, calm, no drums, no vocals",
+      "bpm": 70,
+      "key": "C major",
+      "seed": 11
+    }
+  },
   "sections": [
     {
       "id": "intro",
       "heading": "What this is",
       "narration": "This is a short test of the narrated video track. It runs on one workstation, with a local voice and no network. Every cut you see is placed by the narration itself.\n\n[[intro-screen]] Here is a screenshot, drifting slowly while the voice describes it. A slow move keeps a still image alive on screen. The words decide when the picture changes, not the other way round.",
       "shots": [
-        {"id": "intro-title", "kind": "card", "title": "Narrated Video", "subtitle": "A walking skeleton"},
-        {"id": "intro-screen", "kind": "kenburns", "asset": "sample-screenshot.png", "kb": {"zoom": "in", "pan": "l"}}
-      ]
+        {
+          "id": "intro-title",
+          "kind": "card",
+          "title": "Narrated Video",
+          "subtitle": "A walking skeleton"
+        },
+        {
+          "id": "intro-screen",
+          "kind": "kenburns",
+          "asset": "sample-screenshot.png",
+          "kb": {
+            "zoom": "in",
+            "pan": "l"
+          }
+        }
+      ],
+      "bed": "pads"
     },
     {
       "id": "trucks",
       "heading": "The tank truck",
       "narration": "The tank truck mods began with one request: carry water, not just fuel. [[truck-drive]] KI5 built the truck we started from, and we only patched it. The pump runs from the engine, so the truck must be running to fill its tank.\n\n[[truck-full]] When the tank is full, the extra weight changes how the truck brakes and turns. Nobody has recorded that clip yet, so a slate stands in for it.",
       "shots": [
-        {"id": "truck-screen", "kind": "kenburns", "asset": "sample-screenshot.png", "kb": {"zoom": "out", "pan": "c"}},
-        {"id": "truck-drive", "kind": "capture", "record": "The tank truck driving away from a farm, filmed from behind"},
-        {"id": "truck-full", "kind": "capture", "record": "A full tank truck braking hard on a gravel road"}
-      ]
+        {
+          "id": "truck-screen",
+          "kind": "kenburns",
+          "asset": "sample-screenshot.png",
+          "kb": {
+            "zoom": "out",
+            "pan": "c"
+          }
+        },
+        {
+          "id": "truck-drive",
+          "kind": "capture",
+          "record": "The tank truck driving away from a farm, filmed from behind"
+        },
+        {
+          "id": "truck-full",
+          "kind": "capture",
+          "record": "A full tank truck braking hard on a gravel road"
+        }
+      ],
+      "bed": "pads"
     },
     {
       "id": "close",
       "heading": "What comes next",
       "narration": "That is the whole pipeline: a script, a voice, and pictures placed on its words. The capture sheet in the output folder lists every clip still to record, and how long each one must run. [[close-next]] Captions, music, and the owner's own voice come next.",
       "shots": [
-        {"id": "close-title", "kind": "card", "title": "Script, voice, pictures"},
-        {"id": "close-next", "kind": "card", "title": "Next", "subtitle": "Captions, a music bed, and the cloned voice"}
-      ]
+        {
+          "id": "close-title",
+          "kind": "card",
+          "title": "Script, voice, pictures"
+        },
+        {
+          "id": "close-next",
+          "kind": "card",
+          "title": "Next",
+          "subtitle": "Captions, a music bed, and the cloned voice"
+        }
+      ],
+      "bed": "pads"
     }
   ]
 }

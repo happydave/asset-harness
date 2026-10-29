@@ -148,6 +148,22 @@ def main():
     top = S.from_dict(mutate(lambda d: d["sections"][0]["shots"][1].update(captions="top")))
     check("a shot's caption placement loads", top.sections[0].shots[1].captions == "top")
     check("caption placement defaults to bottom", sc.sections[0].shots[0].captions == "bottom")
+    withbed = mutate(lambda d: (d.update(beds={"m": {"tags": "Instrumental, ambient pads", "seed": 4}}),
+                                d["sections"][0].update(bed="m")))
+    sb = S.from_dict(withbed)
+    check("a bed and a section naming it load", sb.sections[0].bed == "m" and sb.beds["m"]["seed"] == 4
+          and sb.beds["m"]["gain_db"] == -20.0, str(sb.beds))
+    refuses("a bed without `instrumental` in its tags",
+            mutate(lambda d: (d.update(beds={"m": {"tags": "ambient, pads"}}), d["sections"][0].update(bed="m"))),
+            "'m'")
+    refuses("a section naming an unknown bed", mutate(lambda d: d["sections"][0].update(bed="nope")), "nope")
+    gd = S.from_dict(mutate(lambda d: d["sections"][0]["shots"][1].update(game_db=-10)))
+    check("a capture keeps its game_db, others default to -14",
+          gd.sections[0].shots[1].game_db == -10.0 and sc.sections[0].shots[1].game_db == -14.0)
+    mx = S.from_dict(mutate(lambda d: d.update(mix={"target_lufs": -14})))
+    check("mix settings override their defaults", mx.mix == {"target_lufs": -14.0, "true_peak": -1.0, "voice_db": 0.0},
+          str(mx.mix))
+    refuses("an unknown mix setting", mutate(lambda d: d.update(mix={"loudness": -14})), "loudness")
     refuses("an unknown caption placement", mutate(lambda d: d["sections"][0]["shots"][1].update(captions="side")),
             "'s1b'")
 

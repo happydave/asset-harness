@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Callable
 
 import nv_captions as K
+import nv_mix as NM
 import nv_script as S
 
 SIZE = (1920, 1080)
@@ -107,7 +108,8 @@ def layout(script: S.Script, records: dict[str, dict], alignments: dict[str, dic
         for i, (sh, (st, cue)) in enumerate(zip(sec.shots, times)):
             en = times[i + 1][0] if i + 1 < len(times) else end
             shots.append({"id": sh.id, "section": sec.id, "kind": sh.kind, "start": round(st, 3),
-                          "end": round(en, 3), "captions": sh.captions, **cue, "_shot": sh})
+                          "end": round(en, 3), "captions": sh.captions, **cue, "_shot": sh,
+                          **({"game_db": sh.game_db} if sh.kind == "capture" else {})})
             if cue.get("cue_confidence") == "low":
                 msg = f"shot {sh.id!r} is cued on a low-confidence word {cue['cue_word']!r}"
                 if final:
@@ -149,11 +151,13 @@ def layout(script: S.Script, records: dict[str, dict], alignments: dict[str, dic
             s.update(asset=_rel(p, run_dir), kb=sh.kb)
     duration = round(t, 3)
     captions = K.build(words, shots, sections)
+    beds = NM.build_cues(script.beds, sections, {sec.id: sec.bed for sec in script.sections})
     for c in captions:
         if c["low"]:
             warnings.append(f"caption at {c['start']:.2f}s rests on a low-confidence word: {' '.join(c['lines'])!r}")
     return {"name": script.name, "size": list(SIZE), "fps": FPS, "duration": duration, "final": final,
-            "sections": sections, "shots": shots, "words": words, "captions": captions, "warnings": warnings,
+            "sections": sections, "shots": shots, "words": words, "captions": captions, "beds": beds,
+            "mix": dict(script.mix), "warnings": warnings,
             "captures": capture_rows}
 
 

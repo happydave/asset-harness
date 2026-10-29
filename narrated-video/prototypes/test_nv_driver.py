@@ -25,6 +25,10 @@ class StubTools(D.Tools):
     def preflight(self, sc):
         return []
 
+    def bed(self, cue, path):
+        tone(path, 220, cue["gen_length"])
+        self.beds = getattr(self, "beds", 0) + 1
+
     def align(self, sections, records, out):
         res = {}
         for sec in sections:
@@ -181,6 +185,60 @@ def main():
         st = D.run(script(tmp, three=True, b_text="Alpha beta gamma delta epsilon eta."), out4, tools=StubTools())
         check("a deleted cache file is made again", st["stages"]["render"]["segments_made"] == 1 and victim.exists(),
               str(st["stages"]["render"]))
+
+    # the bed stage: made once, reused, made again when the bed's seed changes
+    with tempfile.TemporaryDirectory() as d:
+        tmp = Path(d)
+        out5 = tmp / "run5"
+        tone(out5 / "recordings" / "A.flac", 330)
+
+        def bed_script(seed):
+            p = script(tmp)
+            data = json.loads(p.read_text())
+            data["beds"] = {"m": {"tags": "instrumental, soft pads", "seed": seed}}
+            data["sections"][0]["bed"] = "m"
+            p.write_text(json.dumps(data))
+            return p
+        tools = StubTools()
+        st = D.run(bed_script(1), out5, tools=tools)
+        check("the bed stage makes a missing bed", st["stages"]["bed"]["cues"] == {"cue0": "made"} and tools.beds == 1,
+              str(st["stages"].get("bed")))
+        st = D.run(bed_script(1), out5, tools=tools)
+        check("an unchanged bed is reused", st["stages"]["bed"]["cues"] == {"cue0": "reused"} and tools.beds == 1)
+        st = D.run(bed_script(2), out5, tools=tools)
+        check("a changed seed makes the bed again", st["stages"]["bed"]["cues"] == {"cue0": "made"} and tools.beds == 2)
+        check("the render reports loudness on target", abs(st["stages"]["render"]["loudness_i"] + 16) <= 1,
+              str(st["stages"]["render"]))
+        st = D.run(bed_script(2), out5, force=True, tools=tools)
+        check("force makes the bed again", st["stages"]["bed"]["cues"] == {"cue0": "made"} and tools.beds == 3)
+
+    # the default bed tool, without a GPU: empty lyrics, the cue's tags and seed, the keyed checkpoint
+    import comfy_client
+    import generate_song as GS
+    seen = {}
+    real_gen, real_open = GS.generate, D.urllib.request.urlopen
+
+    def fake_generate(server, t, seed, out_dir, checkpoint=None, **kw):
+        seen.update(t=t, seed=seed, checkpoint=checkpoint, server=server)
+        f = Path(out_dir) / "made.flac"
+        tone(f, 220, 1.0)
+        return f, 1.0, {"truncated": False}
+    GS.generate, D.urllib.request.urlopen = fake_generate, (lambda *a, **k: None)
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            cue = {"key": "k" * 24, "gen_length": 30, "spec": {"tags": "instrumental pads", "bpm": 70, "key": "C major",
+                                                                "seed": 9}}
+            target = Path(d) / "beds" / "kkk.flac"
+            D.Tools().bed(cue, target)
+            check("the default bed tool sends empty lyrics and the cue's tags, seed and length",
+                  seen["t"]["lyrics"] == "" and seen["t"]["tags"] == "instrumental pads" and seen["seed"] == 9
+                  and seen["t"]["seconds"] == 30, str(seen))
+            check("... with the checkpoint the bed key names", seen["checkpoint"] == D.R.NM.CHECKPOINT)
+            check("... to the ComfyUI server music-video uses", seen["server"] == comfy_client.DEFAULT_SERVER)
+            check("... and writes the bed and its recipe at the key path",
+                  target.is_file() and target.with_suffix(".json").is_file())
+    finally:
+        GS.generate, D.urllib.request.urlopen = real_gen, real_open
 
     print()
     if FAILS:

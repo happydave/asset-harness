@@ -29,7 +29,8 @@ def imports(path: Path) -> set[str]:
 
 def main():
     # the renderer is a pure function of the manifest: it imports no stage that makes one
-    stages = {"nv_script", "nv_voices", "nv_align", "nv_layout", "nv_cards", "nv_driver", "narrate"}
+    stages = {"nv_script", "nv_voices", "nv_align", "nv_layout", "nv_cards", "nv_driver", "narrate",
+              "generate_song", "comfy_client"}   # the renderer generates nothing: no bed, no model call
     leaked = sorted(imports(HERE / "nv_render.py") & stages)
     ok_pure = not leaked and "render" in imports(HERE / "nv_render.py")
     print(f"  {'ok  ' if ok_pure else 'FAIL'} nv_render imports no pipeline stage" + (f" ({leaked})" if leaked else ""))

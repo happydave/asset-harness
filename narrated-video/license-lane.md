@@ -52,9 +52,12 @@ not, depending on whose voice it uses and what the footage shows.
 
 ### 5. The music bed
 
-- Instrumental only, from ACE-Step through the `audio` track's instrumental graph (empty lyrics, an
-  `instrumental` tag). A vocal bed would bring in music-video's lyric and voice-likeness exposures.
-- **Gate:** WI 2513's bed stage. Forward reference.
+- Instrumental only: ACE-Step 1.5 (MIT weights) through music-video's song stage with empty lyrics
+  and an `instrumental` tag, the rule the `audio` track's beds follow. A vocal bed would bring in
+  music-video's lyric and voice-likeness exposures.
+- **Gate:** the script refuses a bed whose tags lack `instrumental`. The bed stage always sends
+  empty lyrics. Each bed's recipe (`beds/<key>.json`) records its tags, seed, checkpoint and the
+  save-time QC.
 
 ### 6. The font
 
