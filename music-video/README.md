@@ -180,7 +180,8 @@ one clean fallback worth knowing about — CogVideoX-5B is not.
   - [`render.py`](prototypes/render.py) — the **pure renderer**: manifest + assets → mp4 (zoompan Ken
     Burns with the pre-upscale fix, xfade chain, audio mux, web encode). No creative decisions live
     here — the whole edit is a function of the manifest. A manifest carrying a `loop` block also gets
-    the loop cut, alongside the full one.
+    the loop cut, alongside the full one. Its shot functions take a frame size and rate (default
+    1280×720 at 30 fps), so another track can reuse them at its own size.
   - [`loop_finish.py`](prototypes/loop_finish.py) — the **loop-seam finish**: wrap-crossfade a cut so
     its end-to-start join is adjacent source material, then measure both joins and the codec padding.
     The dissolve sits at the end by default, so a single pass opens clean and the repeat is unchanged.

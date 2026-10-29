@@ -46,6 +46,28 @@ def _solid_png(path: Path, colour="steelblue"):
                     "-i", f"color=c={colour}:s=1280x720", "-frames:v", "1", str(path)], check=True)
 
 
+def _stream(path: Path) -> dict:
+    """The first video stream's size, rate and packet count."""
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries",
+         "stream=width,height,r_frame_rate,nb_read_packets", "-of", "json", str(path)],
+        check=True, capture_output=True, text=True)
+    return json.loads(out.stdout)["streams"][0]
+
+
+def _gray_frames(path: Path, w: int = 32, h: int = 18) -> list[bytes]:
+    """Every decoded frame, shrunk to w x h grey, so frames compare by picture rather than by codec noise."""
+    raw = subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(path),
+                          "-vf", f"scale={w}:{h},format=gray", "-f", "rawvideo", "-"],
+                         check=True, capture_output=True).stdout
+    n = w * h
+    return [raw[i:i + n] for i in range(0, len(raw), n)]
+
+
+def _mean_abs_diff(a: bytes, b: bytes) -> float:
+    return sum(abs(x - y) for x, y in zip(a, b)) / len(a)
+
+
 def _sine_flac(path: Path, seconds: float):
     subprocess.run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-f", "lavfi",
                     "-i", f"sine=frequency=220:sample_rate=44100:duration={seconds}",
@@ -89,6 +111,9 @@ def main():
         # video-stream duration helper agrees (frames / FPS)
         vdur = R._probe_video_duration(seg)
         check("video-stream duration matches", abs(vdur - target) <= R.DUR_TOL, f"got {vdur}")
+        st = _stream(seg)
+        check("a segment rendered without a size or rate is 1280x720 at 30 fps",
+              (st["width"], st["height"], st["r_frame_rate"]) == (1280, 720, "30/1"), str(st))
 
         # the guard PASSES on a correct segment ...
         try:
@@ -179,6 +204,86 @@ def main():
 
         check("candidate layer renders to identical decoded frames",
               framemd5(tmp / "plain.mp4") == framemd5(tmp / "layered.mp4"))
+
+    # --- the shot primitives render at a caller's frame size and rate (WI 2510) ---
+    # 60 fps, not the default 30, so a primitive that ignored the rate would come out different.
+    with tempfile.TemporaryDirectory() as d:
+        tmp = Path(d)
+        size, fps, target = (1920, 1080), 60, 2.0
+        img = tmp / "solid.png"
+        _solid_png(img)
+        seg = tmp / "seg1080.mp4"
+        R._render_still_segment(img, {"zoom": "in", "pan": "l"}, target, seg, size=size, fps=fps)
+        st = _stream(seg)
+        check("1080p still segment is 1920x1080", (st["width"], st["height"]) == size, str(st))
+        check("1080p still segment is at 60 fps", st["r_frame_rate"] == "60/1", st["r_frame_rate"])
+        check("1080p still segment has seg_dur*fps frames", int(st["nb_read_packets"]) == 120,
+              st["nb_read_packets"])
+        check("video-stream duration counts frames at the given rate",
+              abs(R._probe_video_duration(seg, fps=fps) - target) <= 2.0 / fps,
+              str(R._probe_video_duration(seg, fps=fps)))
+
+        clip = tmp / "clip.mp4"
+        subprocess.run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-f", "lavfi",
+                        "-i", "testsrc=s=832x480:r=16:d=1.5", "-pix_fmt", "yuv420p", str(clip)],
+                       check=True)
+        vseg = tmp / "clip1080.mp4"
+        R._render_video_segment(clip, target, vseg, size=size, fps=fps)
+        st = _stream(vseg)
+        check("1080p clip segment is 1920x1080 at 60 fps, held to the window",
+              (st["width"], st["height"], st["r_frame_rate"], int(st["nb_read_packets"]))
+              == (1920, 1080, "60/1", 120), str(st))
+
+        # the tolerance is two frames at the given rate: 1.5 frames off passes, 3 frames off fails
+        # (3 frames at 60 fps is inside the 30 fps default's two frames, so this needs the rate)
+        try:
+            R._assert_duration(seg, target + 1.5 / fps, "1.5 frames off", fps=fps)
+            print("  ok   guard tolerates 1.5 frames at 60 fps")
+        except R.RenderError as e:
+            print(f"  FAIL guard tolerates 1.5 frames at 60 fps ({e})")
+            FAILS.append("guard tolerates 1.5 frames at 60 fps")
+        raises("guard rejects 3 frames off at 60 fps",
+               lambda: R._assert_duration(seg, target + 3.0 / fps, "3 frames off", fps=fps))
+        try:
+            R._assert_duration(seg, target, "video stream at 60 fps", video_stream=True, fps=fps)
+            print("  ok   video-stream guard measures at the given rate")
+        except R.RenderError as e:
+            print(f"  FAIL video-stream guard measures at the given rate ({e})")
+            FAILS.append("video-stream guard measures at the given rate")
+
+        # the move spans the whole segment at the given rate: a zoom timed at 30 fps inside a 60 fps
+        # segment reaches its end halfway, leaving the second half frozen
+        textured = tmp / "textured.png"
+        subprocess.run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-f", "lavfi",
+                        "-i", "testsrc2=s=1280x720", "-frames:v", "1", str(textured)], check=True)
+        zseg = tmp / "zoom1080.mp4"
+        R._render_still_segment(textured, {"zoom": "in", "pan": "c"}, target, zseg, size=size, fps=fps)
+        frames = _gray_frames(zseg)
+        # a moving zoom differs by several grey levels between these frames; a frozen one by under 0.1
+        late = _mean_abs_diff(frames[60], frames[119])
+        check("the Ken Burns move is still moving in the second half of a 60 fps segment",
+              len(frames) == 120 and late > 1.0, f"{len(frames)} frames, diff {late:.3f}")
+
+        # a 60 fps source keeps every frame at 60 fps: each frame of this one is a different level,
+        # so a clip resampled through a lower rate shows as pairs of identical frames
+        src60 = tmp / "steps60.mp4"
+        subprocess.run(["ffmpeg", "-nostdin", "-y", "-loglevel", "error", "-f", "lavfi",
+                        "-i", "nullsrc=s=320x180:r=60:d=1.5,geq=lum='16+mod(N*40\\,200)':cb=128:cr=128",
+                        "-pix_fmt", "yuv420p", str(src60)], check=True)
+        cseg = tmp / "steps1080.mp4"
+        R._render_video_segment(src60, target, cseg, size=size, fps=fps)
+        frames = _gray_frames(cseg)
+        repeats = sum(_mean_abs_diff(frames[i], frames[i + 1]) < 5 for i in range(89))
+        check("a 60 fps clip keeps every source frame at 60 fps", repeats == 0,
+              f"{repeats} repeated frames in the first 90")
+
+    vf_default = R._kenburns_vf({"zoom": "in", "pan": "c"}, 2.0)
+    vf_1080 = R._kenburns_vf({"zoom": "in", "pan": "c"}, 2.0, size=(1920, 1080), fps=60)
+    check("default Ken Burns pre-upscale is 6400 px", vf_default.startswith("scale=6400:-2,"), vf_default)
+    check("default Ken Burns zoompan is 1280x720 at 30 fps", ":s=1280x720:fps=30," in vf_default, vf_default)
+    check("1080p Ken Burns pre-upscale scales with the width", vf_1080.startswith("scale=9600:-2,"), vf_1080)
+    check("1080p Ken Burns zoompan targets the size and rate",
+          ":s=1920x1080:fps=60," in vf_1080, vf_1080)
 
     print()
     if FAILS:

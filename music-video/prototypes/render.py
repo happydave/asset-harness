@@ -8,8 +8,10 @@ regenerable (swap its asset, re-run this), and the run resumable.
 Pipeline, all direct-subprocess ffmpeg on the workstation (ai2 has no ffmpeg; MoviePy and
 GPL-ffmpeg-bundling wrappers are avoided by policy -- WI 1004 traps):
 
-  1. each shot -> a 1280x720 segment at FPS:
-       still/kenburns : pre-upscale the source (~6400px, the zoompan sub-pixel-jitter fix), then
+  1. each shot -> a 1280x720 segment at FPS (the shot functions take another size and rate when a caller
+     passes one):
+       still/kenburns : pre-upscale the source (5x the width, 6400 px here; the zoompan
+                        sub-pixel-jitter fix), then
                         zoompan a slow Ken-Burns move driven by the output frame index;
        video          : the clip, scaled and fit to the shot window (trim if long, hold last frame
                         if short).
@@ -36,7 +38,9 @@ import manifest as M
 
 FPS = 30
 XFADE = 0.5          # crossfade seconds
-UPSCALE_W = 6400     # pre-upscale width for zoompan sub-pixel precision (WI 1004 trap)
+UPSCALE = 5         # pre-upscale to this multiple of the output width for zoompan sub-pixel precision
+                    # (WI 1004 trap); 5x a 1280 frame is the 6400 px the fix was tuned at
+SIZE = (1280, 720)
 ZMAX = 1.12          # Ken-Burns zoom extent
 
 
@@ -63,8 +67,8 @@ def _probe_duration(path: Path) -> float:
     return float(out.stdout.strip())
 
 
-def _probe_video_duration(path: Path) -> float:
-    """The VIDEO STREAM's real length (packet count / FPS), NOT the container duration.
+def _probe_video_duration(path: Path, *, fps: float = FPS) -> float:
+    """The VIDEO STREAM's real length (packet count / fps), NOT the container duration.
 
     The distinction is the whole point of the final guard: after muxing, `format=duration` reports the
     max over streams, so an audio-padded-but-short video (exactly the B-1 symptom -- a 12 s video in a
@@ -73,27 +77,30 @@ def _probe_video_duration(path: Path) -> float:
         ["ffprobe", "-v", "error", "-select_streams", "v:0", "-count_packets",
          "-show_entries", "stream=nb_read_packets", "-of", "default=nk=1:nw=1", str(path)],
         check=True, capture_output=True, text=True)
-    return int(out.stdout.strip()) / FPS
+    return int(out.stdout.strip()) / fps
 
 
-def _assert_duration(path: Path, expected: float, what: str, *, tol: float = DUR_TOL,
-                     video_stream: bool = False) -> None:
-    """Raise RenderError if `path` is not `expected` seconds (within `tol`). `video_stream` measures the
-    video stream length rather than the container -- use it for the muxed output."""
-    actual = _probe_video_duration(path) if video_stream else _probe_duration(path)
+def _assert_duration(path: Path, expected: float, what: str, *, tol: float | None = None,
+                     video_stream: bool = False, fps: float = FPS) -> None:
+    """Raise RenderError if `path` is not `expected` seconds (within `tol`, default two frames at `fps`).
+    `video_stream` measures the video stream length rather than the container -- use it for the muxed
+    output."""
+    if tol is None:
+        tol = 2.0 / fps
+    actual = _probe_video_duration(path, fps=fps) if video_stream else _probe_duration(path)
     if abs(actual - expected) > tol:
         raise RenderError(
             f"{what}: expected {expected:.3f}s but got {actual:.3f}s "
             f"(diff {actual - expected:+.3f}s, tol {tol:.3f}s) -- {path}")
 
 
-def _kenburns_vf(kb: dict, seg_dur: float) -> str:
-    """Ken-Burns filter: pre-upscale, then zoompan a slow move over `seg_dur` at FPS.
+def _kenburns_vf(kb: dict, seg_dur: float, *, size: tuple[int, int] = SIZE, fps: float = FPS) -> str:
+    """Ken-Burns filter: pre-upscale, then zoompan a slow move over `seg_dur` to a `size` frame at `fps`.
 
     Motion is driven by `on` (output frame index) over N frames, which is the robust single-image
     zoompan pattern (d=1, one output frame per looped input frame; length capped by -t on the input).
     """
-    n = max(1, round(seg_dur * FPS))
+    n = max(1, round(seg_dur * fps))
     zoom = kb.get("zoom", "in")
     pan = kb.get("pan", "c")
     if zoom == "in":
@@ -114,29 +121,34 @@ def _kenburns_vf(kb: dict, seg_dur: float) -> str:
         x, y = cx, f"(ih-ih/zoom)*(1-on/{n})"
     else:
         x, y = cx, cy
-    return (f"scale={UPSCALE_W}:-2,"
-            f"zoompan=z='{z}':x='{x}':y='{y}':d=1:s=1280x720:fps={FPS},"
+    w, h = size
+    return (f"scale={UPSCALE * w}:-2,"
+            f"zoompan=z='{z}':x='{x}':y='{y}':d=1:s={w}x{h}:fps={fps},"
             f"setsar=1")
 
 
-def _render_still_segment(asset: Path, kb: dict, seg_dur: float, out: Path) -> None:
-    # `-framerate FPS` on the looped image is essential: without it the image demuxer defaults to
-    # 25 fps, so `-t seg_dur` yields seg_dur*25 frames that -r FPS then retags to seg_dur*25/FPS
-    # seconds -- segments come out ~0.83x short and the xfade offsets overrun them (collapses the
-    # chain). Setting the input rate makes -t seg_dur produce exactly seg_dur*FPS frames.
-    _run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(FPS), "-loop", "1",
-          "-t", f"{seg_dur:.3f}", "-i", str(asset), "-vf", _kenburns_vf(kb, seg_dur), "-r", str(FPS),
+def _render_still_segment(asset: Path, kb: dict, seg_dur: float, out: Path, *,
+                          size: tuple[int, int] = SIZE, fps: float = FPS) -> None:
+    # `-framerate fps` on the looped image is essential: without it the image demuxer defaults to
+    # 25 fps, so `-t seg_dur` yields seg_dur*25 frames that -r fps then retags to seg_dur*25/fps
+    # seconds -- segments come out short (~0.83x at 30 fps) and the xfade offsets overrun them
+    # (collapses the chain). Setting the input rate makes -t seg_dur produce exactly seg_dur*fps frames.
+    _run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-loop", "1",
+          "-t", f"{seg_dur:.3f}", "-i", str(asset), "-vf", _kenburns_vf(kb, seg_dur, size=size, fps=fps),
+          "-r", str(fps),
           "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", str(out)])
 
 
-def _render_video_segment(asset: Path, seg_dur: float, out: Path) -> None:
+def _render_video_segment(asset: Path, seg_dur: float, out: Path, *,
+                          size: tuple[int, int] = SIZE, fps: float = FPS) -> None:
     """Fit a clip to the shot window: hold the last frame if short, trim if long."""
     clip_len = _probe_duration(asset)
     pad = max(0.0, seg_dur - clip_len)
-    vf = (f"scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,"
-          f"tpad=stop_mode=clone:stop_duration={pad:.3f},setsar=1,fps={FPS}")
+    w, h = size
+    vf = (f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},"
+          f"tpad=stop_mode=clone:stop_duration={pad:.3f},setsar=1,fps={fps}")
     _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(asset), "-vf", vf,
-          "-t", f"{seg_dur:.3f}", "-r", str(FPS),
+          "-t", f"{seg_dur:.3f}", "-r", str(fps),
           "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", str(out)])
 
 
