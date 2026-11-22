@@ -254,11 +254,13 @@ document.getElementById('chroma').style.background = '#' + KEY;
 const pv = document.getElementById('preview'), pvx = pv.getContext('2d');
 const barsEl = document.getElementById('bars');
 const draw = new DrawingUtils(pvx);
-// The 16 clips WI 1362 actually authored. Everything else in the 52 is a declared stub, so a high
-// score on one of those means the TRACKER sees it and our avatar has nothing to move.
+// The clips the stylized archetype authors (arkit52.STYLIZED_V1_AUTHORED). Everything else in the 52 is a
+// declared stub, so a high score on one of those means the TRACKER sees it and our avatar has nothing to move.
 const BOUND = new Set(['eyeBlinkLeft','eyeBlinkRight','eyeWideLeft','eyeWideRight','eyeSquintLeft',
-  'eyeSquintRight','browInnerUp','browDownLeft','browDownRight','jawOpen','mouthSmileLeft',
-  'mouthSmileRight','mouthFrownLeft','mouthFrownRight','mouthFunnel','mouthPucker']);
+  'eyeSquintRight','browInnerUp','browDownLeft','browDownRight','jawOpen','mouthSmileLeft','mouthSmileRight',
+  'mouthFrownLeft','mouthFrownRight','mouthFunnel','mouthPucker','browOuterUpLeft','browOuterUpRight',
+  'mouthUpperUpLeft','mouthUpperUpRight','mouthLowerDownLeft','mouthLowerDownRight','mouthStretchLeft',
+  'mouthStretchRight','mouthLeft','mouthRight','mouthClose','jawLeft','jawRight']);
 let lastCats = [];
 let lastGaze = null;   // what we SEND, as opposed to what the tracker sees
 
@@ -266,6 +268,9 @@ function driveFromBlendshapes(categories) {
   // IDENTITY MAPPING. MediaPipe's category names are the ARKit-52 vocabulary, which is exactly what
   // arkit52.py declares, so a name that fails to match here is a real contract defect, not a mapping gap.
   let matched = 0, driven = 0;
+  // read by drive_check.py: what the tracker reported, and what the avatar then carries
+  window.__scores = Object.fromEntries(categories.map(c => [c.categoryName, c.score]));
+  window.__avatarValue = n => vrm?.expressionManager?.getValue(n) ?? null;
   for (const c of categories) {
     // `_neutral` is MediaPipe's own first category, not an ARKit blendshape — never expected to match.
     if (c.categoryName === '_neutral') continue;
@@ -404,8 +409,8 @@ function frame() {
       `detect     ${stats.tfps.toFixed(1)}/s   (${stats.trackMs.toFixed(1)} ms each)\n` +
       `face       ${face}\n` +
       `clips      ${stats.matched} of 51 ARKit names matched the VRM\n` +
-      `signal     ${stats.driven} receiving a non-zero score  (only 16 are bound;\n`  +
-      `           the other 36 are declared stubs and will not visibly move)\n` +
+      `signal     ${stats.driven} receiving a non-zero score  (only 29 are bound;\n`  +
+      `           the other 23 are declared stubs and will not visibly move)\n` +
       `unmatched  ${stats.unmatched.size ? '<span class="bad">' + [...stats.unmatched].slice(0,4).join(',') + '</span>' : '<span class="good">none</span>'}\n` +
       `keys       [c] key colour #${KEY}  [h] HUD  [r] reset  [v] tracker view\n` +
       `pose       pitch ${SIGN.pitch>0?'+':''}${SIGN.pitch} yaw ${SIGN.yaw>0?'+':''}${SIGN.yaw} roll ${SIGN.roll>0?'+':''}${SIGN.roll}  smooth ${SMOOTH}\n` +
