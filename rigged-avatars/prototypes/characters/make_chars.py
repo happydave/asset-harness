@@ -150,8 +150,8 @@ CHARS = {
     },
     "frog_bard": {
         "about": "random: frog bard — eyes high and wide, wide mouth, pale throat, spots",
-        "params": {"EYE_CX": 0.074, "EYE_CZ": 1.215, "EYE_AX": 0.046, "EYE_AZ": 0.046, "MOUTH_AX": 0.072,
-                   "MOUTH_AZ": 0.020, "MOUTH_CZ": 1.075, "HEAD_EYE_BUMP": 0.24, "HEAD_JAW": 0.10},
+        "params": {"EYE_CX": 0.074, "EYE_CZ": 1.215, "EYE_AX": 0.046, "EYE_AZ": 0.046, "MOUTH_AX": 0.065,
+                   "MOUTH_AZ": 0.024, "MOUTH_CZ": 1.075, "HEAD_EYE_BUMP": 0.24, "HEAD_JAW": 0.10},
         "paint": {"palette": {"skin": [0.40, 0.68, 0.32], "pale": [0.85, 0.90, 0.62], "spot": [0.24, 0.45, 0.20],
                               "brow": [0.20, 0.38, 0.16], "liner": [0.10, 0.20, 0.08], "lid_lower": [0.25, 0.45, 0.20],
                               "lip": [0.70, 0.40, 0.35], "lip_line": [0.30, 0.15, 0.12], "iris": [0.85, 0.62, 0.10],

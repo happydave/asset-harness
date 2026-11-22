@@ -468,10 +468,15 @@ def _untangle(bm):
     # What the global pass leaves (wide mouths, moved eyes): relax only the vertices of faces still folded.
     near = [f for f in bm.faces if _depth(f.calc_center_median()) > 0.03
             and any(_ellipse_e(f.calc_center_median(), *z) <= 1.2 for z in zones)]
-    for _ in range(UNTANGLE_LOCAL_PASSES):
+    for k in range(UNTANGLE_LOCAL_PASSES):
         folded = {v for f in near if _folded([w.co for w in f.verts]) for v in f.verts}
         if not folded:
             break
+        if k >= UNTANGLE_LOCAL_PASSES // 2:
+            # still folded halfway through (a slit-like mouth): relax the neighbours too, since a fold whose
+            # own corners are relaxed against folded neighbours can oscillate
+            folded |= {e.other_vert(v) for v in list(folded) for e in v.link_edges
+                       if not e.other_vert(v).is_boundary or e.other_vert(v) in any_rim}
         for v in sorted(folded, key=lambda w: w.index):         # in place, so the order is part of the result
             if v in any_rim:
                 nbrs = [e.other_vert(v).co for e in v.link_edges if e.is_boundary and e.other_vert(v) in any_rim]
