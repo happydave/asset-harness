@@ -1,0 +1,158 @@
+{
+ "about": "high-fidelity steampunk automaton: brass plates and rivets under PBR, top hat, goggles, monocle",
+ "material": "pbr",
+ "metal": 0.8,
+ "params": {
+  "EYE_AX": 0.042,
+  "EYE_AZ": 0.036,
+  "MOUTH_AX": 0.046,
+  "MOUTH_AZ": 0.02,
+  "HAIR_R0": 0.01,
+  "HAIR_R1": 0.004
+ },
+ "paint": {
+  "palette": {
+   "skin": [
+    0.8,
+    0.6,
+    0.3
+   ],
+   "brow": [
+    0.3,
+    0.2,
+    0.1
+   ],
+   "liner": [
+    0.18,
+    0.12,
+    0.06
+   ],
+   "lid_lower": [
+    0.4,
+    0.26,
+    0.1
+   ],
+   "lip": [
+    0.45,
+    0.28,
+    0.14
+   ],
+   "lip_line": [
+    0.2,
+    0.12,
+    0.05
+   ],
+   "iris": [
+    1.0,
+    0.62,
+    0.15
+   ],
+   "pupil": [
+    0.35,
+    0.1,
+    0.02
+   ],
+   "suit": [
+    0.55,
+    0.32,
+    0.16
+   ],
+   "hair": [
+    0.3,
+    0.22,
+    0.15
+   ],
+   "outline": [
+    0.2,
+    0.12,
+    0.06
+   ]
+  },
+  "layers": [
+   {
+    "kind": "field",
+    "field": "brow",
+    "colour": "brow",
+    "soft": 0.1,
+    "below": 0.62
+   },
+   {
+    "kind": "field",
+    "field": "lid_upper",
+    "colour": "liner",
+    "soft": 0.04,
+    "above": 0.9
+   },
+   {
+    "kind": "field",
+    "field": "lid_lower",
+    "colour": "lid_lower",
+    "soft": 0.03,
+    "above": 0.95
+   },
+   {
+    "kind": "field",
+    "field": "lip",
+    "colour": "lip",
+    "soft": 0.06,
+    "above": 0.35
+   },
+   {
+    "kind": "field",
+    "field": "lip",
+    "colour": "lip_line",
+    "soft": 0.05,
+    "above": 0.88
+   }
+  ]
+ },
+ "grid": {
+  "dlat": 16,
+  "dlon": 18,
+  "gap": 0.05,
+  "offset": false,
+  "rivet": 0.07,
+  "palette": {
+   "cell": [
+    0.8,
+    0.6,
+    0.3
+   ],
+   "groove": [
+    0.36,
+    0.24,
+    0.1
+   ],
+   "rivet": [
+    0.95,
+    0.8,
+    0.5
+   ]
+  }
+ },
+ "props": [
+  {
+   "kind": "top_hat",
+   "colour": [
+    0.1,
+    0.08,
+    0.07
+   ],
+   "band": [
+    0.75,
+    0.55,
+    0.25
+   ],
+   "gear": true
+  },
+  {
+   "kind": "monocle",
+   "colour": [
+    0.85,
+    0.65,
+    0.3
+   ]
+  }
+ ],
+ "name": "steampunk_automaton"
+}

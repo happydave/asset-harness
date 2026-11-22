@@ -1,0 +1,174 @@
+{
+ "about": "AI persona: fox \u2014 orange fur, white muzzle and cheeks, pointed ears, green eyes",
+ "params": {
+  "EYE_AX": 0.046,
+  "EYE_AZ": 0.04,
+  "MOUTH_AX": 0.036,
+  "MOUTH_AZ": 0.02,
+  "MOUTH_CZ": 1.055,
+  "HAIR_SEG": 0.045,
+  "HAIR_R0": 0.004,
+  "HAIR_R1": 0.002
+ },
+ "paint": {
+  "palette": {
+   "skin": [
+    0.92,
+    0.48,
+    0.16
+   ],
+   "white": [
+    0.98,
+    0.95,
+    0.9
+   ],
+   "dark": [
+    0.25,
+    0.12,
+    0.06
+   ],
+   "brow": [
+    0.55,
+    0.24,
+    0.08
+   ],
+   "liner": [
+    0.15,
+    0.07,
+    0.03
+   ],
+   "lid_lower": [
+    0.45,
+    0.2,
+    0.07
+   ],
+   "lip": [
+    0.35,
+    0.2,
+    0.18
+   ],
+   "lip_line": [
+    0.12,
+    0.06,
+    0.05
+   ],
+   "nose": [
+    0.12,
+    0.07,
+    0.06
+   ],
+   "iris": [
+    0.35,
+    0.72,
+    0.3
+   ],
+   "suit": [
+    0.18,
+    0.22,
+    0.3
+   ],
+   "hair": [
+    0.9,
+    0.46,
+    0.15
+   ],
+   "outline": [
+    0.28,
+    0.12,
+    0.04
+   ]
+  },
+  "layers": [
+   {
+    "kind": "ellipse",
+    "colour": "white",
+    "x": "0.0",
+    "z": "MOUTH_CZ + 0.004",
+    "ax": 0.07,
+    "az": 0.05,
+    "mirror": false,
+    "alpha": 1.0,
+    "soft": 0.35
+   },
+   {
+    "kind": "ellipse",
+    "colour": "white",
+    "x": "0.095",
+    "z": "MOUTH_CZ + 0.035",
+    "ax": 0.05,
+    "az": 0.045,
+    "mirror": true,
+    "alpha": 1.0,
+    "soft": 0.4
+   },
+   {
+    "kind": "field",
+    "field": "brow",
+    "colour": "brow",
+    "soft": 0.1,
+    "below": 0.62
+   },
+   {
+    "kind": "field",
+    "field": "lid_upper",
+    "colour": "liner",
+    "soft": 0.04,
+    "above": 0.9
+   },
+   {
+    "kind": "field",
+    "field": "lid_lower",
+    "colour": "lid_lower",
+    "soft": 0.03,
+    "above": 0.95
+   },
+   {
+    "kind": "field",
+    "field": "lip",
+    "colour": "lip",
+    "soft": 0.06,
+    "above": 0.35
+   },
+   {
+    "kind": "field",
+    "field": "lip",
+    "colour": "lip_line",
+    "soft": 0.05,
+    "above": 0.88
+   },
+   {
+    "kind": "ellipse",
+    "colour": "nose",
+    "x": "0.0",
+    "z": "MOUTH_CZ + MOUTH_AZ + 0.022",
+    "ax": 0.018,
+    "az": 0.012,
+    "mirror": false,
+    "alpha": 1.0,
+    "soft": 0.25
+   }
+  ]
+ },
+ "props": [
+  {
+   "kind": "ears",
+   "shape": "pointed",
+   "colour": [
+    0.92,
+    0.48,
+    0.16
+   ],
+   "inner": [
+    0.25,
+    0.12,
+    0.06
+   ],
+   "w": 0.05,
+   "h": 0.11,
+   "x": 0.58,
+   "z": 0.8,
+   "tilt": 20
+  }
+ ],
+ "name": "fox_ember"
+}

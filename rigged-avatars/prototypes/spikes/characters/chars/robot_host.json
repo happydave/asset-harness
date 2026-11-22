@@ -1,0 +1,162 @@
+{
+ "about": "AI persona: friendly console-host robot \u2014 panel seams, antenna, cyan eyes",
+ "params": {
+  "EYE_AX": 0.048,
+  "EYE_AZ": 0.04,
+  "MOUTH_AX": 0.05,
+  "MOUTH_AZ": 0.02,
+  "HAIR_R0": 0.008,
+  "HAIR_R1": 0.004
+ },
+ "paint": {
+  "palette": {
+   "skin": [
+    0.78,
+    0.84,
+    0.86
+   ],
+   "brow": [
+    0.2,
+    0.28,
+    0.34
+   ],
+   "liner": [
+    0.12,
+    0.16,
+    0.2
+   ],
+   "lid_lower": [
+    0.4,
+    0.5,
+    0.56
+   ],
+   "lip": [
+    0.25,
+    0.32,
+    0.38
+   ],
+   "lip_line": [
+    0.1,
+    0.14,
+    0.18
+   ],
+   "iris": [
+    0.1,
+    0.85,
+    0.95
+   ],
+   "pupil": [
+    0.02,
+    0.25,
+    0.35
+   ],
+   "sclera": [
+    0.1,
+    0.14,
+    0.18
+   ],
+   "suit": [
+    0.3,
+    0.36,
+    0.42
+   ],
+   "hair": [
+    0.55,
+    0.62,
+    0.66
+   ],
+   "outline": [
+    0.12,
+    0.16,
+    0.2
+   ],
+   "blush": [
+    0.4,
+    0.8,
+    0.9
+   ]
+  },
+  "layers": [
+   {
+    "kind": "ellipse",
+    "colour": "blush",
+    "x": "EYE_CX + 0.012",
+    "z": "EYE_CZ - EYE_AZ - 0.022",
+    "ax": 0.022,
+    "az": 0.01,
+    "mirror": true,
+    "alpha": 0.7,
+    "soft": 0.5
+   },
+   {
+    "kind": "field",
+    "field": "brow",
+    "colour": "brow",
+    "soft": 0.1,
+    "below": 0.62
+   },
+   {
+    "kind": "field",
+    "field": "lid_upper",
+    "colour": "liner",
+    "soft": 0.04,
+    "above": 0.9
+   },
+   {
+    "kind": "field",
+    "field": "lid_lower",
+    "colour": "lid_lower",
+    "soft": 0.03,
+    "above": 0.95
+   },
+   {
+    "kind": "field",
+    "field": "lip",
+    "colour": "lip",
+    "soft": 0.06,
+    "above": 0.35
+   },
+   {
+    "kind": "field",
+    "field": "lip",
+    "colour": "lip_line",
+    "soft": 0.05,
+    "above": 0.88
+   }
+  ]
+ },
+ "grid": {
+  "dlat": 22,
+  "dlon": 26,
+  "gap": 0.04,
+  "offset": false,
+  "palette": {
+   "cell": [
+    0.78,
+    0.84,
+    0.86
+   ],
+   "groove": [
+    0.45,
+    0.52,
+    0.56
+   ]
+  }
+ },
+ "props": [
+  {
+   "kind": "antenna",
+   "colour": [
+    0.5,
+    0.56,
+    0.6
+   ],
+   "tip": [
+    0.2,
+    0.9,
+    1.0
+   ]
+  }
+ ],
+ "name": "robot_host"
+}

@@ -1,5 +1,13 @@
 # Track: rigged-avatars
 
+**Spike: characters as data (WI 2712, 2026-11-22) — mostly yes.** Ten characters were built on the one
+stylized head from a JSON file each: proportions, a paint spec, rigid props on the head bone, an optional
+painted grid, and toon or PBR. [`spikes/characters/`](prototypes/spikes/characters/build_character.py) wraps the
+generator without changing it. Raccoon (with glasses, wizard, engineer), owl, robot, corn, mushroom and a brass
+automaton read as themselves, and nine of the ten pass the gate. The tenth, the owl, fails because its beak
+hides the mouth shapes. A fox reads as a red panda and a frog only weakly: a snout and bulging eyes are face
+geometry, which the archetype lacks. [findings](findings/2026-11-22-avatar-characters.md).
+
 **The stylized head has a painted toon face (WI 1364, 2026-11-22) — ladder step 9a:** the generator paints
 four textures and exports everything under MToon. The textures are a face albedo (brows, lash line, lower lid
 line, lips and lip line, blush, nose), a shade map derived from it in HSV, an outline-width mask that is zero

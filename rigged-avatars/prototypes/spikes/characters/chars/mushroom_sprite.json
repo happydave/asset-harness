@@ -1,0 +1,161 @@
+{
+ "about": "random: mushroom sprite \u2014 red spotted cap, rosy cheeks, a wider head (tests HS)",
+ "params": {
+  "HS": [
+   1.05,
+   0.98,
+   1.06
+  ],
+  "EYE_AX": 0.042,
+  "EYE_AZ": 0.044,
+  "MOUTH_AX": 0.034,
+  "MOUTH_AZ": 0.02,
+  "HAIR_R0": 0.01,
+  "HAIR_R1": 0.004
+ },
+ "paint": {
+  "palette": {
+   "skin": [
+    0.97,
+    0.92,
+    0.82
+   ],
+   "brow": [
+    0.55,
+    0.4,
+    0.28
+   ],
+   "liner": [
+    0.25,
+    0.16,
+    0.1
+   ],
+   "lid_lower": [
+    0.6,
+    0.45,
+    0.35
+   ],
+   "lip": [
+    0.88,
+    0.48,
+    0.45
+   ],
+   "lip_line": [
+    0.6,
+    0.25,
+    0.22
+   ],
+   "iris": [
+    0.35,
+    0.55,
+    0.3
+   ],
+   "suit": [
+    0.8,
+    0.72,
+    0.58
+   ],
+   "hair": [
+    0.85,
+    0.8,
+    0.7
+   ],
+   "outline": [
+    0.4,
+    0.28,
+    0.2
+   ],
+   "blush": [
+    0.98,
+    0.55,
+    0.55
+   ]
+  },
+  "layers": [
+   {
+    "kind": "ellipse",
+    "colour": "blush",
+    "x": "EYE_CX + 0.014",
+    "z": "EYE_CZ - EYE_AZ - 0.020",
+    "ax": 0.032,
+    "az": 0.018,
+    "mirror": true,
+    "alpha": 0.55,
+    "soft": 0.9
+   },
+   {
+    "kind": "field",
+    "field": "brow",
+    "colour": "brow",
+    "soft": 0.1,
+    "below": 0.62
+   },
+   {
+    "kind": "field",
+    "field": "lid_upper",
+    "colour": "liner",
+    "soft": 0.04,
+    "above": 0.9
+   },
+   {
+    "kind": "field",
+    "field": "lid_lower",
+    "colour": "lid_lower",
+    "soft": 0.03,
+    "above": 0.95
+   },
+   {
+    "kind": "field",
+    "field": "lip",
+    "colour": "lip",
+    "soft": 0.06,
+    "above": 0.35
+   },
+   {
+    "kind": "field",
+    "field": "lip",
+    "colour": "lip_line",
+    "soft": 0.05,
+    "above": 0.88
+   }
+  ]
+ },
+ "props": [
+  {
+   "kind": "mushroom_cap",
+   "colour": [
+    0.85,
+    0.15,
+    0.12
+   ],
+   "spot": [
+    0.98,
+    0.96,
+    0.92
+   ],
+   "spots": [
+    [
+     0.0,
+     0.85
+    ],
+    [
+     0.45,
+     0.55
+    ],
+    [
+     -0.45,
+     0.55
+    ],
+    [
+     0.75,
+     0.15
+    ],
+    [
+     -0.75,
+     0.15
+    ]
+   ]
+  }
+ ],
+ "name": "mushroom_sprite"
+}

@@ -1,0 +1,171 @@
+{
+ "about": "random: frog bard \u2014 eyes high and wide, wide mouth, pale throat, spots",
+ "params": {
+  "EYE_CX": 0.074,
+  "EYE_CZ": 1.215,
+  "EYE_AX": 0.046,
+  "EYE_AZ": 0.046,
+  "MOUTH_AX": 0.072,
+  "MOUTH_AZ": 0.02,
+  "MOUTH_CZ": 1.075,
+  "HAIR_SEG": 0.045,
+  "HAIR_R0": 0.004,
+  "HAIR_R1": 0.002
+ },
+ "paint": {
+  "palette": {
+   "skin": [
+    0.4,
+    0.68,
+    0.32
+   ],
+   "pale": [
+    0.85,
+    0.9,
+    0.62
+   ],
+   "spot": [
+    0.24,
+    0.45,
+    0.2
+   ],
+   "brow": [
+    0.2,
+    0.38,
+    0.16
+   ],
+   "liner": [
+    0.1,
+    0.2,
+    0.08
+   ],
+   "lid_lower": [
+    0.25,
+    0.45,
+    0.2
+   ],
+   "lip": [
+    0.7,
+    0.4,
+    0.35
+   ],
+   "lip_line": [
+    0.3,
+    0.15,
+    0.12
+   ],
+   "iris": [
+    0.85,
+    0.62,
+    0.1
+   ],
+   "suit": [
+    0.7,
+    0.22,
+    0.25
+   ],
+   "hair": [
+    0.35,
+    0.6,
+    0.28
+   ],
+   "outline": [
+    0.12,
+    0.22,
+    0.1
+   ],
+   "blush": [
+    0.95,
+    0.55,
+    0.5
+   ]
+  },
+  "layers": [
+   {
+    "kind": "ellipse",
+    "colour": "pale",
+    "x": "0.0",
+    "z": "MOUTH_CZ - 0.030",
+    "ax": 0.09,
+    "az": 0.045,
+    "mirror": false,
+    "alpha": 1.0,
+    "soft": 0.4
+   },
+   {
+    "kind": "ellipse",
+    "colour": "spot",
+    "x": "0.105",
+    "z": "EYE_CZ + 0.055",
+    "ax": 0.012,
+    "az": 0.01,
+    "mirror": true,
+    "alpha": 1.0,
+    "soft": 0.4
+   },
+   {
+    "kind": "ellipse",
+    "colour": "spot",
+    "x": "0.045",
+    "z": "EYE_CZ + 0.080",
+    "ax": 0.009,
+    "az": 0.008,
+    "mirror": true,
+    "alpha": 1.0,
+    "soft": 0.4
+   },
+   {
+    "kind": "ellipse",
+    "colour": "spot",
+    "x": "0.125",
+    "z": "EYE_CZ - 0.060",
+    "ax": 0.01,
+    "az": 0.009,
+    "mirror": true,
+    "alpha": 1.0,
+    "soft": 0.4
+   },
+   {
+    "kind": "ellipse",
+    "colour": "blush",
+    "x": "EYE_CX + 0.020",
+    "z": "EYE_CZ - EYE_AZ - 0.025",
+    "ax": 0.026,
+    "az": 0.014,
+    "mirror": true,
+    "alpha": 0.35,
+    "soft": 0.9
+   },
+   {
+    "kind": "field",
+    "field": "lid_upper",
+    "colour": "liner",
+    "soft": 0.04,
+    "above": 0.9
+   },
+   {
+    "kind": "field",
+    "field": "lid_lower",
+    "colour": "lid_lower",
+    "soft": 0.03,
+    "above": 0.95
+   },
+   {
+    "kind": "field",
+    "field": "lip",
+    "colour": "lip",
+    "soft": 0.06,
+    "above": 0.35
+   },
+   {
+    "kind": "field",
+    "field": "lip",
+    "colour": "lip_line",
+    "soft": 0.05,
+    "above": 0.88
+   }
+  ]
+ },
+ "props": [],
+ "name": "frog_bard"
+}

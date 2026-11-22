@@ -1,0 +1,232 @@
+{
+ "about": "raccoon engineer: hard hat, goggles on the hat, hi-vis",
+ "params": {
+  "EYE_AX": 0.046,
+  "EYE_AZ": 0.042,
+  "MOUTH_AX": 0.04,
+  "MOUTH_AZ": 0.022,
+  "MOUTH_CZ": 1.058,
+  "HAIR_SEG": 0.045,
+  "HAIR_R0": 0.004,
+  "HAIR_R1": 0.002
+ },
+ "paint": {
+  "palette": {
+   "skin": [
+    0.58,
+    0.58,
+    0.61
+   ],
+   "mask": [
+    0.14,
+    0.14,
+    0.16
+   ],
+   "white": [
+    0.95,
+    0.95,
+    0.93
+   ],
+   "brow": [
+    0.93,
+    0.93,
+    0.91
+   ],
+   "liner": [
+    0.06,
+    0.06,
+    0.07
+   ],
+   "lid_lower": [
+    0.1,
+    0.1,
+    0.11
+   ],
+   "lip": [
+    0.3,
+    0.26,
+    0.28
+   ],
+   "lip_line": [
+    0.08,
+    0.07,
+    0.08
+   ],
+   "nose": [
+    0.06,
+    0.06,
+    0.07
+   ],
+   "iris": [
+    0.42,
+    0.27,
+    0.14
+   ],
+   "outline": [
+    0.1,
+    0.1,
+    0.12
+   ],
+   "hair": [
+    0.52,
+    0.52,
+    0.55
+   ],
+   "blush": [
+    0.8,
+    0.62,
+    0.62
+   ],
+   "suit": [
+    0.95,
+    0.52,
+    0.1
+   ]
+  },
+  "layers": [
+   {
+    "kind": "ellipse",
+    "colour": "white",
+    "x": "0.0",
+    "z": "MOUTH_CZ + 0.012",
+    "ax": 0.08,
+    "az": 0.058,
+    "mirror": false,
+    "alpha": 1.0,
+    "soft": 0.35
+   },
+   {
+    "kind": "ellipse",
+    "colour": "mask",
+    "x": "EYE_CX + 0.004",
+    "z": "EYE_CZ - 0.004",
+    "ax": "EYE_AX + 0.030",
+    "az": "EYE_AZ + 0.016",
+    "mirror": true,
+    "alpha": 1.0,
+    "soft": 0.25
+   },
+   {
+    "kind": "ellipse",
+    "colour": "mask",
+    "x": "0.0",
+    "z": "EYE_CZ - 0.012",
+    "ax": 0.03,
+    "az": 0.02,
+    "mirror": false,
+    "alpha": 1.0,
+    "soft": 0.4
+   },
+   {
+    "kind": "ellipse",
+    "colour": "white",
+    "x": "EYE_CX + 0.006",
+    "z": "EYE_CZ + EYE_AZ + 0.026",
+    "ax": 0.04,
+    "az": 0.013,
+    "mirror": true,
+    "alpha": 1.0,
+    "soft": 0.5
+   },
+   {
+    "kind": "ellipse",
+    "colour": "mask",
+    "x": "0.0",
+    "z": "EYE_CZ + EYE_AZ + 0.050",
+    "ax": 0.011,
+    "az": 0.045,
+    "mirror": false,
+    "alpha": 0.85,
+    "soft": 0.5
+   },
+   {
+    "kind": "field",
+    "field": "lid_upper",
+    "colour": "liner",
+    "soft": 0.04,
+    "above": 0.9
+   },
+   {
+    "kind": "field",
+    "field": "lid_lower",
+    "colour": "lid_lower",
+    "soft": 0.03,
+    "above": 0.95
+   },
+   {
+    "kind": "field",
+    "field": "lip",
+    "colour": "lip",
+    "soft": 0.06,
+    "above": 0.35
+   },
+   {
+    "kind": "field",
+    "field": "lip",
+    "colour": "lip_line",
+    "soft": 0.05,
+    "above": 0.88
+   },
+   {
+    "kind": "ellipse",
+    "colour": "nose",
+    "x": "0.0",
+    "z": "MOUTH_CZ + MOUTH_AZ + 0.024",
+    "ax": 0.022,
+    "az": 0.015,
+    "mirror": false,
+    "alpha": 1.0,
+    "soft": 0.25
+   }
+  ]
+ },
+ "props": [
+  {
+   "kind": "ears",
+   "colour": [
+    0.5,
+    0.5,
+    0.53
+   ],
+   "inner": [
+    0.16,
+    0.15,
+    0.17
+   ],
+   "w": 0.046,
+   "h": 0.052,
+   "z": 0.7,
+   "x": 0.7
+  },
+  {
+   "kind": "hard_hat",
+   "colour": [
+    0.98,
+    0.78,
+    0.1
+   ],
+   "cut": 0.66
+  },
+  {
+   "kind": "goggles",
+   "colour": [
+    0.35,
+    0.3,
+    0.26
+   ],
+   "glass": [
+    0.45,
+    0.7,
+    0.78
+   ],
+   "strap": [
+    0.2,
+    0.17,
+    0.15
+   ],
+   "z": 0.74,
+   "out": 0.026
+  }
+ ],
+ "name": "raccoon_engineer"
+}
