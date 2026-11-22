@@ -98,7 +98,7 @@ MOUTH_AX, MOUTH_AZ = 0.052, 0.030
 INSETS = 3                       # concentric loops laid around each aperture
 EYE_INSET_T = None               # None: a fraction of the patch's smaller half-extent; a number overrides
 MOUTH_INSET_T = None
-CAVITY_DEPTH = 0.075
+CAVITY_VERTS = set()            # the mouth pocket's vertex indices, set by build_head
 
 # The head the other constants were tuned on. A feature's dependent constants scale by its extent against
 # this table; every ratio is exactly 1.0 here, so the default head is built from the tuned numbers.
@@ -344,17 +344,39 @@ def _carve_aperture(bm, cx, cz, ax, az, thickness, insets=INSETS):
     return edges, (hx, hz)
 
 
-def _cavity(bm, edges, cx, cz, depth):
-    """Cap an aperture with a cone pushed back behind the face, so an open mouth shows a dark interior
-    instead of the inside of the head shell. Extrude the rim, push it back, merge to a point — a cone is
-    guaranteed closed, which a planar cap over a curved rim is not."""
-    res = bmesh.ops.extrude_edge_only(bm, edges=edges)
-    new_verts = [g for g in res["geom"] if isinstance(g, bmesh.types.BMVert)]
-    apex = [cx, (min(_depth(v.co) for v in new_verts) - depth) * FACE_Y, cz]
-    for v in new_verts:
-        v.co.y -= depth * 0.5 * FACE_Y
-    bmesh.ops.pointmerge(bm, verts=new_verts, merge_co=apex)
-    return apex
+# (fraction of the rim's offset from the mouth centre kept, depth behind the rim) for each ring of the pocket
+POCKET_RINGS = ((0.85, 0.006), (0.60, 0.013), (0.30, 0.018))
+POCKET_DEPTH = 0.020
+POCKET_MAX = 0.025          # the check's own ceiling: the cone this replaced reached 75 mm into the head
+
+
+def _cavity(bm, edges, cx, cz):
+    """Close an aperture with a shallow rounded pocket behind the lips, so an open mouth shows a dark interior
+    instead of the inside of the head shell: rings stepping in and back from the rim, merged to a centre.
+    Returns the pocket's vertices, tagged in the `cavity` layer."""
+    tag = bm.verts.layers.int.get("cavity") or bm.verts.layers.int.new("cavity")
+    rim = {v for e in edges for v in e.verts}
+    centre = Vector((cx, sum(v.co.y for v in rim) / len(rim), cz))
+    rim_co = {v: v.co.copy() for v in rim}
+    ring_edges, made = edges, []
+    for keep, back in POCKET_RINGS:
+        res = bmesh.ops.extrude_edge_only(bm, edges=ring_edges)
+        verts = [g for g in res["geom"] if isinstance(g, bmesh.types.BMVert)]
+        for v in verts:
+            src = min(rim_co, key=lambda r: (rim_co[r] - v.co).length)       # the rim vertex it came from
+            off = rim_co[src] - centre
+            v.co = Vector((cx + off.x * keep, rim_co[src].y - back * FACE_Y, cz + off.z * keep))
+            v[tag] = 1
+        made += verts
+        ring_edges = [g for g in res["geom"] if isinstance(g, bmesh.types.BMEdge)
+                      and all(w in verts for w in g.verts)]
+    res = bmesh.ops.extrude_edge_only(bm, edges=ring_edges)
+    last = [g for g in res["geom"] if isinstance(g, bmesh.types.BMVert)]
+    bmesh.ops.pointmerge(bm, verts=last, merge_co=(cx, centre.y - POCKET_DEPTH * FACE_Y, cz))
+    for v in bm.verts:
+        if v.is_valid and (v.co - Vector((cx, centre.y - POCKET_DEPTH * FACE_Y, cz))).length < 1e-9:
+            v[tag] = 1
+    return [v for v in made if v.is_valid]
 
 
 def _ball_breaches(depth_v, rho2, d):
@@ -527,7 +549,7 @@ def build_head(mats):
         _untangle(bm)
     if BROW_CZ is None:
         _clear_brow(bm)
-    apex = _cavity(bm, mouth_edges, 0.0, MOUTH_CZ, CAVITY_DEPTH)
+    _cavity(bm, mouth_edges, 0.0, MOUTH_CZ)
     print(f"  aperture half-extents measured: eye {EYE_HOLE[0]*1000:.1f} x {EYE_HOLE[1]*1000:.1f} mm, "
           f"mouth {MOUTH_HOLE[0]*1000:.1f} x {MOUTH_HOLE[1]*1000:.1f} mm")
 
@@ -538,11 +560,15 @@ def build_head(mats):
 
     for k in ("face", "cavity"):
         me.materials.append(mats[k])
-    # The cone is every face on its apex. Its faces' centres sit two-thirds of the way out to the lip rim,
-    # far enough forward that a depth test calls the ones nearest the rim lip.
-    tip = [v.index for v in me.vertices if (v.co - Vector(apex)).length < 1e-6]
+    # The pocket is every face on a tagged vertex. A depth test on face centres would call the faces
+    # nearest the lip rim lip.
+    global CAVITY_VERTS
+    tagged = me.attributes.get("cavity")
+    CAVITY_VERTS = {i for i, a in enumerate(tagged.data) if a.value} if tagged else set()
+    if tagged:
+        me.attributes.remove(tagged)
     for poly in me.polygons:
-        poly.material_index = 1 if set(poly.vertices) & set(tip) else 0
+        poly.material_index = 1 if set(poly.vertices) & CAVITY_VERTS else 0
     set_face_uv(o)
     return o
 
@@ -1181,6 +1207,18 @@ def check_geometry(ck, head):
     for o in (bpy.data.objects[EYE_L], bpy.data.objects[EYE_R]):
         names = [m.name for m in o.data.materials]
         ck.add(f"{o.name} carries the one painted eye material", names == ["eye"], f"materials: {names}")
+    me_ = head.data
+    rim_d = [_depth(me_.vertices[i].co) for e in me_.edges for i in e.vertices
+             if i not in CAVITY_VERTS and any(j in CAVITY_VERTS for j in e.vertices)]
+    deepest = max((min(rim_d) - _depth(me_.vertices[i].co) for i in CAVITY_VERTS), default=0.0) if rim_d else 9.0
+    bm_ = bmesh.new()
+    bm_.from_mesh(me_)
+    loose = sum(1 for e in bm_.edges if e.is_boundary and _ellipse_e(e.verts[0].co, 0.0, MOUTH_CZ, MOUTH_AX * 1.2,
+                                                                       MOUTH_AZ * 1.5) <= 1.0)
+    bm_.free()
+    ck.add("the mouth pocket is shallow and closed", bool(CAVITY_VERTS) and deepest <= POCKET_MAX
+           and loose == 0, f"{len(CAVITY_VERTS)} pocket verts, deepest {deepest * 1000:.1f} mm behind the rim, "
+           f"{loose} open edges at the mouth")
     flipped = _flipped(head.data)
     ck.add("no face around an aperture points into the head", not any(flipped.values()),
            f"flipped faces: {flipped['eye']} around the eyes, {flipped['mouth']} around the mouth")
@@ -1889,7 +1927,7 @@ def main():
             "concentric_loops_per_aperture": INSETS,
             "eye_inset_thickness_m": RES.eye_inset,
             "mouth_inset_thickness_m": RES.mouth_inset,
-            "mouth_cavity_depth_m": CAVITY_DEPTH,
+            "mouth_pocket_depth_m": POCKET_DEPTH,
         },
         "resolved": {"feature_scale": RES.f, "brow_cz": RES.brow_cz, "lid_close_z": RES.lid_close_z,
                      "eyeball_r": RES.ball_r, "eyeball_sy": EYE_BALL_SY, "eyeball_depth": RES.ball_d},
