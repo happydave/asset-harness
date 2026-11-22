@@ -325,7 +325,7 @@ def _outward(co):
     return Vector((co[0] / a ** 2, co[1] / b ** 2, (co[2] - HZ) / c ** 2)).normalized()
 
 
-UNTANGLE_ITERATIONS, UNTANGLE_ZONE, MOUTH_RIM_ITERATIONS, UNTANGLE_LOCAL_PASSES = 20, 1.05, 3, 60
+UNTANGLE_ITERATIONS, UNTANGLE_ZONE, MOUTH_RIM_ITERATIONS, UNTANGLE_LOCAL_PASSES = 20, 1.05, 0, 60
 
 
 def _onto_head(q):
@@ -349,10 +349,10 @@ def _untangle(bm):
                 for z in zones[:2]]
     any_rim = on_rim.union(*map(set, eye_rims))
     for _ in range(MOUTH_RIM_ITERATIONS):
-        mean = {v: sum((e.other_vert(v).co for e in v.link_edges if e.is_boundary and e.other_vert(v) in on_rim),
-                       Vector()) / 2 for v in rim}
-        for v, m in mean.items():
-            v.co = _onto_head((v.co + m) / 2)
+        for v in rim:
+            nbrs = [e.other_vert(v).co for e in v.link_edges if e.is_boundary and e.other_vert(v) in on_rim]
+            if len(nbrs) == 2:
+                v.co = _onto_head((v.co + (nbrs[0] + nbrs[1]) / 2) / 2)
     for _ in range(UNTANGLE_ITERATIONS):
         mean = {v: sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges) for v in movable}
         for v, m in mean.items():
@@ -366,8 +366,10 @@ def _untangle(bm):
             break
         for v in folded:
             if v in any_rim:
-                m = sum((e.other_vert(v).co for e in v.link_edges if e.is_boundary and e.other_vert(v) in any_rim),
-                        Vector()) / 2
+                nbrs = [e.other_vert(v).co for e in v.link_edges if e.is_boundary and e.other_vert(v) in any_rim]
+                if len(nbrs) != 2:
+                    continue
+                m = (nbrs[0] + nbrs[1]) / 2
             elif v.is_boundary:
                 continue
             else:
