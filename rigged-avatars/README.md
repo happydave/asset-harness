@@ -2,17 +2,18 @@
 
 **The dark flecks around the eyes were flipped faces (WI 2714, 2026-11-22).** `inset_region` folds the
 staircase patch border into faces that point into the head, and back-face culling shows the inside of the
-shell through each one. There were 130 on the default head and 238 at the Z-Anime proportions. `_untangle`
-smooths the aperture loops back onto the ellipsoid: the eye rims stay fixed, and the mouth rim slides along
-itself. A new row counts the flipped faces; it is 0 on every head tested. The resting mouth is also smaller and
-reads closed. [findings](findings/2026-11-22-flipped-faces.md).
+shell through each one: 130 on the default head, 238 at Z-Anime proportions. `_untangle` smooths the aperture
+loops back onto the ellipsoid, then relaxes only the faces still folded; rim vertices move only along the rim,
+and only inside a folded face. A new row counts the flipped faces: 0 on the default, Z-Anime and small heads,
+and on eight of the ten WI 2712 characters (the frog keeps 2 mouth folds and the automaton 4, both reported).
+[findings](findings/2026-11-22-flipped-faces.md).
 
 **Spike: characters as data (WI 2712, 2026-11-22) — mostly yes.** Ten characters were built on the one
 stylized head from a JSON file each: proportions, a paint spec, rigid props on the head bone, an optional
 painted grid, and toon or PBR. [`spikes/characters/`](prototypes/spikes/characters/build_character.py) wraps the
 generator without changing it. Raccoon (with glasses, wizard, engineer), owl, robot, corn, mushroom and a brass
 automaton read as themselves, and nine of the ten pass the gate. The tenth, the owl, fails because its beak
-hides the mouth shapes. A fox reads as a red panda and a frog only weakly: a snout and bulging eyes are face
+hides the mouth shapes. The lineups are rebuilt on WI 2714's fixed head. A fox reads as a red panda and a frog only weakly: a snout and bulging eyes are face
 geometry, which the archetype lacks. [findings](findings/2026-11-22-avatar-characters.md).
 
 **The stylized head has a painted toon face (WI 1364, 2026-11-22) — ladder step 9a:** the generator paints
