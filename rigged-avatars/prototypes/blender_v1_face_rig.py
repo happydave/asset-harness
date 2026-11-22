@@ -325,7 +325,7 @@ def _outward(co):
     return Vector((co[0] / a ** 2, co[1] / b ** 2, (co[2] - HZ) / c ** 2)).normalized()
 
 
-UNTANGLE_ITERATIONS, UNTANGLE_ZONE, MOUTH_RIM_ITERATIONS = 20, 1.05, 3
+UNTANGLE_ITERATIONS, UNTANGLE_ZONE, MOUTH_RIM_ITERATIONS, UNTANGLE_LOCAL_PASSES = 20, 1.05, 3, 60
 
 
 def _onto_head(q):
@@ -339,12 +339,15 @@ def _untangle(bm):
     staircase border into faces that point into the head, and back-face culling shows the shell's inside
     through each one as a dark fleck. The eye rims stay put (the blink closes onto them); the mouth rim
     slides along itself, where a staircase notch otherwise pins a fold at each corner."""
-    global MOUTH_HOLE
+    global MOUTH_HOLE, EYE_HOLE
     zones = _aperture_zones()
     movable = [v for v in bm.verts if _depth(v.co) > 0.03 and not v.is_boundary
                and any(_ellipse_e(v.co, *z) < UNTANGLE_ZONE for z in zones)]
     rim = [v for v in bm.verts if v.is_boundary and _depth(v.co) > 0.03 and _ellipse_e(v.co, *zones[2]) <= 1.0]
     on_rim = set(rim)
+    eye_rims = [[v for v in bm.verts if v.is_boundary and _depth(v.co) > 0.03 and _ellipse_e(v.co, *z) <= 1.0]
+                for z in zones[:2]]
+    any_rim = on_rim.union(*map(set, eye_rims))
     for _ in range(MOUTH_RIM_ITERATIONS):
         mean = {v: sum((e.other_vert(v).co for e in v.link_edges if e.is_boundary and e.other_vert(v) in on_rim),
                        Vector()) / 2 for v in rim}
@@ -354,7 +357,35 @@ def _untangle(bm):
         mean = {v: sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges) for v in movable}
         for v, m in mean.items():
             v.co = _onto_head((v.co + m) / 2)
+    # What the global pass leaves (wide mouths, moved eyes): relax only the vertices of faces still folded.
+    near = [f for f in bm.faces if _depth(f.calc_center_median()) > 0.03
+            and any(_ellipse_e(f.calc_center_median(), *z) <= 1.2 for z in zones)]
+    for _ in range(UNTANGLE_LOCAL_PASSES):
+        folded = {v for f in near if _folded([w.co for w in f.verts]) for v in f.verts}
+        if not folded:
+            break
+        for v in folded:
+            if v in any_rim:
+                m = sum((e.other_vert(v).co for e in v.link_edges if e.is_boundary and e.other_vert(v) in any_rim),
+                        Vector()) / 2
+            elif v.is_boundary:
+                continue
+            else:
+                m = sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges)
+            v.co = _onto_head(m)
     MOUTH_HOLE = (max(abs(v.co.x) for v in rim), max(abs(v.co.z - MOUTH_CZ) for v in rim))
+    EYE_HOLE = tuple(sum(max(abs(c - o) for c in cs) for cs, o in pair) / 2 for pair in
+                     ([([v.co.x for v in r], sx * EYE_CX) for r, sx in zip(eye_rims, (1, -1))],
+                      [([v.co.z for v in r], EYE_CZ) for r in eye_rims]))
+
+
+def _folded(cos):
+    """True when a face's winding (Newell) normal points into the head at its centre."""
+    n = Vector()
+    for k in range(len(cos)):
+        n += cos[k].cross(cos[(k + 1) % len(cos)])
+    ctr = sum(cos, Vector()) / len(cos)
+    return n.length > 1e-12 and n.normalized().dot(_outward(ctr)) < 0.0
 
 
 def _flipped(me):
@@ -368,10 +399,7 @@ def _flipped(me):
         ctr = sum(vs, Vector()) / len(vs)
         if _depth(ctr) <= 0.03 or not any(_ellipse_e(ctr, *z) <= 1.2 for z in zones):
             continue
-        n = Vector()
-        for k in range(len(vs)):
-            n += vs[k].cross(vs[(k + 1) % len(vs)])
-        if n.length > 1e-12 and n.normalized().dot(_outward(ctr)) < 0.0:
+        if _folded(vs):
             out["mouth" if _ellipse_e(ctr, *zones[2]) <= 1.2 else "eye"] += 1
     return out
 
