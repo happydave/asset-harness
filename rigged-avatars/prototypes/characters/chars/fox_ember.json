@@ -135,17 +135,6 @@
     "colour": "lip_line",
     "soft": 0.05,
     "above": 0.88
-   },
-   {
-    "kind": "ellipse",
-    "colour": "nose",
-    "x": "0.0",
-    "z": "MOUTH_CZ + MOUTH_AZ + 0.022",
-    "ax": 0.018,
-    "az": 0.012,
-    "mirror": false,
-    "alpha": 1.0,
-    "soft": 0.25
    }
   ]
  },
@@ -168,7 +157,19 @@
    "x": 0.58,
    "z": 0.8,
    "tilt": 20
+  },
+  {
+   "kind": "nose",
+   "shape": "button",
+   "colour": [
+    0.1,
+    0.06,
+    0.05
+   ],
+   "w": 0.018,
+   "h": 0.012
   }
  ],
- "name": "fox_ember"
+ "name": "fox_ember",
+ "hair": "none"
 }

@@ -67,10 +67,13 @@ def merge_spec(override):
         else:
             spec[key] = val
     for layer in spec["layers"]:
-        if layer.get("kind") not in ("field", "ellipse"):
+        if layer.get("kind") not in ("field", "ellipse", "grid"):
             raise SystemExit(f"paint spec: unknown layer kind {layer.get('kind')!r}")
-        if layer["colour"] not in spec["palette"]:
-            raise SystemExit(f"paint spec: layer colour {layer['colour']!r} is not in the palette")
+        colours = [layer[k] for k in ("cell", "groove", "shine", "rivet") if k in layer] \
+            if layer["kind"] == "grid" else [layer["colour"]]
+        for c in colours:
+            if c not in spec["palette"]:
+                raise SystemExit(f"paint spec: layer colour {c!r} is not in the palette")
     return spec
 
 
@@ -138,6 +141,9 @@ def paint_face(pos, hit, spec, fields, marks, depth):
     front = depth(pos) > 0.03
     cache = {}
     for layer in spec["layers"]:
+        if layer["kind"] == "grid":
+            img = np.where(hit[..., None], _grid(pos, layer, pal, marks, depth), img)
+            continue
         colour = pal[layer["colour"]]
         if layer["kind"] == "field":
             name = layer["field"]
@@ -167,6 +173,27 @@ def paint_face(pos, hit, spec, fields, marks, depth):
         a = a * layer.get("alpha", 1.0) * hit
         img = img * (1.0 - a[..., None]) + colour * a[..., None]
     return np.clip(img, 0.0, 1.0)
+
+
+def _grid(pos, layer, pal, marks, depth):
+    """Cells in longitude and latitude about the head centre, with grooves between them: corn kernels,
+    plates with rivets at their corners, panel seams. Painted whole; later layers sit on top."""
+    d = depth(pos)
+    lon = np.arctan2(pos[..., 0], d)
+    lat = np.arctan2(pos[..., 2] - marks["HZ"], np.hypot(pos[..., 0], d))
+    rows = lat / math.radians(layer["dlat"])
+    row = np.floor(rows)
+    cols = lon / math.radians(layer["dlon"]) + (0.5 * (row % 2) if layer.get("offset", True) else 0.0)
+    u, v = cols - np.floor(cols), rows - row
+    edge = np.maximum(np.abs(u - 0.5), np.abs(v - 0.5)) * 2
+    out = np.where((edge > 1 - layer["gap"])[..., None], pal[layer["groove"]], pal[layer["cell"]])
+    if "shine" in layer:
+        hl = np.clip(1 - np.hypot(u - 0.38, v - 0.62) / 0.22, 0, 1)[..., None]
+        out = out * (1 - 0.5 * hl) + pal[layer["shine"]] * 0.5 * hl
+    if "rivet" in layer:
+        r = np.minimum(np.hypot(u - 0.08, v - 0.08), np.hypot(u - 0.92, v - 0.92))
+        out = np.where((r < layer.get("rivet_r", 0.07))[..., None], pal[layer["rivet"]], out)
+    return out
 
 
 def outline_mask(pos, hit, marks, depth):
@@ -313,6 +340,15 @@ def self_test():
     a1 = paint_face(fpos, fhit, spec, fields, marks, lambda q: -q[..., 1])
     a2 = paint_face(fpos, fhit, spec, fields, marks, lambda q: -q[..., 1])
     check("the same spec paints the same pixels", np.array_equal(to_rgba8(a1), to_rgba8(a2)))
+    gspec = merge_spec({"palette": {"k": [1.0, 1.0, 0.0], "gr": [0.5, 0.25, 0.0]},
+                        "layers": [{"kind": "grid", "cell": "k", "groove": "gr", "dlat": 10, "dlon": 10, "gap": 0.2,
+                                    "offset": False}]})
+    gx = 0.1 * math.tan(math.radians(5))            # longitude 5 degrees: the middle of a cell's column
+    gpos = np.array([[[gx, -0.1, 1.15 + 0.1 * math.tan(math.radians(5))],
+                      [gx, -0.1, 1.15 + 0.1 * math.tan(math.radians(9.9))]]])
+    gimg = paint_face(gpos, np.ones((1, 2), bool), gspec, {}, {"HZ": 1.15}, lambda q: -q[..., 1])
+    check("a grid paints a cell centre with the cell colour and its edge with the groove",
+          np.allclose(gimg[0, 0], [1.0, 1.0, 0.0]) and np.allclose(gimg[0, 1], [0.5, 0.25, 0.0]), str(gimg))
     pimg = np.zeros((8, 8, 3))
     phit = np.zeros((8, 8), bool)
     pimg[3:5, 3:5] = [1.0, 0.5, 0.25]

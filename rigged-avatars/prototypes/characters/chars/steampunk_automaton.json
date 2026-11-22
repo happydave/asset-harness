@@ -66,9 +66,34 @@
     0.2,
     0.12,
     0.06
+   ],
+   "plate": [
+    0.8,
+    0.6,
+    0.3
+   ],
+   "seam": [
+    0.36,
+    0.24,
+    0.1
+   ],
+   "rivet": [
+    0.95,
+    0.8,
+    0.5
    ]
   },
   "layers": [
+   {
+    "kind": "grid",
+    "cell": "plate",
+    "groove": "seam",
+    "dlat": 16,
+    "dlon": 18,
+    "gap": 0.05,
+    "offset": false,
+    "rivet": "rivet"
+   },
    {
     "kind": "field",
     "field": "brow",
@@ -106,31 +131,29 @@
    }
   ]
  },
- "grid": {
-  "dlat": 16,
-  "dlon": 18,
-  "gap": 0.05,
-  "offset": false,
-  "rivet": 0.07,
-  "palette": {
-   "cell": [
+ "props": [
+  {
+   "kind": "nose",
+   "shape": "human",
+   "colour": [
     0.8,
     0.6,
     0.3
-   ],
-   "groove": [
-    0.36,
-    0.24,
-    0.1
-   ],
-   "rivet": [
-    0.95,
-    0.8,
-    0.5
    ]
-  }
- },
- "props": [
+  },
+  {
+   "kind": "human_ears",
+   "colour": [
+    0.72,
+    0.52,
+    0.26
+   ],
+   "inner": [
+    0.4,
+    0.26,
+    0.12
+   ]
+  },
   {
    "kind": "top_hat",
    "colour": [
@@ -154,5 +177,6 @@
    ]
   }
  ],
- "name": "steampunk_automaton"
+ "name": "steampunk_automaton",
+ "hair": "none"
 }

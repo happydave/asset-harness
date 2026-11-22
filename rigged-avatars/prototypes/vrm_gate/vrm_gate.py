@@ -627,6 +627,7 @@ def main(argv=None):
         print(f"archetype {archetype!r} is not known (give --archetype, or a manifest with head_variant); "
               f"known: {sorted(arkit52.ARCHETYPES)}")
         return 2
+    archetype = arkit52.variant(archetype, hair=manifest.get("hair", True), props=manifest.get("props", False))
     out = args.out or args.vrm.parent / "vrm_gate"
     out.mkdir(parents=True, exist_ok=True)
     report = Report()
@@ -649,6 +650,10 @@ def main(argv=None):
         report.not_run("contract", "VRM 1.0 contract checks", "the file could not be read")
     if v1 is not None and manifest.get("toon"):
         check_toon(report, glb1, v1, archetype)
+    if glb1 is not None and "+bald" in archetype:
+        used = glb1.json.get("extensionsUsed", [])
+        report.add("contract", "a bald avatar declares no spring bones", "VRMC_springBone" not in used,
+                   f"extensionsUsed {used}")
     sidecar = _sibling_json(args.vrm, "_sidecar.json")
     if v1 is not None and sidecar is not None:
         check_sidecar(report, glb1, v1, sidecar)

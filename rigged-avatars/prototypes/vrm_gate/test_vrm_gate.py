@@ -319,6 +319,21 @@ def test_toon():
                       [r for r in failed_rows(report) if ": toon:" in r] == want, str(failed_rows(report)))
 
 
+def test_variants():
+    print("a manifest's hair and props keys choose the contract the file is held to")
+    manifest = json.loads((SAMPLE.parent / "v1_face_rig_manifest.json").read_text())
+    for label, extra, want in (("as committed", {}, []),
+                               ("hair false on a file with hair", {"hair": False},
+                                ["contract: a bald avatar declares no spring bones",
+                                 "contract: the file carries only the avatar's meshes"])):
+        with tempfile.TemporaryDirectory() as tmp:
+            for f in SAMPLE.parent.glob("v1_face_rig*"):
+                (Path(tmp) / f.name).write_bytes(f.read_bytes())
+            (Path(tmp) / "v1_face_rig_manifest.json").write_text(json.dumps(dict(manifest, **extra)))
+            proc, report, _ = gate(Path(tmp) / "v1_face_rig.vrm", "--no-validator", "--no-browser")
+            check(f"{label}: fails exactly {want or 'nothing'}", failed_rows(report) == want, str(failed_rows(report)))
+
+
 def test_mutations():
     print("negative controls" + (" (contract stage only)" if FAST else " (all stages)"))
     # The predicate is tested, never the write: with the guard broken, a test that drove mutate() at the
@@ -354,6 +369,7 @@ if __name__ == "__main__":
     test_gate()
     test_feature_scale()
     test_toon()
+    test_variants()
     test_mutations()
     SCRATCH.cleanup()
     print(f"\n{'FAILED: ' + str(len(failures)) if failures else 'all checks passed'}")

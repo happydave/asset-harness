@@ -1,5 +1,5 @@
 {
- "about": "raccoon wizard: pointed hat with a star, robe colours, amber eyes",
+ "about": "the owner's avatar: a raccoon in round glasses",
  "params": {
   "EYE_AX": 0.046,
   "EYE_AZ": 0.042,
@@ -58,9 +58,9 @@
     0.07
    ],
    "iris": [
-    0.85,
-    0.58,
-    0.12
+    0.42,
+    0.27,
+    0.14
    ],
    "outline": [
     0.1,
@@ -78,9 +78,9 @@
     0.62
    ],
    "suit": [
-    0.3,
-    0.2,
-    0.52
+    0.22,
+    0.4,
+    0.33
    ]
   },
   "layers": [
@@ -166,17 +166,6 @@
     "colour": "lip_line",
     "soft": 0.05,
     "above": 0.88
-   },
-   {
-    "kind": "ellipse",
-    "colour": "nose",
-    "x": "0.0",
-    "z": "MOUTH_CZ + MOUTH_AZ + 0.024",
-    "ax": 0.022,
-    "az": 0.015,
-    "mirror": false,
-    "alpha": 1.0,
-    "soft": 0.25
    }
   ]
  },
@@ -197,23 +186,26 @@
    "h": 0.052
   },
   {
-   "kind": "wizard_hat",
+   "kind": "nose",
+   "shape": "button",
    "colour": [
-    0.28,
-    0.18,
-    0.5
+    0.06,
+    0.06,
+    0.07
    ],
-   "band": [
-    0.85,
-    0.7,
-    0.25
+   "w": 0.02,
+   "h": 0.013
+  },
+  {
+   "kind": "glasses",
+   "colour": [
+    0.12,
+    0.1,
+    0.09
    ],
-   "star": [
-    0.98,
-    0.86,
-    0.3
-   ]
+   "margin": 0.012
   }
  ],
- "name": "raccoon_wizard"
+ "name": "raccoon_glasses",
+ "hair": "none"
 }

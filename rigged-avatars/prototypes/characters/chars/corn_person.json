@@ -4,9 +4,7 @@
   "EYE_AX": 0.04,
   "EYE_AZ": 0.04,
   "MOUTH_AX": 0.036,
-  "MOUTH_AZ": 0.02,
-  "HAIR_R0": 0.042,
-  "HAIR_R1": 0.012
+  "MOUTH_AZ": 0.02
  },
  "paint": {
   "palette": {
@@ -64,9 +62,34 @@
     0.98,
     0.6,
     0.3
+   ],
+   "kernel": [
+    0.98,
+    0.84,
+    0.3
+   ],
+   "groove": [
+    0.8,
+    0.58,
+    0.14
+   ],
+   "shine": [
+    1.0,
+    0.97,
+    0.75
    ]
   },
   "layers": [
+   {
+    "kind": "grid",
+    "cell": "kernel",
+    "groove": "groove",
+    "dlat": 7.5,
+    "dlon": 8.5,
+    "gap": 0.18,
+    "offset": true,
+    "shine": "shine"
+   },
    {
     "kind": "ellipse",
     "colour": "blush",
@@ -115,28 +138,32 @@
    }
   ]
  },
- "grid": {
-  "dlat": 7.5,
-  "dlon": 8.5,
-  "gap": 0.18,
-  "palette": {
-   "cell": [
-    0.98,
-    0.84,
-    0.3
+ "props": [
+  {
+   "kind": "straw_hat",
+   "colour": [
+    0.9,
+    0.76,
+    0.42
    ],
-   "groove": [
-    0.8,
-    0.58,
-    0.14
-   ],
-   "shine": [
-    1.0,
-    0.97,
-    0.75
+   "band": [
+    0.75,
+    0.18,
+    0.15
    ]
+  },
+  {
+   "kind": "nose",
+   "shape": "button",
+   "colour": [
+    0.92,
+    0.62,
+    0.22
+   ],
+   "w": 0.016,
+   "h": 0.012
   }
- },
- "props": [],
- "name": "corn_person"
+ ],
+ "name": "corn_person",
+ "hair": "none"
 }

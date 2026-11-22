@@ -1,4 +1,4 @@
-"""Write the spike's character files into chars/. Plain python3.
+"""Write the character files into chars/ (WI 2715; first drawn up for WI 2712). Plain python3.
 
     python3 make_chars.py
 """
@@ -16,6 +16,12 @@ def E(colour, x, z, ax, az, mirror=False, alpha=1.0, soft=0.3):
 def F(field, colour, above=None, below=None, soft=0.05):
     d = {"kind": "field", "field": field, "colour": colour, "soft": soft}
     d.update({"above": above} if above is not None else {"below": below})
+    return d
+
+
+def G(cell, groove, dlat, dlon, gap, offset=True, shine=None, rivet=None):
+    d = {"kind": "grid", "cell": cell, "groove": groove, "dlat": dlat, "dlon": dlon, "gap": gap, "offset": offset}
+    d.update({k: v for k, v in (("shine", shine), ("rivet", rivet)) if v})
     return d
 
 
@@ -42,52 +48,51 @@ def raccoon_layers():
              E("mask", "0.0", "EYE_CZ - 0.012", 0.030, 0.020, soft=0.4),
              E("white", "EYE_CX + 0.006", "EYE_CZ + EYE_AZ + 0.026", 0.040, 0.013, mirror=True, soft=0.5),
              E("mask", "0.0", "EYE_CZ + EYE_AZ + 0.050", 0.011, 0.045, alpha=0.85, soft=0.5)]
-            + eyes_and_mouth(brows=False)
-            + [E("nose", "0.0", "MOUTH_CZ + MOUTH_AZ + 0.024", 0.022, 0.015, soft=0.25)])
+            + eyes_and_mouth(brows=False))
 
 
 SHORT_HAIR = {"HAIR_SEG": 0.045, "HAIR_R0": 0.004, "HAIR_R1": 0.002}
 RACCOON_PARAMS = {"EYE_AX": 0.046, "EYE_AZ": 0.042, "MOUTH_AX": 0.040, "MOUTH_AZ": 0.022, "MOUTH_CZ": 1.058,
                   **SHORT_HAIR}
 RACCOON_EARS = {"kind": "ears", "colour": [0.50, 0.50, 0.53], "inner": [0.16, 0.15, 0.17], "w": 0.046, "h": 0.052}
+BLACK_NOSE = {"kind": "nose", "shape": "button", "colour": [0.06, 0.06, 0.07], "w": 0.020, "h": 0.013}
 
 CHARS = {
     "raccoon_glasses": {
         "about": "the owner's avatar: a raccoon in round glasses",
         "params": RACCOON_PARAMS,
         "paint": {"palette": dict(RACCOON_PALETTE, suit=[0.22, 0.40, 0.33]), "layers": raccoon_layers()},
-        "props": [RACCOON_EARS, {"kind": "glasses", "colour": [0.12, 0.10, 0.09], "margin": 0.012}],
+        "props": [RACCOON_EARS, BLACK_NOSE, {"kind": "glasses", "colour": [0.12, 0.10, 0.09], "margin": 0.012}],
     },
     "raccoon_wizard": {
         "about": "raccoon wizard: pointed hat with a star, robe colours, amber eyes",
         "params": RACCOON_PARAMS,
         "paint": {"palette": dict(RACCOON_PALETTE, suit=[0.30, 0.20, 0.52], iris=[0.85, 0.58, 0.12]),
                   "layers": raccoon_layers()},
-        "props": [RACCOON_EARS, {"kind": "wizard_hat", "colour": [0.28, 0.18, 0.50], "band": [0.85, 0.70, 0.25],
+        "props": [RACCOON_EARS, BLACK_NOSE, {"kind": "wizard_hat", "colour": [0.28, 0.18, 0.50], "band": [0.85, 0.70, 0.25],
                                  "star": [0.98, 0.86, 0.30]}],
     },
     "raccoon_engineer": {
         "about": "raccoon engineer: hard hat, goggles on the hat, hi-vis",
         "params": RACCOON_PARAMS,
         "paint": {"palette": dict(RACCOON_PALETTE, suit=[0.95, 0.52, 0.10]), "layers": raccoon_layers()},
-        "props": [RACCOON_EARS | {"z": 0.70, "x": 0.70},
+        "props": [RACCOON_EARS | {"z": 0.70, "x": 0.70}, BLACK_NOSE,
                   {"kind": "hard_hat", "colour": [0.98, 0.78, 0.10], "cut": 0.66},
                   {"kind": "goggles", "colour": [0.35, 0.30, 0.26], "glass": [0.45, 0.70, 0.78],
                    "strap": [0.20, 0.17, 0.15], "z": 0.74, "out": 0.026}],
     },
     "corn_person": {
         "about": "corn person: kernels, green husk tails, small mouth",
-        "params": {"EYE_AX": 0.040, "EYE_AZ": 0.040, "MOUTH_AX": 0.036, "MOUTH_AZ": 0.020, "HAIR_R0": 0.042,
-                   "HAIR_R1": 0.012},
+        "params": {"EYE_AX": 0.040, "EYE_AZ": 0.040, "MOUTH_AX": 0.036, "MOUTH_AZ": 0.020},
         "paint": {"palette": {"skin": [0.98, 0.84, 0.30], "brow": [0.35, 0.45, 0.15], "liner": [0.20, 0.14, 0.05],
                               "lid_lower": [0.55, 0.40, 0.10], "lip": [0.85, 0.45, 0.20],
                               "lip_line": [0.55, 0.25, 0.10], "iris": [0.18, 0.14, 0.10], "suit": [0.38, 0.60, 0.22],
-                              "hair": [0.42, 0.66, 0.24], "outline": [0.45, 0.30, 0.05], "blush": [0.98, 0.60, 0.30]},
-                  "layers": [E("blush", "EYE_CX + 0.012", "EYE_CZ - EYE_AZ - 0.020", 0.030, 0.016, mirror=True,
+                              "hair": [0.42, 0.66, 0.24], "outline": [0.45, 0.30, 0.05], "blush": [0.98, 0.60, 0.30],
+                              "kernel": [0.98, 0.84, 0.30], "groove": [0.80, 0.58, 0.14], "shine": [1.0, 0.97, 0.75]},
+                  "layers": [G("kernel", "groove", 7.5, 8.5, 0.18, shine="shine"), E("blush", "EYE_CX + 0.012", "EYE_CZ - EYE_AZ - 0.020", 0.030, 0.016, mirror=True,
                                alpha=0.4, soft=0.9)] + eyes_and_mouth()},
-        "grid": {"dlat": 7.5, "dlon": 8.5, "gap": 0.18,
-                 "palette": {"cell": [0.98, 0.84, 0.30], "groove": [0.80, 0.58, 0.14], "shine": [1.0, 0.97, 0.75]}},
-        "props": [],
+        "props": [{"kind": "straw_hat", "colour": [0.90, 0.76, 0.42], "band": [0.75, 0.18, 0.15]},
+                  {"kind": "nose", "shape": "button", "colour": [0.92, 0.62, 0.22], "w": 0.016, "h": 0.012}],
     },
     "steampunk_automaton": {
         "about": "high-fidelity steampunk automaton: brass plates and rivets under PBR, top hat, goggles, monocle",
@@ -97,11 +102,12 @@ CHARS = {
         "paint": {"palette": {"skin": [0.80, 0.60, 0.30], "brow": [0.30, 0.20, 0.10], "liner": [0.18, 0.12, 0.06],
                               "lid_lower": [0.40, 0.26, 0.10], "lip": [0.45, 0.28, 0.14], "lip_line": [0.20, 0.12, 0.05],
                               "iris": [1.0, 0.62, 0.15], "pupil": [0.35, 0.10, 0.02], "suit": [0.55, 0.32, 0.16],
-                              "hair": [0.30, 0.22, 0.15], "outline": [0.20, 0.12, 0.06]},
-                  "layers": eyes_and_mouth()},
-        "grid": {"dlat": 16, "dlon": 18, "gap": 0.05, "offset": False, "rivet": 0.07,
-                 "palette": {"cell": [0.80, 0.60, 0.30], "groove": [0.36, 0.24, 0.10], "rivet": [0.95, 0.80, 0.50]}},
-        "props": [{"kind": "top_hat", "colour": [0.10, 0.08, 0.07], "band": [0.75, 0.55, 0.25], "gear": True},
+                              "hair": [0.30, 0.22, 0.15], "outline": [0.20, 0.12, 0.06],
+                              "plate": [0.80, 0.60, 0.30], "seam": [0.36, 0.24, 0.10], "rivet": [0.95, 0.80, 0.50]},
+                  "layers": [G("plate", "seam", 16, 18, 0.05, offset=False, rivet="rivet")] + eyes_and_mouth()},
+        "props": [{"kind": "nose", "shape": "human", "colour": [0.80, 0.60, 0.30]},
+                  {"kind": "human_ears", "colour": [0.72, 0.52, 0.26], "inner": [0.40, 0.26, 0.12]},
+                  {"kind": "top_hat", "colour": [0.10, 0.08, 0.07], "band": [0.75, 0.55, 0.25], "gear": True},
                   {"kind": "monocle", "colour": [0.85, 0.65, 0.30]}],
     },
     "owl_librarian": {
@@ -129,12 +135,11 @@ CHARS = {
                               "lid_lower": [0.40, 0.50, 0.56], "lip": [0.25, 0.32, 0.38], "lip_line": [0.10, 0.14, 0.18],
                               "iris": [0.10, 0.85, 0.95], "pupil": [0.02, 0.25, 0.35], "sclera": [0.10, 0.14, 0.18],
                               "suit": [0.30, 0.36, 0.42], "hair": [0.55, 0.62, 0.66], "outline": [0.12, 0.16, 0.20],
-                              "blush": [0.40, 0.80, 0.90]},
-                  "layers": [E("blush", "EYE_CX + 0.012", "EYE_CZ - EYE_AZ - 0.022", 0.022, 0.010, mirror=True,
+                              "blush": [0.40, 0.80, 0.90], "panel": [0.78, 0.84, 0.86], "seam": [0.45, 0.52, 0.56]},
+                  "layers": [G("panel", "seam", 22, 26, 0.04, offset=False), E("blush", "EYE_CX + 0.012", "EYE_CZ - EYE_AZ - 0.022", 0.022, 0.010, mirror=True,
                                alpha=0.7, soft=0.5)] + eyes_and_mouth()},
-        "grid": {"dlat": 22, "dlon": 26, "gap": 0.04, "offset": False,
-                 "palette": {"cell": [0.78, 0.84, 0.86], "groove": [0.45, 0.52, 0.56]}},
-        "props": [{"kind": "antenna", "colour": [0.50, 0.56, 0.60], "tip": [0.20, 0.90, 1.0]}],
+        "props": [{"kind": "antenna", "colour": [0.50, 0.56, 0.60], "tip": [0.20, 0.90, 1.0]},
+                  {"kind": "nose", "shape": "button", "colour": [0.60, 0.66, 0.70], "w": 0.012, "h": 0.009}],
     },
     "frog_bard": {
         "about": "random: frog bard — eyes high and wide, wide mouth, pale throat, spots",
@@ -150,7 +155,9 @@ CHARS = {
                              E("spot", "0.045", "EYE_CZ + 0.080", 0.009, 0.008, mirror=True, soft=0.4),
                              E("spot", "0.125", "EYE_CZ - 0.060", 0.010, 0.009, mirror=True, soft=0.4),
                              E("blush", "EYE_CX + 0.020", "EYE_CZ - EYE_AZ - 0.025", 0.026, 0.014, mirror=True,
-                               alpha=0.35, soft=0.9)] + eyes_and_mouth(brows=False)},
+                               alpha=0.35, soft=0.9),
+                             E("spot", "0.010", "MOUTH_CZ + MOUTH_AZ + 0.032", 0.004, 0.003, mirror=True, soft=0.3)]
+                            + eyes_and_mouth(brows=False)},
         "props": [],
     },
     "mushroom_sprite": {
@@ -164,7 +171,8 @@ CHARS = {
                   "layers": [E("blush", "EYE_CX + 0.014", "EYE_CZ - EYE_AZ - 0.020", 0.032, 0.018, mirror=True,
                                alpha=0.55, soft=0.9)] + eyes_and_mouth()},
         "props": [{"kind": "mushroom_cap", "colour": [0.85, 0.15, 0.12], "spot": [0.98, 0.96, 0.92],
-                   "spots": [[0.0, 0.85], [0.45, 0.55], [-0.45, 0.55], [0.75, 0.15], [-0.75, 0.15]]}],
+                   "spots": [[0.0, 0.85], [0.45, 0.55], [-0.45, 0.55], [0.75, 0.15], [-0.75, 0.15]]},
+                  {"kind": "nose", "shape": "button", "colour": [0.95, 0.80, 0.68], "w": 0.012, "h": 0.009}],
     },
     "fox_ember": {
         "about": "AI persona: fox — orange fur, white muzzle and cheeks, pointed ears, green eyes",
@@ -177,10 +185,16 @@ CHARS = {
                               "outline": [0.28, 0.12, 0.04]},
                   "layers": [E("white", "0.0", "MOUTH_CZ + 0.004", 0.070, 0.050, soft=0.35),
                              E("white", "0.095", "MOUTH_CZ + 0.035", 0.050, 0.045, mirror=True, soft=0.4)]
-                            + eyes_and_mouth()
-                            + [E("nose", "0.0", "MOUTH_CZ + MOUTH_AZ + 0.022", 0.018, 0.012, soft=0.25)]},
+                            + eyes_and_mouth()},
         "props": [{"kind": "ears", "shape": "pointed", "colour": [0.92, 0.48, 0.16], "inner": [0.25, 0.12, 0.06],
-                   "w": 0.05, "h": 0.11, "x": 0.58, "z": 0.80, "tilt": 20}],
+                   "w": 0.05, "h": 0.11, "x": 0.58, "z": 0.80, "tilt": 20},
+                  {"kind": "nose", "shape": "button", "colour": [0.10, 0.06, 0.05], "w": 0.018, "h": 0.012}],
+    },
+    "human_plain": {
+        "about": "a plain stylized human: the default face with a nose and ears",
+        "paint": {},
+        "props": [{"kind": "nose", "shape": "human", "colour": [0.96, 0.80, 0.68]},
+                  {"kind": "human_ears", "colour": [0.96, 0.80, 0.68], "inner": [0.86, 0.64, 0.54]}],
     },
 }
 
@@ -188,5 +202,7 @@ if __name__ == "__main__":
     out = HERE / "chars"
     out.mkdir(exist_ok=True)
     for name, c in CHARS.items():
-        (out / f"{name}.json").write_text(json.dumps(dict(c, name=name), indent=1))
+        c = dict(c, name=name)
+        c.setdefault("hair", "none")              # the spring-bone chains read as dangly ears (owner, 2026-11-22)
+        (out / f"{name}.json").write_text(json.dumps(c, indent=1))
     print(f"wrote {len(CHARS)} characters to {out}")

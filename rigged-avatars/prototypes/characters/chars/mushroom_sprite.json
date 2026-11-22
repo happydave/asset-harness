@@ -155,7 +155,19 @@
      0.15
     ]
    ]
+  },
+  {
+   "kind": "nose",
+   "shape": "button",
+   "colour": [
+    0.95,
+    0.8,
+    0.68
+   ],
+   "w": 0.012,
+   "h": 0.009
   }
  ],
- "name": "mushroom_sprite"
+ "name": "mushroom_sprite",
+ "hair": "none"
 }

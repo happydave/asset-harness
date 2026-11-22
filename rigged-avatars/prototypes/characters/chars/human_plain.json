@@ -1,0 +1,30 @@
+{
+ "about": "a plain stylized human: the default face with a nose and ears",
+ "paint": {},
+ "props": [
+  {
+   "kind": "nose",
+   "shape": "human",
+   "colour": [
+    0.96,
+    0.8,
+    0.68
+   ]
+  },
+  {
+   "kind": "human_ears",
+   "colour": [
+    0.96,
+    0.8,
+    0.68
+   ],
+   "inner": [
+    0.86,
+    0.64,
+    0.54
+   ]
+  }
+ ],
+ "name": "human_plain",
+ "hair": "none"
+}

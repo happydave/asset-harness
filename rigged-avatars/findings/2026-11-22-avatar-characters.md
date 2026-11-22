@@ -31,8 +31,8 @@ gate's three-vrm render of every expression on the raccoon with glasses.
 
 ## How
 
-[`build_character.py`](../prototypes/spikes/characters/build_character.py) reads a character from
-[`chars/`](../prototypes/spikes/characters/make_chars.py) (written by `make_chars.py`), sets the generator's
+The spike driver `build_character.py` (replaced by `--char` in WI 2715) read a character from
+[`chars/`](../prototypes/characters/make_chars.py) (written by `make_chars.py`, since moved), sets the generator's
 constants, passes the paint spec as `--paint`, and wraps four generator functions:
 
 - `build_body` adds props built from the head's landmarks and joins them into the torso;

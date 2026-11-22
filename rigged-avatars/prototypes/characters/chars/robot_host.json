@@ -74,9 +74,28 @@
     0.4,
     0.8,
     0.9
+   ],
+   "panel": [
+    0.78,
+    0.84,
+    0.86
+   ],
+   "seam": [
+    0.45,
+    0.52,
+    0.56
    ]
   },
   "layers": [
+   {
+    "kind": "grid",
+    "cell": "panel",
+    "groove": "seam",
+    "dlat": 22,
+    "dlon": 26,
+    "gap": 0.04,
+    "offset": false
+   },
    {
     "kind": "ellipse",
     "colour": "blush",
@@ -125,24 +144,6 @@
    }
   ]
  },
- "grid": {
-  "dlat": 22,
-  "dlon": 26,
-  "gap": 0.04,
-  "offset": false,
-  "palette": {
-   "cell": [
-    0.78,
-    0.84,
-    0.86
-   ],
-   "groove": [
-    0.45,
-    0.52,
-    0.56
-   ]
-  }
- },
  "props": [
   {
    "kind": "antenna",
@@ -156,7 +157,19 @@
     0.9,
     1.0
    ]
+  },
+  {
+   "kind": "nose",
+   "shape": "button",
+   "colour": [
+    0.6,
+    0.66,
+    0.7
+   ],
+   "w": 0.012,
+   "h": 0.009
   }
  ],
- "name": "robot_host"
+ "name": "robot_host",
+ "hair": "none"
 }

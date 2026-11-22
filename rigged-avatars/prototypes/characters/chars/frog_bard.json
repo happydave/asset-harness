@@ -137,6 +137,17 @@
     "soft": 0.9
    },
    {
+    "kind": "ellipse",
+    "colour": "spot",
+    "x": "0.010",
+    "z": "MOUTH_CZ + MOUTH_AZ + 0.032",
+    "ax": 0.004,
+    "az": 0.003,
+    "mirror": true,
+    "alpha": 1.0,
+    "soft": 0.3
+   },
+   {
     "kind": "field",
     "field": "lid_upper",
     "colour": "liner",
@@ -167,5 +178,6 @@
   ]
  },
  "props": [],
- "name": "frog_bard"
+ "name": "frog_bard",
+ "hair": "none"
 }

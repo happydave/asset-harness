@@ -217,6 +217,22 @@ def nominal_mm(name, feature_scale=None):
 ASYMMETRIC_PAIRS_V2 = ("browOuterUp", "mouthUpperUp", "mouthLowerDown", "mouthStretch")
 
 
+def variant(archetype, hair=True, props=False):
+    """The archetype a character's manifest declares: the base one, or a registered variant without the
+    hair chains and mesh, with a `props` mesh, or both. Clips, presets and stubs are the base archetype's."""
+    if hair and not props:
+        return archetype
+    name = archetype + ("" if hair else "+bald") + ("+props" if props else "")
+    if name not in ARCHETYPES:
+        meshes = [m for m in ARCHETYPE_MESHES[archetype]["all"] if hair or m != "hair"]
+        ARCHETYPES[name] = ARCHETYPES[archetype]
+        ARCHETYPE_MESHES[name] = {"morph_mesh": ARCHETYPE_MESHES[archetype]["morph_mesh"],
+                                  "all": tuple(sorted(meshes + (["props"] if props else [])))}
+        if hair and archetype in ARCHETYPE_SPRINGS:
+            ARCHETYPE_SPRINGS[name] = ARCHETYPE_SPRINGS[archetype]
+    return name
+
+
 def stub_names(authored):
     """The declared-but-empty clips, given the authored set."""
     return tuple(n for n in ARKIT_52 if n not in set(authored))

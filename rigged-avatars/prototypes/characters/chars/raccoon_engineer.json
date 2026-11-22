@@ -1,5 +1,5 @@
 {
- "about": "the owner's avatar: a raccoon in round glasses",
+ "about": "raccoon engineer: hard hat, goggles on the hat, hi-vis",
  "params": {
   "EYE_AX": 0.046,
   "EYE_AZ": 0.042,
@@ -78,9 +78,9 @@
     0.62
    ],
    "suit": [
-    0.22,
-    0.4,
-    0.33
+    0.95,
+    0.52,
+    0.1
    ]
   },
   "layers": [
@@ -166,17 +166,6 @@
     "colour": "lip_line",
     "soft": 0.05,
     "above": 0.88
-   },
-   {
-    "kind": "ellipse",
-    "colour": "nose",
-    "x": "0.0",
-    "z": "MOUTH_CZ + MOUTH_AZ + 0.024",
-    "ax": 0.022,
-    "az": 0.015,
-    "mirror": false,
-    "alpha": 1.0,
-    "soft": 0.25
    }
   ]
  },
@@ -194,17 +183,51 @@
     0.17
    ],
    "w": 0.046,
-   "h": 0.052
+   "h": 0.052,
+   "z": 0.7,
+   "x": 0.7
   },
   {
-   "kind": "glasses",
+   "kind": "nose",
+   "shape": "button",
    "colour": [
-    0.12,
-    0.1,
-    0.09
+    0.06,
+    0.06,
+    0.07
    ],
-   "margin": 0.012
+   "w": 0.02,
+   "h": 0.013
+  },
+  {
+   "kind": "hard_hat",
+   "colour": [
+    0.98,
+    0.78,
+    0.1
+   ],
+   "cut": 0.66
+  },
+  {
+   "kind": "goggles",
+   "colour": [
+    0.35,
+    0.3,
+    0.26
+   ],
+   "glass": [
+    0.45,
+    0.7,
+    0.78
+   ],
+   "strap": [
+    0.2,
+    0.17,
+    0.15
+   ],
+   "z": 0.74,
+   "out": 0.026
   }
  ],
- "name": "raccoon_glasses"
+ "name": "raccoon_engineer",
+ "hair": "none"
 }

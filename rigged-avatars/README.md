@@ -1,5 +1,11 @@
 # Track: rigged-avatars
 
+**Characters are data (WI 2715, 2026-11-22):** `blender_v1_face_rig.py --char CHAR.json` builds a character
+from proportions, paint, props, optional hair and toon or PBR. The eleven characters in
+[`prototypes/characters/`](prototypes/characters/make_chars.py) follow the owner's notes: no hanging hair, a
+nose and ears unless deliberately left out, and a straw hat for the corn person. The gate holds each file to
+the contract its manifest declares. [findings](findings/2026-11-22-characters-v2.md).
+
 **The dark flecks around the eyes were flipped faces (WI 2714, 2026-11-22).** `inset_region` folds the
 staircase patch border into faces that point into the head, and back-face culling shows the inside of the
 shell through each one: 130 on the default head, 238 at Z-Anime proportions. `_untangle` smooths the aperture
@@ -10,8 +16,8 @@ and on eight of the ten WI 2712 characters (the frog keeps 2 mouth folds and the
 
 **Spike: characters as data (WI 2712, 2026-11-22) — mostly yes.** Ten characters were built on the one
 stylized head from a JSON file each: proportions, a paint spec, rigid props on the head bone, an optional
-painted grid, and toon or PBR. [`spikes/characters/`](prototypes/spikes/characters/build_character.py) wraps the
-generator without changing it. Raccoon (with glasses, wizard, engineer), owl, robot, corn, mushroom and a brass
+painted grid, and toon or PBR. A spike driver wrapped the generator
+without changing it; WI 2715 replaced it with `--char`. Raccoon (with glasses, wizard, engineer), owl, robot, corn, mushroom and a brass
 automaton read as themselves, and nine of the ten pass the gate. The tenth, the owl, fails because its beak
 hides the mouth shapes. The lineups are rebuilt on WI 2714's fixed head. A fox reads as a red panda and a frog only weakly: a snout and bulging eyes are face
 geometry, which the archetype lacks. [findings](findings/2026-11-22-avatar-characters.md).

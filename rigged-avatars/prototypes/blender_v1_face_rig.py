@@ -45,6 +45,8 @@ def _arg(flag, default=None):
 OUT = Path(_arg("--out", "/tmp/v1_face_rig"))
 PREVIEWS = "--previews" in argv
 PAINT = _arg("--paint")         # a JSON paint spec laid over toon_paint.DEFAULT_SPEC
+CHAR = json.loads(Path(_arg("--char")).read_text()) if _arg("--char") else {}
+CHAR_KEYS = {"name", "about", "params", "paint", "props", "hair", "material", "metal", "outline_mm"}
 # Negative controls (plan section G): deliberately break one thing so the checks are seen to fail.
 NEGATIVE = _arg("--negative-control")
 
@@ -53,6 +55,7 @@ from blender_corn import corn_bone_defs, build_armature          # noqa: E402
 import arkit52                                                    # noqa: E402
 import vrm_export                                                 # noqa: E402
 import toon_paint                                                 # noqa: E402
+import props as prop_kit                                           # noqa: E402
 
 HEAD, BODY = "face", "torso"
 EYE_L, EYE_R = "eyeball.L", "eyeball.R"
@@ -101,7 +104,7 @@ CAVITY_DEPTH = 0.075
 # this table; every ratio is exactly 1.0 here, so the default head is built from the tuned numbers.
 DEFAULT = {"EYE_CX": 0.068, "EYE_CZ": 1.185, "EYE_AX": 0.044, "EYE_AZ": 0.038,
            "BROW_AX": 0.052, "BROW_AZ": 0.027, "BROW_CZ": 1.247, "MOUTH_AX": 0.052, "MOUTH_AZ": 0.030,
-           "INSET_T": 0.008, "EYE_BALL_R": 0.032, "EYE_BALL_D": 0.107}
+           "INSET_T": 0.008, "EYE_BALL_R": 0.032, "EYE_BALL_D": 0.107, "HS": (1.0, 0.98, 1.14)}
 
 
 class Resolved:
@@ -146,6 +149,11 @@ def resolve_params():
         d["EYE_BALL_R"] * (_hole_corner(EYE_AX, EYE_AZ, RES.eye_inset) /
                            _hole_corner(d["EYE_AX"], d["EYE_AZ"], d["INSET_T"]))
     RES.ball_d = None
+    # The hair roots and the head collider follow the head's x and z extents (WI 2715).
+    global HAIR_SIDE_X, HAIR_TOP_Z, HEAD_COLLIDER_R
+    HAIR_SIDE_X = 0.178 + (HR * HS[0] - HR * d["HS"][0])
+    HEAD_COLLIDER_R = 0.160 + (HR * HS[0] - HR * d["HS"][0])
+    HAIR_TOP_Z = HZ + HR * HS[2] - 0.004
 
 
 AUTHORED = list(arkit52.STYLIZED_V1_AUTHORED)
@@ -573,7 +581,7 @@ def paint_face_textures(head, spec):
     albedo = toon_paint.pad(toon_paint.paint_face(pos, hit, spec, face_fields(), landmarks(), depth), hit)
     mask = toon_paint.pad(toon_paint.outline_mask(pos, hit, landmarks(), depth)[..., None], hit)[..., 0]
     shade = toon_paint.shade_from(albedo, spec["shade"])
-    return {"albedo": albedo, "shade": shade, "outline": mask, "hit": hit}
+    return {"albedo": albedo, "shade": shade, "outline": mask, "hit": hit, "pos": pos}
 
 
 def paint_eye_texture(eyeball, spec):
@@ -626,6 +634,68 @@ def toonify(mat, base=None, shade=None, outline=None, rgb=None, outline_mm=0.0, 
             vm.outline_width_multiply_texture.index.source = outline
     else:
         vm.outline_width_mode = "none"
+
+
+# ---------------------------------------------------------------------------
+# characters (WI 2715): a JSON file of proportions, paint, props, hair and material
+# ---------------------------------------------------------------------------
+HAIR_ON, PROPS_ON, MATERIAL = True, False, "toon"
+
+
+def apply_character():
+    """Set the generator constants a character names; refuse anything unknown."""
+    global HAIR_ON, MATERIAL
+    unknown = set(CHAR) - CHAR_KEYS
+    if unknown:
+        raise SystemExit(f"character: unknown keys {sorted(unknown)}")
+    for k, v in CHAR.get("params", {}).items():
+        if not (k.isupper() and k in globals()) or k == "DEFAULT":
+            raise SystemExit(f"character: {k!r} is not a generator constant")
+        globals()[k] = tuple(v) if k == "HS" else v
+    if CHAR.get("hair", "default") not in ("default", "none"):
+        raise SystemExit(f"character: hair must be 'default' or 'none', not {CHAR.get('hair')!r}")
+    HAIR_ON = CHAR.get("hair", "default") == "default"
+    MATERIAL = CHAR.get("material", "toon")
+    if MATERIAL not in ("toon", "pbr"):
+        raise SystemExit(f"character: material must be 'toon' or 'pbr', not {MATERIAL!r}")
+
+
+def build_props(arm, pal):
+    """The character's props as one `props` mesh, every vertex on the head bone."""
+    global PROPS_ON
+    made = prop_kit.build(sys.modules[__name__], CHAR.get("props", []), MATERIAL,
+                          CHAR.get("outline_mm", 2.0), pal["outline"])
+    PROPS_ON = bool(made)
+    if not made:
+        return None
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in made:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = made[0]
+    bpy.ops.object.join()
+    o = bpy.context.active_object
+    o.name = o.data.name = "props"
+    rigid_skin(o, arm, "chest" if NEGATIVE == "prop-on-chest" else "head")
+    return o
+
+
+def check_props(ck, o):
+    names = {g_.index: g_.name for g_ in o.vertex_groups}
+    ok = all(len(v.groups) == 1 and names[v.groups[0].group] == "head" and abs(v.groups[0].weight - 1.0) < 1e-6
+             for v in o.data.vertices)
+    ck.add("every prop vertex is weighted 1.0 to the head bone", ok, f"{len(o.data.vertices)} prop verts")
+
+
+def pbrify(m, base, metal):
+    """A metal material: the painted albedo (if any) on a Principled BSDF, MToon off."""
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    if base is not None:
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = base
+        nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Metallic"].default_value = metal
+    bsdf.inputs["Roughness"].default_value = 0.35 if base is not None else 0.45
 
 
 # ---------------------------------------------------------------------------
@@ -1202,7 +1272,29 @@ def check_paint(ck, head, eyeballs, tex, again, eye_arr, spec):
         return arr[int(v * size) % size, int(u * size) % size]
 
     pal = {k: np.array(v) for k, v in spec["palette"].items()}
-    groups = {"liner": [], "lip_line": [], "brow": [], "skin": []}
+    pos_map, hit = tex["pos"], tex["hit"]
+    off, uncovered = [], 0
+    for vi, (u, v) in vuv.items():
+        co = me.vertices[vi].co
+        if _depth(co) <= 0.03:
+            continue
+        r, c = int(v * size) % size, int(u * size) % size
+        if not hit[r, c]:
+            uncovered += 1
+            continue
+        off.append(float(np.linalg.norm(pos_map[r, c] - np.array(co))))
+    ck.add("registration: the texel at each front vertex's UV was painted from within 2 mm of that vertex",
+           bool(off) and max(off) <= 0.002 and uncovered <= 0.1 * (len(off) + uncovered),
+           f"{len(off)} covered, worst {max(off) * 1000 if off else 0:.2f} mm; {uncovered} on uncovered texels")
+
+    def last_colour(field, ok):
+        """The colour the spec paints a field's group with: its last layer on that field the group passes."""
+        hits = [ly["colour"] for ly in spec["layers"] if ly["kind"] == "field" and ly["field"] == field and ok(ly)]
+        return hits[-1] if hits else None
+    expect = {"liner": last_colour("lid_upper", lambda ly: ly.get("above", 9) <= 0.93),
+              "lip_line": last_colour("lip", lambda ly: ly.get("above", 9) <= 0.93),
+              "brow": last_colour("brow", lambda ly: ly.get("below", -9) >= 0.55)}
+    groups = {"liner": [], "lip_line": [], "brow": []}
     for vi, (u, v) in vuv.items():
         co = tuple(me.vertices[vi].co)
         side = 1 if co[0] > 0 else -1
@@ -1213,13 +1305,14 @@ def check_paint(ck, head, eyeballs, tex, again, eye_arr, spec):
             groups["lip_line"].append((u, v, co))
         elif _brow_field(co) <= 0.5:
             groups["brow"].append((u, v, co))
-        elif _depth(co) > 0.03 and co[2] > RES.brow_cz + BROW_AZ + 0.005:
-            groups["skin"].append((u, v, co))
     for name, pts in groups.items():
-        off = [float(np.abs(texel(tex["albedo"], u, v) - pal[name]).max()) for u, v, _ in pts]
+        if expect[name] is None:
+            print(f"  [----] registration: {name} — the spec paints no {name} layer")
+            continue
+        off = [float(np.abs(texel(tex["albedo"], u, v) - pal[expect[name]]).max()) for u, v, _ in pts]
         bad = sum(1 for d in off if d > 0.06)
         worst = max(range(len(off)), key=off.__getitem__) if off else None
-        ck.add(f"registration: {name} vertices sample the {name} colour", pts and not bad,
+        ck.add(f"registration: {name} vertices sample the {expect[name]} colour", pts and not bad,
                f"{len(pts) - bad}/{len(pts)} within 0.06, worst {off[worst]:.3f} at "
                f"{tuple(round(c, 4) for c in pts[worst][2])} uv {tuple(round(c, 4) for c in pts[worst][:2])}"
                if off else "no vertices in the group")
@@ -1280,9 +1373,15 @@ def check_export_reimport(ck, out, name):
         # expected object.
         # collider Empties are the importer's own scaffolding for the spring bones, not strays
         objs = sorted(o.name for o in bpy.context.scene.objects if o.type != 'EMPTY')
-        expected_objs = sorted([arms[0].name, HEAD, BODY, HAIR, EYE_L, EYE_R])
+        expected_objs = sorted([arms[0].name, HEAD, BODY, EYE_L, EYE_R] + ([HAIR] if HAIR_ON else [])
+                               + (["props"] if PROPS_ON else []))
         ck.add(f"VRM {spec} carries only the avatar", objs == expected_objs, f"objects: {objs}")
-        if spec == "1.0":
+        if spec == "1.0" and MATERIAL == "pbr":
+            fmat = bpy.data.objects[HEAD].material_slots[0].material
+            imgs_ = [n.image for n in fmat.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image]
+            ck.add("VRM 1.0 face material is PBR with the painted albedo", bool(imgs_)
+                   and not fmat.vrm_addon_extension.mtoon1.enabled, f"{len(imgs_)} images")
+        elif spec == "1.0":
             fm = bpy.data.objects[HEAD].material_slots[0].material.vrm_addon_extension.mtoon1
             fv = fm.extensions.vrmc_materials_mtoon
             bound = {"base": fm.pbr_metallic_roughness.base_color_texture.index.source,
@@ -1296,7 +1395,10 @@ def check_export_reimport(ck, out, name):
                    em.enabled and bool(em.pbr_metallic_roughness.base_color_texture.index.source))
 
         want = springs_spec()
-        if spec == "1.0":
+        if not HAIR_ON:
+            n = len(ext.spring_bone1.springs) + len(ext.vrm0.secondary_animation.bone_groups)
+            ck.add(f"VRM {spec} re-imports with no spring chains (bald)", n == 0, f"{n} chains or groups")
+        elif spec == "1.0":
             sb = ext.spring_bone1
             got = {sp.vrm_name: ([j.node.bone_name for j in sp.joints], sp.center.bone_name or None,
                                  len(sp.collider_groups)) for sp in sb.springs}
@@ -1565,7 +1667,10 @@ def main():
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     vrm_export.ensure_addon()
-    spec = toon_paint.merge_spec(json.loads(Path(PAINT).read_text()) if PAINT else None)
+    apply_character()
+    over = dict(CHAR.get("paint", {}))
+    over.update(json.loads(Path(PAINT).read_text()) if PAINT else {})
+    spec = toon_paint.merge_spec(over or None)
     pal = spec["palette"]
     mats = {
         "face": _mat("face", tuple(pal["skin"])),
@@ -1590,8 +1695,11 @@ def main():
     eyeballs = [build_eyeball(EYE_L, EYE_CX, mats), build_eyeball(EYE_R, -EYE_CX, mats)]
     for o, bone in zip(eyeballs, ("eye.L", "eye.R")):
         rigid_skin(o, arm, bone)
-    add_hair_bones(arm)
-    hair = build_hair(mats, arm)
+    hair = None
+    if HAIR_ON:
+        add_hair_bones(arm)
+        hair = build_hair(mats, arm)
+    props_obj = build_props(arm, pal)
 
     tex = paint_face_textures(head, spec)
     again = paint_face_textures(head, spec)
@@ -1601,10 +1709,16 @@ def main():
             "face_outline": save_texture("face_outline", tex["outline"], OUT, colour=False),
             "eye": save_texture("eye", eye_arr, OUT)}
     width = spec["outline"]["width_mm"]
-    toonify(mats["face"], base=imgs["face_albedo"], shade=imgs["face_shade"], outline=imgs["face_outline"],
-            outline_mm=width, outline_rgb=tuple(pal["outline"]))
+    if MATERIAL == "pbr":
+        pbrify(mats["face"], imgs["face_albedo"], CHAR.get("metal", 0.75))
+    else:
+        toonify(mats["face"], base=imgs["face_albedo"], shade=imgs["face_shade"], outline=imgs["face_outline"],
+                outline_mm=width, outline_rgb=tuple(pal["outline"]))
     toonify(mats["eye"], base=imgs["eye"], shade=imgs["eye"])
-    for k in ("cavity", "suit", "hair"):
+    for k in ("cavity", "suit") + (("hair",) if HAIR_ON else ()):
+        if MATERIAL == "pbr" and k == "suit":
+            pbrify(mats[k], None, 0.6)
+            continue
         shade_rgb = tuple(float(c) for c in toon_paint.shade_from(toon_paint.np.array([pal[k]]), spec["shade"])[0])
         toonify(mats[k], rgb=tuple(pal[k]), shade_rgb=shade_rgb, outline_mm=0.0 if k == "cavity" else width,
                 outline_rgb=tuple(pal["outline"]), double_sided=(k == "hair"))
@@ -1619,12 +1733,19 @@ def main():
     check_geometry(ck, head)
     check_morph_contract(ck, head)
     check_eye_bones(ck, arm, head, eyeballs)
-    check_hair(ck, arm, head, body, hair)
+    if HAIR_ON:
+        check_hair(ck, arm, head, body, hair)
+    else:
+        bones = [b.name for b in arm.data.bones if b.name.startswith("hair.")]
+        ck.add("a bald avatar has no hair bones and no hair mesh", not bones and HAIR not in bpy.data.objects,
+               f"{len(bones)} hair bones")
+    if props_obj is not None:
+        check_props(ck, props_obj)
     tex_hashes = check_paint(ck, head, eyeballs, tex, again, eye_arr, spec)
 
     name = "v1_face_rig"
     bpy.ops.object.select_all(action='DESELECT')
-    for o in [arm, head, body, hair, *eyeballs]:
+    for o in [arm, head, body, *eyeballs] + [o for o in (hair, props_obj) if o is not None]:
         o.select_set(True)
     bpy.context.view_layer.objects.active = arm
     bpy.ops.export_scene.gltf(filepath=str(OUT / f"{name}.glb"), export_format='GLB',
@@ -1646,7 +1767,7 @@ def main():
         # leaving the purge on would only demonstrate that the purge works, which the normal run
         # already shows
         purge_non_avatar=(NEGATIVE != "stray-object"),
-        springs=springs_spec(),
+        springs=springs_spec() if HAIR_ON else None,
     )
 
     previews = None
@@ -1711,7 +1832,9 @@ def main():
         "authored_morphs": AUTHORED,
         "arkit_declared": len(arkit52.ARKIT_52),
         "head_variant": "stylized-v1",
-        "toon": True,
+        "toon": MATERIAL != "pbr",
+        "hair": HAIR_ON,
+        "props": PROPS_ON,
         "feature_scale": RES.f,
         "license": "clean: Blender (GPL) + authored geometry + hand-authored morphs",
     }, indent=2))
