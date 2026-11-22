@@ -1,7 +1,8 @@
 """Gate stage: what a consumer resolves. three-vrm loads the file in headless Chromium, reports which
 morph influences each expression drives, and renders the contact sheet.
 
-No Node and no puppeteer: the page writes its results into the DOM and `chromium --dump-dom` prints it.
+No Node and no puppeteer: the page writes its results into the DOM, and Chromium is driven over
+`--remote-debugging-pipe` until that result appears.
 """
 import base64
 import functools
@@ -10,10 +11,12 @@ import http.server
 import json
 import os
 import re
+import select
 import shutil
 import subprocess
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 import arkit52
@@ -63,6 +66,86 @@ def _extract(dom, element_id):
     return html.unescape(m.group(1)) if m else None
 
 
+PAGE_TIMEOUT = 900
+
+
+class _Pipe:
+    """The DevTools protocol over the two pipes `--remote-debugging-pipe` gives Chromium: it reads commands on
+    fd 3 and writes replies on fd 4, each a JSON message ending in a NUL byte."""
+
+    def __init__(self, write_fd, read_fd):
+        self.w, self.r, self.buf, self.next_id = write_fd, read_fd, b"", 0
+
+    def call(self, method, params=None, session=None):
+        self.next_id += 1
+        msg = {"id": self.next_id, "method": method, "params": params or {}}
+        if session:
+            msg["sessionId"] = session
+        os.write(self.w, json.dumps(msg).encode() + b"\0")
+        while True:
+            while b"\0" not in self.buf:
+                if not select.select([self.r], [], [], 120)[0]:
+                    raise RuntimeError(f"the page produced no result: no reply to {method} in 120 s")
+                chunk = os.read(self.r, 1 << 20)
+                if not chunk:
+                    raise RuntimeError(f"the page produced no result: Chromium closed the protocol pipe during "
+                                       f"{method}")
+                self.buf += chunk
+            raw, self.buf = self.buf.split(b"\0", 1)
+            reply = json.loads(raw)
+            if reply.get("id") == self.next_id:
+                if "error" in reply:
+                    raise RuntimeError(f"{method}: {reply['error']}")
+                return reply.get("result", {})
+
+
+def _run_page(chromium, url, profile):
+    """Open `url` and wait, in real time, until the page's result element leaves PENDING; return the DOM.
+    Virtual time cannot be used: Chromium fast-forwards it while an embedded texture decodes, because a
+    decode is not a network fetch, and the page is dumped before the loader finishes."""
+    cmd_r, cmd_w = os.pipe()
+    rep_r, rep_w = os.pipe()
+
+    def wire():
+        os.dup2(cmd_r, 3)
+        os.dup2(rep_w, 4)
+    proc = subprocess.Popen(
+        [chromium, "--headless=new", "--disable-gpu", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
+         "--hide-scrollbars", f"--user-data-dir={profile}", "--remote-debugging-pipe", "about:blank"],
+        preexec_fn=wire, close_fds=False, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    os.close(cmd_r)
+    os.close(rep_w)
+    try:
+        pipe = _Pipe(cmd_w, rep_r)
+        target = pipe.call("Target.createTarget", {"url": url})["targetId"]
+        session = pipe.call("Target.attachToTarget", {"targetId": target, "flatten": True})["sessionId"]
+        deadline = time.monotonic() + PAGE_TIMEOUT
+        state = "PENDING"
+        while time.monotonic() < deadline:
+            got = pipe.call("Runtime.evaluate", {
+                "expression": "(document.getElementById('result') || {}).textContent || 'PENDING'",
+                "returnByValue": True}, session)
+            state = got.get("result", {}).get("value", "PENDING")
+            if state != "PENDING":
+                break
+            time.sleep(0.5)
+        dom = pipe.call("Runtime.evaluate", {"expression": "document.documentElement.outerHTML",
+                                             "returnByValue": True}, session)["result"]["value"]
+        try:
+            pipe.call("Browser.close")
+        except RuntimeError:
+            pass
+        return dom
+    finally:
+        os.close(cmd_w)
+        os.close(rep_r)
+        try:
+            proc.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+
+
 def _render(vrm_path, job):
     """Serve the page on loopback, run Chromium once, return (result dict, sheet PNG bytes or None)."""
     chromium = _chromium()
@@ -83,21 +166,16 @@ def _render(vrm_path, job):
         thread.start()
         try:
             url = f"http://127.0.0.1:{server.server_address[1]}/page.html"
-            proc = subprocess.run(
-                [chromium, "--headless=new", "--disable-gpu", "--use-angle=swiftshader",
-                 "--enable-unsafe-swiftshader", "--hide-scrollbars", f"--user-data-dir={root / 'profile'}",
-                 "--virtual-time-budget=300000", "--dump-dom", url],
-                capture_output=True, text=True, timeout=900)
+            dom = _run_page(chromium, url, root / "profile")
         finally:
             server.shutdown()
             server.server_close()
             thread.join(timeout=10)
-    raw = _extract(proc.stdout, "result")
+    raw = _extract(dom, "result")
     if raw is None or raw == "PENDING":
-        raise RuntimeError(f"the page produced no result (chromium exit {proc.returncode}): "
-                           f"{(proc.stderr or '').strip()[-300:]}")
+        raise RuntimeError(f"the page produced no result within {PAGE_TIMEOUT} s")
     result = json.loads(raw)
-    sheet = _extract(proc.stdout, "sheet") or ""
+    sheet = _extract(dom, "sheet") or ""
     png = base64.b64decode(sheet.split(",", 1)[1]) if sheet.startswith("data:image/png;base64,") else None
     return result, png
 

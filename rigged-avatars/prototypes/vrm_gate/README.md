@@ -26,6 +26,19 @@ installed, and no Node is involved.
 run — validator binary absent, no Chromium, a page that returns nothing — fails the gate. A stage switched
 off is reported as `NOT RUN` and totalled apart from passes.
 
+## Toon materials
+
+When the manifest says `"toon": true` (the stylized generator writes it since WI 1364), the contract stage
+adds six rows: the file uses `VRMC_materials_mtoon`, every material carries it, and the morph mesh's textured
+material has base-colour, shade-multiply and outline-width-multiply textures that resolve to images, on a
+primitive with `TEXCOORD_0`. Without the key nothing is added.
+
+## How the page is driven
+
+`browser.py` starts Chromium with `--remote-debugging-pipe` and polls the page's result element in real time
+(deadline 900 s). It does not use `--virtual-time-budget` with `--dump-dom`: Chromium fast-forwards virtual
+time while an embedded texture decodes, so a textured VRM was dumped with its result still pending.
+
 ## The authored / stub rule
 
 An authored clip must displace at least `nominal_mm × NOMINAL_FLOOR`, measured from the POSITION deltas in

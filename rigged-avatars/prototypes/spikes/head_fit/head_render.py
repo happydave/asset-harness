@@ -33,10 +33,8 @@ def apply(params):
 
 def render(name):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    mats = {"skin": g._mat("skin", (0.92, 0.76, 0.60)), "brow": g._mat("brow", (0.26, 0.16, 0.09)),
-            "lip": g._mat("lip", (0.62, 0.24, 0.24)), "cavity": g._mat("cavity", (0.05, 0.02, 0.02), rough=0.9),
-            "sclera": g._mat("sclera", (0.95, 0.95, 0.95), rough=0.25), "iris": g._mat("iris", (0.09, 0.16, 0.30), rough=0.15),
-            "suit": g._mat("suit", (0.30, 0.42, 0.66))}
+    mats = {"face": g._mat("face", (0.92, 0.76, 0.60)), "cavity": g._mat("cavity", (0.05, 0.02, 0.02), rough=0.9),
+            "eye": g._mat("eye", (0.95, 0.95, 0.95), rough=0.25), "suit": g._mat("suit", (0.30, 0.42, 0.66))}
     g.build_head(mats); g.build_body(mats)
     g.build_eyeball(g.EYE_L, g.EYE_CX, mats); g.build_eyeball(g.EYE_R, -g.EYE_CX, mats)
     scn = bpy.context.scene

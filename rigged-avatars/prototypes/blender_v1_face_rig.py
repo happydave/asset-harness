@@ -27,10 +27,13 @@ imposes nothing on exported assets. Describe the result as "ARKit-compatible" / 
 """
 import bpy
 import bmesh
+import hashlib
 import json
 import math
 import sys
 from pathlib import Path
+
+from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 
@@ -41,6 +44,7 @@ def _arg(flag, default=None):
 
 OUT = Path(_arg("--out", "/tmp/v1_face_rig"))
 PREVIEWS = "--previews" in argv
+PAINT = _arg("--paint")         # a JSON paint spec laid over toon_paint.DEFAULT_SPEC
 # Negative controls (plan section G): deliberately break one thing so the checks are seen to fail.
 NEGATIVE = _arg("--negative-control")
 
@@ -48,6 +52,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from blender_corn import corn_bone_defs, build_armature          # noqa: E402
 import arkit52                                                    # noqa: E402
 import vrm_export                                                 # noqa: E402
+import toon_paint                                                 # noqa: E402
 
 HEAD, BODY = "face", "torso"
 EYE_L, EYE_R = "eyeball.L", "eyeball.R"
@@ -268,7 +273,7 @@ def _cavity(bm, edges, cx, cz, depth):
     for v in new_verts:
         v.co.y -= depth * 0.5 * FACE_Y
     bmesh.ops.pointmerge(bm, verts=new_verts, merge_co=apex)
-    return len(new_verts)
+    return apex
 
 
 def _ball_breaches(depth_v, rho2, d):
@@ -336,7 +341,7 @@ def build_head(mats):
     mouth_edges, MOUTH_HOLE = _carve_aperture(bm, 0.0, MOUTH_CZ, MOUTH_AX, MOUTH_AZ, RES.mouth_inset)
     if BROW_CZ is None:
         _clear_brow(bm)
-    _cavity(bm, mouth_edges, 0.0, MOUTH_CZ, CAVITY_DEPTH)
+    apex = _cavity(bm, mouth_edges, 0.0, MOUTH_CZ, CAVITY_DEPTH)
     print(f"  aperture half-extents measured: eye {EYE_HOLE[0]*1000:.1f} x {EYE_HOLE[1]*1000:.1f} mm, "
           f"mouth {MOUTH_HOLE[0]*1000:.1f} x {MOUTH_HOLE[1]*1000:.1f} mm")
 
@@ -345,33 +350,15 @@ def build_head(mats):
     me.update()
     _fit_eyeball(me)
 
-    slot = {}
-    for k in ("skin", "brow", "lip", "cavity"):
+    for k in ("face", "cavity"):
         me.materials.append(mats[k])
-        slot[k] = len(me.materials) - 1
+    # The cone is every face on its apex. Its faces' centres sit two-thirds of the way out to the lip rim,
+    # far enough forward that a depth test calls the ones nearest the rim lip.
+    tip = [v.index for v in me.vertices if (v.co - Vector(apex)).length < 1e-6]
     for poly in me.polygons:
-        c = poly.center
-        poly.material_index = slot[_face_region((c.x, c.y, c.z))]
+        poly.material_index = 1 if set(poly.vertices) & set(tip) else 0
+    set_face_uv(o)
     return o
-
-
-def _face_region(co):
-    """Colour by the SAME loop bands the morphs deform, so a feature's colour and its motion cannot
-    disagree. Colouring by an independent ellipse produced blotches that drifted off the geometry."""
-    x, y, z = co
-    d = _depth(co)
-    if d <= 0.03:
-        return "skin"
-    if d < 0.085:                    # the mouth cone is the only front geometry this far back
-        return "cavity"
-    if _lipz(co)[1] >= 0.35:
-        return "lip"
-    # brows as arcs rather than bars: a rectangle of brown reads as a bandage
-    for sx in (1, -1):
-        if _ellipse_e(co, sx * (EYE_CX + 0.004 * RES.f["brow_h"]), RES.brow_cz,
-                      BROW_AX * 0.94, BROW_AZ * 0.58) <= 1.0:
-            return "brow"
-    return "skin"
 
 
 def build_body(mats):
@@ -385,32 +372,167 @@ def build_body(mats):
 
 
 def build_eyeball(name, cx, mats):
-    """A two-material ball: white sclera, dark iris on the front cap. The iris is what makes bone-driven
-    gaze legible — rotate the eye bone and you can see where it looks."""
+    """One ball, one painted material: sclera, iris on the front cap, pupil and highlights. The iris is
+    what makes bone-driven gaze legible — rotate the eye bone and you can see where it looks."""
     bpy.ops.mesh.primitive_uv_sphere_add(radius=RES.ball_r, location=(cx, RES.ball_d * FACE_Y, EYE_CZ),
                                          segments=24, ring_count=16)
     o = bpy.context.active_object
     o.name = name
     o.scale = (1.0, EYE_BALL_SY, 1.0)
-    bpy.ops.object.transform_apply(scale=True)      # scale only: the mesh data stays centred on the
-    me = o.data                                     # origin, which the local-space iris test needs
-    for k in ("sclera", "iris"):
-        me.materials.append(mats[k])
-    # Split the ball by its OWN measured extent rather than against a constant. A constant encodes an
-    # assumption about which coordinate frame poly.center is in, and that assumption has now been wrong
-    # twice on this line: the first version compared a local y against a world one, and the second
-    # assumed the mesh was origin-centred. The whole ball shipped as iris, with no sclera in the file.
-    ds = [_depth(poly.center) for poly in me.polygons]
-    lo, hi = min(ds), max(ds)
-    iris_from = lo + (hi - lo) * (1.0 - IRIS_FRACTION)
-    for poly in me.polygons:
-        poly.material_index = 1 if _depth(poly.center) > iris_from else 0
-    n_iris = sum(1 for poly in me.polygons if poly.material_index == 1)
-    if not 0 < n_iris < len(me.polygons):
-        raise SystemExit(f"{name}: iris split degenerate — {n_iris}/{len(me.polygons)} polys. "
-                         f"poly.center.y spans [{lo:.4f}, {hi:.4f}], threshold {iris_from:.4f}")
-    print(f"  {name}: {n_iris}/{len(me.polygons)} polys iris (depth span [{lo:.4f}, {hi:.4f}])")
+    bpy.ops.object.transform_apply(scale=True)
+    me = o.data
+    me.materials.append(mats["eye"])            # sclera, iris and highlights are painted (paint_eye_texture)
     return o
+
+
+# ---------------------------------------------------------------------------
+# toon art lane: UVs, painted textures, MToon
+# ---------------------------------------------------------------------------
+FACE_UV_POW = (0.6, 0.8)        # longitude, latitude compression toward the face; below 1 gives it more texels
+
+
+def set_face_uv(head):
+    """Replace the head's UVs with a spherical projection about the head centre, seam at the back. The
+    primitive's own UVs give every inset ring zero area, and those rings are where the lids and lips are
+    painted."""
+    me = head.data
+    uv = me.uv_layers.active.data
+    for poly in me.polygons:
+        pts = []
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            x, d, z = co.x, _depth(co), co.z - HZ
+            lon = math.atan2(x, d)
+            lat = math.atan2(z, math.hypot(x, d))
+            u = 0.5 + 0.5 * math.copysign(abs(lon / math.pi) ** FACE_UV_POW[0], lon)
+            v = 0.5 + 0.5 * math.copysign(abs(lat / (math.pi / 2)) ** FACE_UV_POW[1], lat)
+            pts.append([li, u, v])
+        if max(q[1] for q in pts) - min(q[1] for q in pts) > 0.5:      # straddles the seam
+            for q in pts:
+                if q[1] < 0.5:
+                    q[1] += 1.0
+        for li, u, v in pts:
+            uv[li].uv = (u, v)
+
+
+def _uv_area(me, poly):
+    uv = me.uv_layers.active.data
+    us = [uv[li].uv for li in poly.loop_indices]
+    return 0.5 * abs(sum(us[i].x * us[i - 1].y - us[i - 1].x * us[i].y for i in range(len(us))))
+
+
+def _brow_field(co):
+    """The painted brow arc as an ellipse metric (<= 1 inside). Arcs rather than bars: a rectangle of
+    brown reads as a bandage."""
+    if _depth(co) <= 0.03:
+        return 9.0
+    return min(_ellipse_e(co, sx * (EYE_CX + 0.004 * RES.f["brow_h"]), RES.brow_cz, BROW_AX * 0.94,
+                          BROW_AZ * 0.58) for sx in (1, -1))
+
+
+def _lid_field(upper):
+    def fn(co):
+        inz, t, up = _lid(co, 1 if co[0] > 0 else -1)
+        return t if (inz and up == upper) else 0.0
+    return fn
+
+
+def _lip_field(co):
+    inz, t = _lipz(co)
+    return t if inz else 0.0
+
+
+def face_fields():
+    """name -> (field, box ((x0, x1), (z0, z1)) it is evaluated in, value outside the box)."""
+    ex = EYE_CX + EYE_AX + 0.002
+    eyes = ((-ex, ex), (EYE_CZ - EYE_AZ - 0.002, EYE_CZ + EYE_AZ + 0.002))
+    mouth = ((-MOUTH_AX - 0.002, MOUTH_AX + 0.002), (MOUTH_CZ - MOUTH_AZ - 0.002, MOUTH_CZ + MOUTH_AZ + 0.002))
+    bx = EYE_CX + BROW_AX + 0.01
+    brow = ((-bx, bx), (RES.brow_cz - BROW_AZ, RES.brow_cz + BROW_AZ))
+    return {"lid_upper": (_lid_field(True), eyes, 0.0), "lid_lower": (_lid_field(False), eyes, 0.0),
+            "lip": (_lip_field, mouth, 0.0), "brow": (_brow_field, brow, 9.0)}
+
+
+def landmarks():
+    return {"EYE_CX": EYE_CX, "EYE_CZ": EYE_CZ, "EYE_AX": EYE_AX, "EYE_AZ": EYE_AZ, "BROW_CZ": RES.brow_cz,
+            "BROW_AX": BROW_AX, "BROW_AZ": BROW_AZ, "MOUTH_CZ": MOUTH_CZ, "MOUTH_AX": MOUTH_AX,
+            "MOUTH_AZ": MOUTH_AZ, "HZ": HZ, "HEAD_X": HR * HS[0], "HEAD_Y": HR * HS[1], "HEAD_Z": HR * HS[2]}
+
+
+def _tris(obj, only_material=None):
+    me = obj.data
+    me.calc_loop_triangles()
+    uv = me.uv_layers.active.data
+    tri_uv, tri_pos = [], []
+    for lt in me.loop_triangles:
+        if only_material is not None and lt.material_index != only_material:
+            continue
+        tri_uv.append([tuple(uv[li].uv) for li in lt.loops])
+        tri_pos.append([tuple(me.vertices[vi].co) for vi in lt.vertices])
+    return toon_paint.np.array(tri_uv, float), toon_paint.np.array(tri_pos, float)
+
+
+def paint_face_textures(head, spec):
+    np = toon_paint.np
+    size = spec["size"]
+    pos, hit = toon_paint.rasterize(*_tris(head, only_material=0), size)
+    depth = lambda q: q[..., 1] * FACE_Y
+    albedo = toon_paint.pad(toon_paint.paint_face(pos, hit, spec, face_fields(), landmarks(), depth), hit)
+    mask = toon_paint.pad(toon_paint.outline_mask(pos, hit, landmarks(), depth)[..., None], hit)[..., 0]
+    shade = toon_paint.shade_from(albedo, spec["shade"])
+    return {"albedo": albedo, "shade": shade, "outline": mask, "hit": hit}
+
+
+def paint_eye_texture(eyeball, spec):
+    np = toon_paint.np
+    tri_uv, tri_pos = _tris(eyeball)
+    centre = (tri_pos.reshape(-1, 3).min(0) + tri_pos.reshape(-1, 3).max(0)) / 2
+    pos, hit = toon_paint.rasterize(tri_uv, tri_pos - centre, spec["size"] // 4)
+    unflat = pos / np.array([1.0, EYE_BALL_SY, 1.0])
+    return toon_paint.pad(toon_paint.paint_eye(unflat, hit, spec, (0.0, FACE_Y, 0.0), 1.0 - 2.0 * IRIS_FRACTION), hit)
+
+
+def save_texture(name, arr, out, colour=True):
+    """Write `arr` as OUT/textures/NAME.png and return it as a packed Blender image."""
+    np = toon_paint.np
+    rgba = toon_paint.to_rgba8(arr)
+    h, w = rgba.shape[:2]
+    img = bpy.data.images.new(name, w, h, alpha=False)
+    img.colorspace_settings.name = "sRGB" if colour else "Non-Color"
+    img.pixels.foreach_set((rgba.astype(np.float32) / 255.0).ravel())
+    (out / "textures").mkdir(parents=True, exist_ok=True)
+    img.filepath_raw = str(out / "textures" / f"{name}.png")
+    img.file_format = "PNG"
+    img.save()
+    img.pack()
+    return img
+
+
+def toonify(mat, base=None, shade=None, outline=None, rgb=None, outline_mm=0.0, outline_rgb=None,
+            double_sided=False, shade_rgb=None):
+    """Turn `mat` into an MToon material through the VRM add-on."""
+    mt = mat.vrm_addon_extension.mtoon1
+    mt.enabled = True
+    mt.alpha_mode = "OPAQUE"
+    mt.double_sided = double_sided
+    mat.use_backface_culling = not double_sided
+    vm = mt.extensions.vrmc_materials_mtoon
+    mt.pbr_metallic_roughness.base_color_factor = (*(rgb or (1.0, 1.0, 1.0)), 1.0)
+    if base is not None:
+        mt.pbr_metallic_roughness.base_color_texture.index.source = base
+    vm.shade_color_factor = shade_rgb or (1.0, 1.0, 1.0)
+    if shade is not None:
+        vm.shade_multiply_texture.index.source = shade
+    vm.shading_toony_factor = 0.9
+    vm.shading_shift_factor = -0.1
+    if outline_mm > 0.0:
+        vm.outline_width_mode = "worldCoordinates"
+        vm.outline_width_factor = outline_mm / 1000.0
+        vm.outline_color_factor = outline_rgb or (0.2, 0.15, 0.12)
+        if outline is not None:
+            vm.outline_width_multiply_texture.index.source = outline
+    else:
+        vm.outline_width_mode = "none"
 
 
 # ---------------------------------------------------------------------------
@@ -799,9 +921,8 @@ def check_geometry(ck, head):
     outliers = [i for i, c in enumerate(base)
                 if math.dist((c.x, c.y, c.z - HZ), (0, 0, 0)) > semi * 1.02]
     for o in (bpy.data.objects[EYE_L], bpy.data.objects[EYE_R]):
-        used = {poly.material_index for poly in o.data.polygons}
-        ck.add(f"{o.name} carries both sclera and iris", used == {0, 1},
-               f"material indices used: {sorted(used)} of {len(o.data.materials)} slots")
+        names = [m.name for m in o.data.materials]
+        ck.add(f"{o.name} carries the one painted eye material", names == ["eye"], f"materials: {names}")
     ck.add("no vertex escapes the head volume", not outliers,
            f"{len(outliers)} verts beyond {semi * 1.02 * 1000:.1f} mm from the head centre")
 
@@ -962,6 +1083,76 @@ def check_morph_contract(ck, head):
     _drive(head, {})
 
 
+def check_paint(ck, head, eyeballs, tex, again, eye_arr, spec):
+    """The textures against the geometry they were painted from."""
+    np = toon_paint.np
+    digest = lambda arr: hashlib.sha256(toon_paint.to_rgba8(arr).tobytes()).hexdigest()
+    hashes = {k: digest(tex[k]) for k in ("albedo", "shade", "outline")}
+    ck.add("the face textures are deterministic (two paints, same SHA-256)",
+           all(digest(again[k]) == h for k, h in hashes.items()), f"albedo {hashes['albedo'][:12]}")
+    me = head.data
+    zero = sum(1 for poly in me.polygons if poly.material_index == 0 and _uv_area(me, poly) < 1e-12)
+    ck.add("no face poly has zero UV area", zero == 0, f"{zero} zero-area polys")
+
+    size = tex["albedo"].shape[0]
+    uv = me.uv_layers.active.data
+    vuv = {}
+    for poly in me.polygons:
+        if poly.material_index == 0:
+            for li in poly.loop_indices:
+                vuv.setdefault(me.loops[li].vertex_index, tuple(uv[li].uv))
+
+    def texel(arr, u, v):
+        return arr[int(v * size) % size, int(u * size) % size]
+
+    pal = {k: np.array(v) for k, v in spec["palette"].items()}
+    groups = {"liner": [], "lip_line": [], "brow": [], "skin": []}
+    for vi, (u, v) in vuv.items():
+        co = tuple(me.vertices[vi].co)
+        side = 1 if co[0] > 0 else -1
+        inz, t, up = _lid(co, side)
+        if inz and up and t >= 0.95:
+            groups["liner"].append((u, v, co))
+        elif _lipz(co)[0] and _lipz(co)[1] >= 0.95:
+            groups["lip_line"].append((u, v, co))
+        elif _brow_field(co) <= 0.5:
+            groups["brow"].append((u, v, co))
+        elif _depth(co) > 0.03 and co[2] > RES.brow_cz + BROW_AZ + 0.005:
+            groups["skin"].append((u, v, co))
+    for name, pts in groups.items():
+        off = [float(np.abs(texel(tex["albedo"], u, v) - pal[name]).max()) for u, v, _ in pts]
+        bad = sum(1 for d in off if d > 0.06)
+        worst = max(range(len(off)), key=off.__getitem__) if off else None
+        ck.add(f"registration: {name} vertices sample the {name} colour", pts and not bad,
+               f"{len(pts) - bad}/{len(pts)} within 0.06, worst {off[worst]:.3f} at "
+               f"{tuple(round(c, 4) for c in pts[worst][2])} uv {tuple(round(c, 4) for c in pts[worst][:2])}"
+               if off else "no vertices in the group")
+
+    def mask_at(target):
+        vi = min(vuv, key=lambda i: (me.vertices[i].co - target).length)
+        return float(texel(tex["outline"], *vuv[vi]))
+    temple = mask_at(Vector((HR * HS[0] * 0.92, 0.0, EYE_CZ)))
+    bridge = mask_at(Vector((0.0, FACE_Y * HR * HS[1], (EYE_CZ + MOUTH_CZ) / 2)))
+    ck.add("the outline mask is full at the temple and zero across the mid-face",
+           temple >= 0.95 and bridge <= 0.05, f"temple {temple:.2f}, nose bridge {bridge:.2f}")
+
+    em = eyeballs[0].data
+    euv = em.uv_layers.active.data
+    esize = eye_arr.shape[0]
+    front = max(em.vertices, key=lambda w: _depth(w.co))
+    back = min(em.vertices, key=lambda w: _depth(w.co))
+
+    def eye_colour(vert):
+        li = next(lp.index for lp in em.loops if lp.vertex_index == vert.index)
+        u, v = euv[li].uv
+        return eye_arr[int(v * esize) % esize, int(u * esize) % esize]
+    ck.add("the eye sheet puts the pupil at the front of the ball and sclera at the back",
+           np.abs(eye_colour(front) - pal["pupil"]).max() < 0.08
+           and np.abs(eye_colour(back) - pal["sclera"]).max() < 0.08,
+           f"front {np.round(eye_colour(front), 2)}, back {np.round(eye_colour(back), 2)}")
+    return hashes
+
+
 def check_export_reimport(ck, out, name):
     """Re-import each artifact into a clean scene and assert what a consumer will actually see."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -974,6 +1165,10 @@ def check_export_reimport(ck, out, name):
            f"{len(set(glb_keys))} morph targets")
     ck.add("glb re-imports with an armature",
            any(o.type == 'ARMATURE' for o in bpy.context.scene.objects))
+    face = bpy.data.objects.get(HEAD)
+    imgs = [n.image.name for n in face.active_material.node_tree.nodes
+            if n.type == 'TEX_IMAGE' and n.image] if face and face.active_material else []
+    ck.add("glb re-imports with a base-colour image on the face material", bool(imgs), f"images {imgs}")
 
     for spec, path in (("1.0", out / f"{name}.vrm"), ("0.x", out / f"{name}.vrm0.vrm")):
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -991,6 +1186,18 @@ def check_export_reimport(ck, out, name):
         objs = sorted(o.name for o in bpy.context.scene.objects if o.type != 'EMPTY')
         expected_objs = sorted([arms[0].name, HEAD, BODY, HAIR, EYE_L, EYE_R])
         ck.add(f"VRM {spec} carries only the avatar", objs == expected_objs, f"objects: {objs}")
+        if spec == "1.0":
+            fm = bpy.data.objects[HEAD].material_slots[0].material.vrm_addon_extension.mtoon1
+            fv = fm.extensions.vrmc_materials_mtoon
+            bound = {"base": fm.pbr_metallic_roughness.base_color_texture.index.source,
+                     "shade": fv.shade_multiply_texture.index.source,
+                     "outline width": fv.outline_width_multiply_texture.index.source}
+            ck.add("VRM 1.0 face material is MToon with base, shade and outline-width textures",
+                   fm.enabled and all(bound.values()), str({k: bool(v) for k, v in bound.items()}))
+            ck.add("VRM 1.0 face material is single-sided", fm.enabled and not fm.double_sided)
+            em = bpy.data.objects[EYE_L].material_slots[0].material.vrm_addon_extension.mtoon1
+            ck.add("VRM 1.0 eye material is MToon with the eye sheet",
+                   em.enabled and bool(em.pbr_metallic_roughness.base_color_texture.index.source))
 
         want = springs_spec()
         if spec == "1.0":
@@ -1261,21 +1468,21 @@ def main():
         raise SystemExit("arkit52 contract table is inconsistent: " + "; ".join(problems))
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    vrm_export.ensure_addon()
+    spec = toon_paint.merge_spec(json.loads(Path(PAINT).read_text()) if PAINT else None)
+    pal = spec["palette"]
     mats = {
-        "skin": _mat("skin", (0.92, 0.76, 0.60)),
-        "brow": _mat("brow", (0.26, 0.16, 0.09)),
-        "lip": _mat("lip", (0.62, 0.24, 0.24)),
+        "face": _mat("face", tuple(pal["skin"])),
         # No separate eyelid material: it was indistinguishable from skin at any render size.
         # (It was also tried as a VRM size lever and did not work — removing it changed the file by
         # 7 KB. The size driver is that the VRM exporter writes DENSE morph targets including NORMALs
         # where the glTF exporter writes sparse POSITIONs only: 605,744 stored elements per attribute
         # against 12,808, from the same four primitives. `export_try_sparse_sk` has no effect on the
         # VRM path. The lever that would work is fewer mesh vertices.)
-        "cavity": _mat("cavity", (0.05, 0.02, 0.02), rough=0.9),
-        "sclera": _mat("sclera", (0.95, 0.95, 0.95), rough=0.25),
-        "iris": _mat("iris", (0.09, 0.16, 0.30), rough=0.15),
-        "suit": _mat("suit", (0.30, 0.42, 0.66)),
-        "hair": _mat("hair", (0.22, 0.13, 0.07), cull=False),
+        "cavity": _mat("cavity", tuple(pal["cavity"]), rough=0.9),
+        "eye": _mat("eye", (1.0, 1.0, 1.0), rough=0.25),
+        "suit": _mat("suit", tuple(pal["suit"])),
+        "hair": _mat("hair", tuple(pal["hair"]), cull=False),
     }
 
     arm = build_armature(corn_bone_defs(), "v1_face_rig")
@@ -1290,6 +1497,22 @@ def main():
     add_hair_bones(arm)
     hair = build_hair(mats, arm)
 
+    tex = paint_face_textures(head, spec)
+    again = paint_face_textures(head, spec)
+    eye_arr = paint_eye_texture(eyeballs[0], spec)
+    imgs = {"face_albedo": save_texture("face_albedo", tex["albedo"], OUT),
+            "face_shade": save_texture("face_shade", tex["shade"], OUT),
+            "face_outline": save_texture("face_outline", tex["outline"], OUT, colour=False),
+            "eye": save_texture("eye", eye_arr, OUT)}
+    width = spec["outline"]["width_mm"]
+    toonify(mats["face"], base=imgs["face_albedo"], shade=imgs["face_shade"], outline=imgs["face_outline"],
+            outline_mm=width, outline_rgb=tuple(pal["outline"]))
+    toonify(mats["eye"], base=imgs["eye"], shade=imgs["eye"])
+    for k in ("cavity", "suit", "hair"):
+        shade_rgb = tuple(float(c) for c in toon_paint.shade_from(toon_paint.np.array([pal[k]]), spec["shade"])[0])
+        toonify(mats[k], rgb=tuple(pal[k]), shade_rgb=shade_rgb, outline_mm=0.0 if k == "cavity" else width,
+                outline_rgb=tuple(pal["outline"]), double_sided=(k == "hair"))
+
     # --- topology is frozen from here on ---
     if NEGATIVE == "stray-object":
         bpy.ops.mesh.primitive_cube_add(size=0.2, location=(0.4, 0, 1.0))
@@ -1301,6 +1524,7 @@ def main():
     check_morph_contract(ck, head)
     check_eye_bones(ck, arm, head, eyeballs)
     check_hair(ck, arm, head, body, hair)
+    tex_hashes = check_paint(ck, head, eyeballs, tex, again, eye_arr, spec)
 
     name = "v1_face_rig"
     bpy.ops.object.select_all(action='DESELECT')
@@ -1367,6 +1591,8 @@ def main():
         "gaze": {"mode": "bone", "bones": ["eye.L", "eye.R"],
                  "humanoid_slots": ["left_eye", "right_eye"]},
         "springs": springs_spec(),
+        "paint": {"spec": spec, "sha256": tex_hashes,
+                  "textures": sorted(str(OUT / "textures" / f"{k}.png") for k in imgs)},
         "licence": {
             "head geometry / rig / morphs": "authored (ours) — commercial yes, redistribute yes",
             "Blender + saturday06 VRM add-on": "GPL-3.0-or-later + MIT — tool only, imposes nothing "
@@ -1389,6 +1615,7 @@ def main():
         "authored_morphs": AUTHORED,
         "arkit_declared": len(arkit52.ARKIT_52),
         "head_variant": "stylized-v1",
+        "toon": True,
         "feature_scale": RES.f,
         "license": "clean: Blender (GPL) + authored geometry + hand-authored morphs",
     }, indent=2))

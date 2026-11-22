@@ -8,6 +8,7 @@ without it the mutation matrix also runs through the validator and headless Chro
 The mutation matrix pins, per defect, the exact set of rows that fail. A defect that starts failing
 more rows, or fewer, has moved a check's reach, and that is worth seeing even when the gate still exits 1.
 """
+import base64
 import json
 import os
 import struct
@@ -269,6 +270,55 @@ def test_feature_scale():
             check(f"{label}: eyeBlinkLeft's floor passes", rows.get("eyeBlinkLeft displaces (authored)") == "pass")
 
 
+def _toon_fixture(dst, shade=True):
+    """The committed sample with MToon on every material and a 1x1 PNG behind the face's three maps."""
+    d = mutate.Draft(SAMPLE)
+    png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC")
+    d.json.setdefault("images", []).append({"bufferView": d.append_bin(png), "mimeType": "image/png", "name": "px"})
+    d.json.setdefault("textures", []).append({"source": len(d.json["images"]) - 1})
+    tex = {"index": len(d.json["textures"]) - 1}
+    for m in d.json["materials"]:
+        ext = {"specVersion": "1.0", "outlineWidthMultiplyTexture": dict(tex)}
+        if shade:
+            ext["shadeMultiplyTexture"] = dict(tex)
+        m.setdefault("extensions", {})["VRMC_materials_mtoon"] = ext
+    face_mat = d.json["materials"][d.face_mesh()["primitives"][0]["material"]]
+    face_mat.setdefault("pbrMetallicRoughness", {})["baseColorTexture"] = dict(tex)
+    d.json.setdefault("extensionsUsed", []).append("VRMC_materials_mtoon")
+    d.write(dst)
+
+
+def test_toon():
+    print("toon rows: added by the manifest's toon key, each able to fail")
+    manifest = json.loads((SAMPLE.parent / "v1_face_rig_manifest.json").read_text())
+    for label, shade, toon, want in (
+            ("toon fixture", True, True, []),
+            ("no shade map", False, True,
+             ["contract: toon: the face material has a shade multiply texture that resolves to an image"]),
+            ("no toon key", False, False, None)):
+        with tempfile.TemporaryDirectory() as tmp:
+            for f in SAMPLE.parent.glob("v1_face_rig*"):
+                (Path(tmp) / f.name).write_bytes(f.read_bytes())
+            _toon_fixture(Path(tmp) / "v1_face_rig.vrm", shade=shade)
+            m = dict(manifest, toon=True) if toon else {k: v for k, v in manifest.items() if k != "toon"}
+            (Path(tmp) / "v1_face_rig_manifest.json").write_text(json.dumps(m))
+            (Path(tmp) / "v1_face_rig_evidence.json").unlink(missing_ok=True)
+            browse = label == "toon fixture" and not FAST
+            proc, report, _ = gate(Path(tmp) / "v1_face_rig.vrm", "--no-validator",
+                                   *(() if browse else ("--no-browser",)))
+            toon_rows = [c for c in report["checks"] if c["check"].startswith("toon:")]
+            if browse:
+                # an embedded texture is what stalled the page under virtual time
+                check(f"{label}: three-vrm loads a textured file", report["stages"].get("consumer") == "ran",
+                      str(report["stages"]))
+            if want is None:
+                check(f"{label}: no toon rows are added", not toon_rows)
+            else:
+                check(f"{label}: six toon rows", len(toon_rows) == 6, str(len(toon_rows)))
+                check(f"{label}: fails exactly {want or 'nothing'}",
+                      [r for r in failed_rows(report) if ": toon:" in r] == want, str(failed_rows(report)))
+
+
 def test_mutations():
     print("negative controls" + (" (contract stage only)" if FAST else " (all stages)"))
     # The predicate is tested, never the write: with the guard broken, a test that drove mutate() at the
@@ -303,6 +353,7 @@ if __name__ == "__main__":
     test_reader()
     test_gate()
     test_feature_scale()
+    test_toon()
     test_mutations()
     SCRATCH.cleanup()
     print(f"\n{'FAILED: ' + str(len(failures)) if failures else 'all checks passed'}")

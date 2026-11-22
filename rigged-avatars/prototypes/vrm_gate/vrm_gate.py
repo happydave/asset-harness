@@ -456,6 +456,40 @@ def _check_evidence(report, v, custom, authored, evidence):
     report.guarded(st, "file displacement agrees with the generator's own measurement", agree)
 
 
+def check_toon(report, glb, v, archetype):
+    """For an avatar whose manifest says `toon`: MToon on every material, and the face's three maps
+    present and resolving to images on a primitive that carries UVs."""
+    st = "contract"
+    j = glb.json
+    mats = j.get("materials", [])
+    mtoon = lambda m: (m.get("extensions") or {}).get("VRMC_materials_mtoon") or {}
+    report.add(st, "toon: the file uses VRMC_materials_mtoon", "VRMC_materials_mtoon" in j.get("extensionsUsed", []),
+               f"extensionsUsed {j.get('extensionsUsed', [])}")
+    plain = [m.get("name", str(i)) for i, m in enumerate(mats) if not mtoon(m)]
+    report.add(st, "toon: every material carries MToon", bool(mats) and not plain,
+               f"{len(mats)} materials" + (f"; without MToon: {plain}" if plain else ""))
+    prims = v.meshes[_morph_mesh(v, archetype)]["primitives"]
+    face = next((p for p in prims if "material" in p
+                 and (mats[p["material"]].get("pbrMetallicRoughness") or {}).get("baseColorTexture")), None)
+    fm = mats[face["material"]] if face else {}
+
+    def resolves(info):
+        if not info:
+            return False, "not set"
+        try:
+            image = j["images"][j["textures"][info["index"]]["source"]]
+        except (KeyError, IndexError, TypeError):
+            return False, f"texture {info.get('index')} does not resolve to an image"
+        return "bufferView" in image or "uri" in image, f"image {image.get('name', '?')}"
+    for role, info in (("base colour", (fm.get("pbrMetallicRoughness") or {}).get("baseColorTexture")),
+                       ("shade multiply", mtoon(fm).get("shadeMultiplyTexture")),
+                       ("outline width multiply", mtoon(fm).get("outlineWidthMultiplyTexture"))):
+        report.guarded(st, f"toon: the face material has a {role} texture that resolves to an image",
+                       lambda info=info: resolves(info))
+    report.add(st, "toon: the face material's primitive carries TEXCOORD_0",
+               bool(face) and "TEXCOORD_0" in face["attributes"], "no textured primitive" if not face else "")
+
+
 def check_vrm0(report, glb, archetype=None, glb1=None):
     st = "contract"
     j = glb.json
@@ -613,6 +647,8 @@ def main(argv=None):
                     manifest.get("feature_scale")) if glb1 else None
     if glb1 is None:
         report.not_run("contract", "VRM 1.0 contract checks", "the file could not be read")
+    if v1 is not None and manifest.get("toon"):
+        check_toon(report, glb1, v1, archetype)
     sidecar = _sibling_json(args.vrm, "_sidecar.json")
     if v1 is not None and sidecar is not None:
         check_sidecar(report, glb1, v1, sidecar)

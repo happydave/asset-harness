@@ -1,5 +1,16 @@
 # Track: rigged-avatars
 
+**The stylized head has a painted toon face (WI 1364, 2026-11-22) — ladder step 9a:** the generator paints
+four textures and exports everything under MToon. The textures are a face albedo (brows, lash line, lower lid
+line, lips and lip line, blush, nose), a shade map derived from it in HSV, an outline-width mask that is zero
+across the mid-face, and an eye sheet (iris, ring, pupil, highlights). [`toon_paint.py`](prototypes/toon_paint.py)
+does the painting with numpy. The paint is decided in 3D by the same functions that place the morphs, so lid,
+lip and brow paint cannot drift from what deforms them; four registration rows sample the albedo at the lid,
+lip-rim, brow and skin vertices. The primitive's UVs left 400 faces, on the inset rings, with zero area, so the head now has
+its own projected UVs. `--paint SPEC.json` overrides any part of the default spec. Generator 119/119, gate 288,
+with six toon rows. The gate now drives Chromium over the DevTools pipe, because virtual time could not wait
+for a texture to decode. **`[human]` open:** the toon look. [findings](findings/2026-11-22-toon-art-lane.md).
+
 **The stylized head takes other proportions (WI 1529, 2026-11-22):** the constants that belong to a feature
 now follow it. Inset thickness is a fraction of the patch, the eyeball's radius follows the eye hole and its
 depth is fitted to the built shell, a derived brow clears the lid zone, and every morph amplitude scales with
