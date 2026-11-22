@@ -149,7 +149,7 @@ def resolve_params():
         d["EYE_BALL_R"] * (_hole_corner(EYE_AX, EYE_AZ, RES.eye_inset) /
                            _hole_corner(d["EYE_AX"], d["EYE_AZ"], d["INSET_T"]))
     RES.ball_d = None
-    # The hair roots and the head collider follow the head's x and z extents (WI 2715).
+    # The hair roots and the head collider follow the head's x and z extents.
     global HAIR_SIDE_X, HAIR_TOP_Z, HEAD_COLLIDER_R
     HAIR_SIDE_X = 0.178 + (HR * HS[0] - HR * d["HS"][0])
     HEAD_COLLIDER_R = 0.160 + (HR * HS[0] - HR * d["HS"][0])
@@ -637,7 +637,7 @@ def toonify(mat, base=None, shade=None, outline=None, rgb=None, outline_mm=0.0, 
 
 
 # ---------------------------------------------------------------------------
-# characters (WI 2715): a JSON file of proportions, paint, props, hair and material
+# characters: a JSON file of proportions, paint, props, hair and material
 # ---------------------------------------------------------------------------
 HAIR_ON, PROPS_ON, MATERIAL = True, False, "toon"
 
