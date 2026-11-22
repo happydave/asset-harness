@@ -3,9 +3,9 @@
  "params": {
   "EYE_AX": 0.052,
   "EYE_AZ": 0.05,
-  "MOUTH_AX": 0.03,
-  "MOUTH_AZ": 0.018,
-  "MOUTH_CZ": 1.05,
+  "MOUTH_AX": 0.04,
+  "MOUTH_AZ": 0.024,
+  "MOUTH_CZ": 1.045,
   "HAIR_SEG": 0.045,
   "HAIR_R0": 0.004,
   "HAIR_R1": 0.002
@@ -43,14 +43,14 @@
     0.2
    ],
    "lip": [
-    0.55,
     0.4,
-    0.26
+    0.24,
+    0.15
    ],
    "lip_line": [
-    0.35,
-    0.24,
-    0.14
+    0.18,
+    0.1,
+    0.05
    ],
    "iris": [
     0.95,
@@ -122,7 +122,14 @@
     "field": "lip",
     "colour": "lip",
     "soft": 0.06,
-    "above": 0.6
+    "above": 0.45
+   },
+   {
+    "kind": "field",
+    "field": "lip",
+    "colour": "lip_line",
+    "soft": 0.05,
+    "above": 0.88
    }
   ]
  },

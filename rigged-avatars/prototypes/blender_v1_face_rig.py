@@ -800,6 +800,27 @@ def check_props(ck, o):
     ok = all(len(v.groups) == 1 and names[v.groups[0].group] == "head" and abs(v.groups[0].weight - 1.0) < 1e-6
              for v in o.data.vertices)
     ck.add("every prop vertex is weighted 1.0 to the head bone", ok, f"{len(o.data.vertices)} prop verts")
+    # A prop in front of an eye or the mouth hides the shapes those features carry. Each prop vertex is
+    # projected from a camera at eye height onto the face at the feature's depth; the patch's outer fifth is
+    # left to frames and rims, which may cross it.
+    cam_d, cam_z = 0.6, EYE_CZ
+    blocked = {}
+    for name, (cx, cz, ax, az) in (("left eye", (EYE_CX, EYE_CZ, EYE_AX, EYE_AZ)),
+                                   ("right eye", (-EYE_CX, EYE_CZ, EYE_AX, EYE_AZ)),
+                                   ("mouth", (0.0, MOUTH_CZ, MOUTH_AX, MOUTH_AZ))):
+        fd = _shell_depth(cx, cz)
+        n = 0
+        for v in o.data.vertices:
+            d = _depth(v.co)
+            if d <= fd + 0.002 or d >= cam_d:
+                continue
+            k = (cam_d - fd) / (cam_d - d)
+            if _ellipse_e((v.co.x * k, 0.0, cam_z + (v.co.z - cam_z) * k), cx, cz, ax, az) < 0.8:
+                n += 1
+        if n:
+            blocked[name] = n
+    ck.add("no prop sits in front of an eye or the mouth", not blocked,
+           f"prop verts in front of: {blocked}" if blocked else "eyes and mouth clear")
     head = bpy.data.objects[HEAD].data
     for z, tip in prop_kit.NOSES:
         # measured against the built shell, not `_shell_depth`, so a helper that ignores the head shape shows

@@ -1,5 +1,12 @@
 # Track: rigged-avatars
 
+**A prop in front of an eye or the mouth fails the generator (WI 2716, 2026-11-22):** a new row projects
+each prop vertex from a camera at eye height onto the face and fails if any lands inside the central four-fifths
+of an eye or the mouth. Lowering the owl's beak 45 mm fails it with 32 vertices. The owl's earlier gate failures
+were not its beak: its mouth was small and skin-coloured. A larger, darker mouth gives generator 111/111 and
+gate 260. The fox's one position-registration miss is a UV fold where its strong muzzle rolls the lower lip
+edge-on to the spherical projection (WI 2731).
+
 **Head shapes (WI 2720, 2026-11-22):** six shape terms (jaw, chin, cheek, forehead, muzzle, eye bumps)
 reshape the head while the default stays exact. They give heart, square and long human faces, a fox with a
 real muzzle, a bear cub, and a frog with its eyes on top. The depth, normal, projection and volume helpers

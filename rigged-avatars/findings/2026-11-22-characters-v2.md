@@ -39,4 +39,5 @@ and one plain human with a nose and ears.
 | human, raccoons, corn, owl, robot, fox, mushroom | all rows | 260 (bald, props), owl 245 |
 | frog, automaton | all but the flipped-face row (2 and 4 mouth folds, WI 2718) | 260, 254 (PBR) |
 
-The owl's gate failures are its beak hiding the mouth shapes (WI 2716).
+The owl's gate failures were blamed on its beak hiding the mouth shapes. WI 2716 refuted that: the owl's
+mouth was small and skin-coloured. With a larger, darker mouth the owl passes the gate (260).

@@ -35,9 +35,9 @@ generator constant that a character sets in `params`. Sphere vertices move radia
 | | Generator | Gate |
 |---|---|---|
 | default | 120/120 | 288 |
-| 12 characters | every row | 260 (owl 245: its beak, WI 2716) |
+| 12 characters | every row | 260 (owl 245: its small, skin-coloured mouth; fixed in WI 2716) |
 | frog, automaton | all but the flipped-face row (WI 2718) | 260, 254 |
-| fox | all but the position-registration row | 260 |
+| fox | all but the position-registration row (a UV fold at the muzzle-tip lip, WI 2716) | 260 |
 
 The fox's miss is one lower-lip vertex at the muzzle tip whose texel was painted from 2.5 mm away, though
 every neighbouring texel is within 1 mm. Unexplained (Inconclusive); recorded on WI 2716, since the paint
