@@ -364,7 +364,7 @@ def _untangle(bm):
         folded = {v for f in near if _folded([w.co for w in f.verts]) for v in f.verts}
         if not folded:
             break
-        for v in folded:
+        for v in sorted(folded, key=lambda w: w.index):         # in place, so the order is part of the result
             if v in any_rim:
                 nbrs = [e.other_vert(v).co for e in v.link_edges if e.is_boundary and e.other_vert(v) in any_rim]
                 if len(nbrs) != 2:
