@@ -34,6 +34,13 @@ def eyes_and_mouth(lip=0.35, brows=True, line=True):
     return out
 
 
+def human(skin, iris, brow, lip, shape, about):
+    return {"about": about, "params": shape,
+            "paint": {"palette": {"skin": skin, "iris": iris, "brow": brow, "lip": lip}},
+            "props": [{"kind": "nose", "shape": "human", "colour": skin},
+                      {"kind": "human_ears", "colour": skin, "inner": [c * 0.88 for c in skin]}]}
+
+
 RACCOON_PALETTE = {"skin": [0.58, 0.58, 0.61], "mask": [0.14, 0.14, 0.16], "white": [0.95, 0.95, 0.93],
                    "brow": [0.93, 0.93, 0.91], "liner": [0.06, 0.06, 0.07], "lid_lower": [0.10, 0.10, 0.11],
                    "lip": [0.30, 0.26, 0.28], "lip_line": [0.08, 0.07, 0.08], "nose": [0.06, 0.06, 0.07],
@@ -144,7 +151,7 @@ CHARS = {
     "frog_bard": {
         "about": "random: frog bard — eyes high and wide, wide mouth, pale throat, spots",
         "params": {"EYE_CX": 0.074, "EYE_CZ": 1.215, "EYE_AX": 0.046, "EYE_AZ": 0.046, "MOUTH_AX": 0.072,
-                   "MOUTH_AZ": 0.020, "MOUTH_CZ": 1.075, **SHORT_HAIR},
+                   "MOUTH_AZ": 0.020, "MOUTH_CZ": 1.075, "HEAD_EYE_BUMP": 0.24, "HEAD_JAW": 0.10},
         "paint": {"palette": {"skin": [0.40, 0.68, 0.32], "pale": [0.85, 0.90, 0.62], "spot": [0.24, 0.45, 0.20],
                               "brow": [0.20, 0.38, 0.16], "liner": [0.10, 0.20, 0.08], "lid_lower": [0.25, 0.45, 0.20],
                               "lip": [0.70, 0.40, 0.35], "lip_line": [0.30, 0.15, 0.12], "iris": [0.85, 0.62, 0.10],
@@ -177,18 +184,42 @@ CHARS = {
     "fox_ember": {
         "about": "AI persona: fox — orange fur, white muzzle and cheeks, pointed ears, green eyes",
         "params": {"EYE_AX": 0.046, "EYE_AZ": 0.040, "MOUTH_AX": 0.036, "MOUTH_AZ": 0.020, "MOUTH_CZ": 1.055,
-                   **SHORT_HAIR},
+                   "HEAD_MUZZLE": 0.45, "HEAD_MUZZLE_W": 0.38, "HEAD_CHEEK": 0.04, "HEAD_JAW": -0.14},
         "paint": {"palette": {"skin": [0.92, 0.48, 0.16], "white": [0.98, 0.95, 0.90], "dark": [0.25, 0.12, 0.06],
                               "brow": [0.55, 0.24, 0.08], "liner": [0.15, 0.07, 0.03], "lid_lower": [0.45, 0.20, 0.07],
                               "lip": [0.35, 0.20, 0.18], "lip_line": [0.12, 0.06, 0.05], "nose": [0.12, 0.07, 0.06],
                               "iris": [0.35, 0.72, 0.30], "suit": [0.18, 0.22, 0.30], "hair": [0.90, 0.46, 0.15],
                               "outline": [0.28, 0.12, 0.04]},
-                  "layers": [E("white", "0.0", "MOUTH_CZ + 0.004", 0.070, 0.050, soft=0.35),
-                             E("white", "0.095", "MOUTH_CZ + 0.035", 0.050, 0.045, mirror=True, soft=0.4)]
+                  "layers": [E("white", "0.0", "MOUTH_CZ - 0.012", 0.050, 0.040, soft=0.35),
+                             E("white", "0.070", "MOUTH_CZ - 0.004", 0.045, 0.032, mirror=True, soft=0.45),
+                             E("dark", "EYE_CX + 0.030", "EYE_CZ - 0.004", 0.010, 0.006, mirror=True, alpha=0.8,
+                               soft=0.6)]
                             + eyes_and_mouth()},
         "props": [{"kind": "ears", "shape": "pointed", "colour": [0.92, 0.48, 0.16], "inner": [0.25, 0.12, 0.06],
                    "w": 0.05, "h": 0.11, "x": 0.58, "z": 0.80, "tilt": 20},
                   {"kind": "nose", "shape": "button", "colour": [0.10, 0.06, 0.05], "w": 0.018, "h": 0.012}],
+    },
+    "human_heart": human([0.98, 0.84, 0.74], [0.25, 0.55, 0.35], [0.45, 0.30, 0.18], [0.90, 0.50, 0.50],
+                         {"HEAD_CHIN": 0.10, "HEAD_CHEEK": 0.08, "HEAD_JAW": -0.12},
+                         "heart-shaped face: pointed chin, wide cheeks"),
+    "human_square": human([0.80, 0.60, 0.45], [0.35, 0.22, 0.12], [0.20, 0.13, 0.08], [0.72, 0.42, 0.38],
+                          {"HEAD_JAW": 0.20, "HEAD_CHIN": -0.04, "HEAD_CHEEK": 0.03},
+                          "square face: wide jaw"),
+    "human_long": human([0.62, 0.44, 0.32], [0.22, 0.14, 0.08], [0.12, 0.08, 0.05], [0.55, 0.32, 0.30],
+                        {"HEAD_FOREHEAD": 0.16, "HEAD_JAW": -0.14, "HS": [0.95, 0.98, 1.22]},
+                        "long face: tall forehead, narrow jaw"),
+    "bear_cub": {
+        "about": "bear cub: round ears, short muzzle, button nose",
+        "params": {"EYE_AX": 0.040, "EYE_AZ": 0.040, "MOUTH_AX": 0.034, "MOUTH_AZ": 0.020, "MOUTH_CZ": 1.055,
+                   "HEAD_MUZZLE": 0.16, "HEAD_MUZZLE_W": 0.55, "HEAD_CHEEK": 0.10},
+        "paint": {"palette": {"skin": [0.50, 0.33, 0.20], "white": [0.85, 0.72, 0.55], "brow": [0.30, 0.18, 0.10],
+                              "liner": [0.12, 0.07, 0.04], "lid_lower": [0.30, 0.18, 0.10], "lip": [0.35, 0.20, 0.16],
+                              "lip_line": [0.15, 0.08, 0.06], "iris": [0.30, 0.18, 0.08], "suit": [0.55, 0.20, 0.18],
+                              "outline": [0.20, 0.12, 0.06]},
+                  "layers": [E("white", "0.0", "MOUTH_CZ + 0.012", 0.060, 0.048, soft=0.35)] + eyes_and_mouth()},
+        "props": [{"kind": "ears", "colour": [0.50, 0.33, 0.20], "inner": [0.80, 0.62, 0.45], "w": 0.044, "h": 0.044,
+                   "x": 0.66, "z": 0.74},
+                  {"kind": "nose", "shape": "button", "colour": [0.10, 0.06, 0.04], "w": 0.020, "h": 0.013}],
     },
     "human_plain": {
         "about": "a plain stylized human: the default face with a nose and ears",

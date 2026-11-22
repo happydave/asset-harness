@@ -1,0 +1,58 @@
+{
+ "about": "heart-shaped face: pointed chin, wide cheeks",
+ "params": {
+  "HEAD_CHIN": 0.1,
+  "HEAD_CHEEK": 0.08,
+  "HEAD_JAW": -0.12
+ },
+ "paint": {
+  "palette": {
+   "skin": [
+    0.98,
+    0.84,
+    0.74
+   ],
+   "iris": [
+    0.25,
+    0.55,
+    0.35
+   ],
+   "brow": [
+    0.45,
+    0.3,
+    0.18
+   ],
+   "lip": [
+    0.9,
+    0.5,
+    0.5
+   ]
+  }
+ },
+ "props": [
+  {
+   "kind": "nose",
+   "shape": "human",
+   "colour": [
+    0.98,
+    0.84,
+    0.74
+   ]
+  },
+  {
+   "kind": "human_ears",
+   "colour": [
+    0.98,
+    0.84,
+    0.74
+   ],
+   "inner": [
+    0.8623999999999999,
+    0.7392,
+    0.6512
+   ]
+  }
+ ],
+ "name": "human_heart",
+ "hair": "none"
+}

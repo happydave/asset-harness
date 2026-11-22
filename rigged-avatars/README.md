@@ -1,5 +1,11 @@
 # Track: rigged-avatars
 
+**Head shapes (WI 2720, 2026-11-22):** six shape terms (jaw, chin, cheek, forehead, muzzle, eye bumps)
+reshape the head while the default stays exact. They give heart, square and long human faces, a fox with a
+real muzzle, a bear cub, and a frog with its eyes on top. The depth, normal, projection and volume helpers
+read the one surface function; ear props still sit by the ellipsoid's axes.
+[findings](findings/2026-11-22-head-shapes.md).
+
 **Characters are data (WI 2715, 2026-11-22):** `blender_v1_face_rig.py --char CHAR.json` builds a character
 from proportions, paint, props, optional hair and toon or PBR. The eleven characters in
 [`prototypes/characters/`](prototypes/characters/make_chars.py) follow the owner's notes: no hanging hair, a

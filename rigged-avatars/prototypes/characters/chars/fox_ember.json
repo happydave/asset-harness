@@ -6,9 +6,10 @@
   "MOUTH_AX": 0.036,
   "MOUTH_AZ": 0.02,
   "MOUTH_CZ": 1.055,
-  "HAIR_SEG": 0.045,
-  "HAIR_R0": 0.004,
-  "HAIR_R1": 0.002
+  "HEAD_MUZZLE": 0.45,
+  "HEAD_MUZZLE_W": 0.38,
+  "HEAD_CHEEK": 0.04,
+  "HEAD_JAW": -0.14
  },
  "paint": {
   "palette": {
@@ -83,9 +84,9 @@
     "kind": "ellipse",
     "colour": "white",
     "x": "0.0",
-    "z": "MOUTH_CZ + 0.004",
-    "ax": 0.07,
-    "az": 0.05,
+    "z": "MOUTH_CZ - 0.012",
+    "ax": 0.05,
+    "az": 0.04,
     "mirror": false,
     "alpha": 1.0,
     "soft": 0.35
@@ -93,13 +94,24 @@
    {
     "kind": "ellipse",
     "colour": "white",
-    "x": "0.095",
-    "z": "MOUTH_CZ + 0.035",
-    "ax": 0.05,
-    "az": 0.045,
+    "x": "0.070",
+    "z": "MOUTH_CZ - 0.004",
+    "ax": 0.045,
+    "az": 0.032,
     "mirror": true,
     "alpha": 1.0,
-    "soft": 0.4
+    "soft": 0.45
+   },
+   {
+    "kind": "ellipse",
+    "colour": "dark",
+    "x": "EYE_CX + 0.030",
+    "z": "EYE_CZ - 0.004",
+    "ax": 0.01,
+    "az": 0.006,
+    "mirror": true,
+    "alpha": 0.8,
+    "soft": 0.6
    },
    {
     "kind": "field",

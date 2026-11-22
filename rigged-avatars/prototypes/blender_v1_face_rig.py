@@ -118,11 +118,84 @@ class Resolved:
 RES = Resolved()
 
 
-def _shell_depth(x, z):
-    """Depth of the head ellipsoid's front surface at (x, z), before any aperture is cut."""
+# ---- head shape --------------------------------------------------------------------------------------------
+# The head is |q| = S(u) in normalised coordinates q = (x/a, y/b, (z - HZ)/c), u = q/|q|: the HS ellipsoid when
+# every term below is 0 (S = 1 exactly), shaped otherwise. All are fractions of the head's radius.
+HEAD_JAW = 0.0          # width of the lower sides: + square and wide, - narrow
+HEAD_CHIN = 0.0         # the lower front: + drawn out to a point, - rounded off
+HEAD_CHEEK = 0.0        # width at cheek height
+HEAD_FOREHEAD = 0.0     # height of the upper front
+HEAD_MUZZLE = 0.0       # a forward bump centred on the lower front
+HEAD_MUZZLE_W = 0.45    # the muzzle's angular half-width, radians
+HEAD_EYE_BUMP = 0.0     # bumps above each eye (eyes on top)
+
+
+def _shaped():
+    return any((HEAD_JAW, HEAD_CHIN, HEAD_CHEEK, HEAD_FOREHEAD, HEAD_MUZZLE, HEAD_EYE_BUMP))
+
+
+def _bump(u, d, width):
+    return math.exp(-(math.acos(max(-1.0, min(1.0, u.dot(d)))) / width) ** 2)
+
+
+def _toward(x, z):
+    """The unit direction, in normalised coordinates, of the front surface point at (x, z) on the ellipsoid."""
+    a, c = HR * HS[0], HR * HS[2]
+    qx, qz = x / a, (z - HZ) / c
+    return Vector((qx, FACE_Y * math.sqrt(max(0.0, 1.0 - qx * qx - qz * qz)), qz)).normalized()
+
+
+def _shape(u):
+    """S(u): the head's radius along unit direction u, in normalised coordinates."""
+    side, fwd, up = u.x, u.y * FACE_Y, u.z
+    below, above = max(0.0, -up), max(0.0, up)
+    s = 1.0 + HEAD_JAW * 2.0 * below * side * side
+    s += HEAD_CHIN * _bump(u, Vector((0.0, 0.55 * FACE_Y, -0.83)).normalized(), 0.40)
+    s += HEAD_CHEEK * math.exp(-((up + 0.15) / 0.30) ** 2) * side * side
+    s += HEAD_FOREHEAD * above * above * max(0.0, fwd + 0.3)
+    s += HEAD_MUZZLE * _bump(u, _toward(0.0, MOUTH_CZ + MOUTH_AZ), HEAD_MUZZLE_W)
+    for sx in (1, -1):
+        s += HEAD_EYE_BUMP * _bump(u, _toward(sx * EYE_CX, EYE_CZ + EYE_AZ * 0.5), 0.32)
+    return s
+
+
+def _norm(co):
+    a, b, c = HR * HS[0], HR * HS[1], HR * HS[2]
+    return Vector((co[0] / a, co[1] / b, (co[2] - HZ) / c))
+
+
+def _surface_gap(co):
+    """|q| - S(u): negative inside the head, positive outside."""
+    q = _norm(co)
+    return q.length - _shape(q.normalized()) if q.length > 1e-12 else -1.0
+
+
+def _check_shape():
+    """A shape that folds the head back on itself stops the build."""
+    worst = min(_shape(Vector((math.sin(t) * math.cos(f), math.sin(t) * math.sin(f), math.cos(t))))
+                for t in (math.pi * (i + 0.5) / 40 for i in range(40)) for f in (math.tau * j / 50 for j in range(50)))
+    if worst <= 0.3:
+        raise SystemExit(f"head shape folds (S down to {worst:.2f}): jaw {HEAD_JAW}, chin {HEAD_CHIN}, cheek "
+                         f"{HEAD_CHEEK}, forehead {HEAD_FOREHEAD}, muzzle {HEAD_MUZZLE}, eye bump {HEAD_EYE_BUMP}")
+
+
+def _shell_depth(x, z, reference=False):
+    """Depth of the head's front surface at (x, z), before any aperture is cut. `reference` asks for the
+    unshaped ellipsoid, which the eyeball's gap rule measures from."""
     ax, ay, az = HR * HS[0], HR * HS[1], HR * HS[2]
-    u = 1.0 - (x / ax) ** 2 - ((z - HZ) / az) ** 2
-    return ay * math.sqrt(max(0.0, u))
+    if reference or not _shaped():
+        u = 1.0 - (x / ax) ** 2 - ((z - HZ) / az) ** 2
+        return ay * math.sqrt(max(0.0, u))
+    lo, hi = 0.0, ay * 3.0
+    if _surface_gap((x, 0.0, z)) >= 0.0:
+        return 0.0
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        if _surface_gap((x, mid * FACE_Y, z)) < 0.0:
+            lo = mid
+        else:
+            hi = mid
+    return lo
 
 
 def _hole_corner(ax, az, inset):
@@ -296,7 +369,7 @@ def _fit_eyeball(me):
     """Eyeball depth: the default's gap behind the shell at the eye centre, pushed back until no
     vertex of the built shell breaches the ball. Both eyes are mirror images, so the left one decides."""
     d = DEFAULT
-    want = d["EYE_BALL_D"] + (_shell_depth(EYE_CX, EYE_CZ) - _shell_depth(d["EYE_CX"], d["EYE_CZ"])) \
+    want = d["EYE_BALL_D"] + (_shell_depth(EYE_CX, EYE_CZ) - _shell_depth(d["EYE_CX"], d["EYE_CZ"], reference=True)) \
         - EYE_BALL_SY * (RES.ball_r - d["EYE_BALL_R"])
     shell = [(_depth(v.co), (v.co.x - EYE_CX) ** 2 + (v.co.z - EYE_CZ) ** 2) for v in me.vertices]
     depth = want
@@ -328,9 +401,13 @@ def _aperture_zones():
 
 
 def _outward(co):
-    """The head ellipsoid's outward normal at the point nearest `co` in direction."""
+    """The head surface's outward normal at the point nearest `co` in direction."""
     a, b, c = HR * HS[0], HR * HS[1], HR * HS[2]
-    return Vector((co[0] / a ** 2, co[1] / b ** 2, (co[2] - HZ) / c ** 2)).normalized()
+    if not _shaped():
+        return Vector((co[0] / a ** 2, co[1] / b ** 2, (co[2] - HZ) / c ** 2)).normalized()
+    h = 1e-4
+    return Vector([(_surface_gap([co[k] + h * (k == i) for k in range(3)])
+                    - _surface_gap([co[k] - h * (k == i) for k in range(3)])) for i in range(3)]).normalized()
 
 
 UNTANGLE_ITERATIONS, UNTANGLE_ZONE, MOUTH_RIM_ITERATIONS, UNTANGLE_LOCAL_PASSES = 20, 1.05, 0, 60
@@ -338,7 +415,8 @@ UNTANGLE_ITERATIONS, UNTANGLE_ZONE, MOUTH_RIM_ITERATIONS, UNTANGLE_LOCAL_PASSES 
 
 def _onto_head(q):
     a, b, c = HR * HS[0], HR * HS[1], HR * HS[2]
-    r = Vector((q.x / a, q.y / b, (q.z - HZ) / c)).length
+    n = Vector((q.x / a, q.y / b, (q.z - HZ) / c))
+    r = n.length / (_shape(n.normalized()) if _shaped() else 1.0)
     return Vector((q.x / r, q.y / r, HZ + (q.z - HZ) / r))
 
 
@@ -421,6 +499,13 @@ def build_head(mats):
     o.name = HEAD
     o.scale = HS
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    if _shaped():
+        _check_shape()
+        a, b, c = HR * HS[0], HR * HS[1], HR * HS[2]
+        for v in o.data.vertices:
+            n = _norm(v.co)
+            k = _shape(n.normalized())
+            v.co = Vector((v.co.x * k, v.co.y * k, HZ + (v.co.z - HZ) * k))
 
     me = o.data
     bm = bmesh.new()
@@ -684,6 +769,13 @@ def check_props(ck, o):
     ok = all(len(v.groups) == 1 and names[v.groups[0].group] == "head" and abs(v.groups[0].weight - 1.0) < 1e-6
              for v in o.data.vertices)
     ck.add("every prop vertex is weighted 1.0 to the head bone", ok, f"{len(o.data.vertices)} prop verts")
+    head = bpy.data.objects[HEAD].data
+    for z, tip in prop_kit.NOSES:
+        # measured against the built shell, not `_shell_depth`, so a helper that ignores the head shape shows
+        face = max((_depth(v.co) for v in head.vertices if abs(v.co.x) < 0.006 and abs(v.co.z - z) < 0.006),
+                   default=0.0)
+        ck.add("the nose stands out of the face", tip > face + 0.002,
+               f"nose tip {tip * 1000:.1f} mm forward, face there {face * 1000:.1f} mm")
 
 
 def pbrify(m, base, metal):
@@ -1081,8 +1173,11 @@ def check_geometry(ck, head):
     # 0.16 m head, from even-offset mitring at the patch's staircase corners) and every downstream
     # number then quietly describes a mesh with a spike in it. Cheap check, caught a real defect.
     semi = max(HR * HS[0], HR * HS[1], HR * HS[2])
-    outliers = [i for i, c in enumerate(base)
-                if math.dist((c.x, c.y, c.z - HZ), (0, 0, 0)) > semi * 1.02]
+    if _shaped():
+        outliers = [i for i, c in enumerate(base) if _norm(c).length > _shape(_norm(c).normalized()) * 1.02]
+    else:
+        outliers = [i for i, c in enumerate(base)
+                    if math.dist((c.x, c.y, c.z - HZ), (0, 0, 0)) > semi * 1.02]
     for o in (bpy.data.objects[EYE_L], bpy.data.objects[EYE_R]):
         names = [m.name for m in o.data.materials]
         ck.add(f"{o.name} carries the one painted eye material", names == ["eye"], f"materials: {names}")
@@ -1273,7 +1368,7 @@ def check_paint(ck, head, eyeballs, tex, again, eye_arr, spec):
 
     pal = {k: np.array(v) for k, v in spec["palette"].items()}
     pos_map, hit = tex["pos"], tex["hit"]
-    off, uncovered = [], 0
+    off, uncovered, where = [], 0, []
     for vi, (u, v) in vuv.items():
         co = me.vertices[vi].co
         if _depth(co) <= 0.03:
@@ -1282,10 +1377,16 @@ def check_paint(ck, head, eyeballs, tex, again, eye_arr, spec):
         if not hit[r, c]:
             uncovered += 1
             continue
-        off.append(float(np.linalg.norm(pos_map[r, c] - np.array(co))))
-    ck.add("registration: the texel at each front vertex's UV was painted from within 2 mm of that vertex",
+        # within 2 mm, or two texels where the projection stretches a texel wider than 1 mm (a muzzle)
+        step = max([np.linalg.norm(pos_map[rr, cc] - pos_map[r, c]) for rr, cc in
+                    ((r, (c + 1) % size), ((r + 1) % size, c), (r, c - 1), (r - 1, c)) if hit[rr, cc]] or [0.0])
+        off.append(float(np.linalg.norm(pos_map[r, c] - np.array(co))) / max(0.002, 2.0 * step) * 0.002)
+        where.append(tuple(round(x, 4) for x in co))
+    ck.add("registration: the texel at each front vertex's UV was painted from within 2 mm (or two texels) of it",
            bool(off) and max(off) <= 0.002 and uncovered <= 0.1 * (len(off) + uncovered),
-           f"{len(off)} covered, worst {max(off) * 1000 if off else 0:.2f} mm; {uncovered} on uncovered texels")
+           f"{len(off)} covered, worst {max(off) * 1000 if off else 0:.2f} mm-equivalent "
+           f"at {where[off.index(max(off))] if off else None}; "
+           f"{uncovered} on uncovered texels")
 
     def last_colour(field, ok):
         """The colour the spec paints a field's group with: its last layer on that field the group passes."""

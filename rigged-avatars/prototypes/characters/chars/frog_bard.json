@@ -8,9 +8,8 @@
   "MOUTH_AX": 0.072,
   "MOUTH_AZ": 0.02,
   "MOUTH_CZ": 1.075,
-  "HAIR_SEG": 0.045,
-  "HAIR_R0": 0.004,
-  "HAIR_R1": 0.002
+  "HEAD_EYE_BUMP": 0.24,
+  "HEAD_JAW": 0.1
  },
  "paint": {
   "palette": {

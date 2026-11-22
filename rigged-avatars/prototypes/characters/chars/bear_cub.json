@@ -1,0 +1,147 @@
+{
+ "about": "bear cub: round ears, short muzzle, button nose",
+ "params": {
+  "EYE_AX": 0.04,
+  "EYE_AZ": 0.04,
+  "MOUTH_AX": 0.034,
+  "MOUTH_AZ": 0.02,
+  "MOUTH_CZ": 1.055,
+  "HEAD_MUZZLE": 0.16,
+  "HEAD_MUZZLE_W": 0.55,
+  "HEAD_CHEEK": 0.1
+ },
+ "paint": {
+  "palette": {
+   "skin": [
+    0.5,
+    0.33,
+    0.2
+   ],
+   "white": [
+    0.85,
+    0.72,
+    0.55
+   ],
+   "brow": [
+    0.3,
+    0.18,
+    0.1
+   ],
+   "liner": [
+    0.12,
+    0.07,
+    0.04
+   ],
+   "lid_lower": [
+    0.3,
+    0.18,
+    0.1
+   ],
+   "lip": [
+    0.35,
+    0.2,
+    0.16
+   ],
+   "lip_line": [
+    0.15,
+    0.08,
+    0.06
+   ],
+   "iris": [
+    0.3,
+    0.18,
+    0.08
+   ],
+   "suit": [
+    0.55,
+    0.2,
+    0.18
+   ],
+   "outline": [
+    0.2,
+    0.12,
+    0.06
+   ]
+  },
+  "layers": [
+   {
+    "kind": "ellipse",
+    "colour": "white",
+    "x": "0.0",
+    "z": "MOUTH_CZ + 0.012",
+    "ax": 0.06,
+    "az": 0.048,
+    "mirror": false,
+    "alpha": 1.0,
+    "soft": 0.35
+   },
+   {
+    "kind": "field",
+    "field": "brow",
+    "colour": "brow",
+    "soft": 0.1,
+    "below": 0.62
+   },
+   {
+    "kind": "field",
+    "field": "lid_upper",
+    "colour": "liner",
+    "soft": 0.04,
+    "above": 0.9
+   },
+   {
+    "kind": "field",
+    "field": "lid_lower",
+    "colour": "lid_lower",
+    "soft": 0.03,
+    "above": 0.95
+   },
+   {
+    "kind": "field",
+    "field": "lip",
+    "colour": "lip",
+    "soft": 0.06,
+    "above": 0.35
+   },
+   {
+    "kind": "field",
+    "field": "lip",
+    "colour": "lip_line",
+    "soft": 0.05,
+    "above": 0.88
+   }
+  ]
+ },
+ "props": [
+  {
+   "kind": "ears",
+   "colour": [
+    0.5,
+    0.33,
+    0.2
+   ],
+   "inner": [
+    0.8,
+    0.62,
+    0.45
+   ],
+   "w": 0.044,
+   "h": 0.044,
+   "x": 0.66,
+   "z": 0.74
+  },
+  {
+   "kind": "nose",
+   "shape": "button",
+   "colour": [
+    0.1,
+    0.06,
+    0.04
+   ],
+   "w": 0.02,
+   "h": 0.013
+  }
+ ],
+ "name": "bear_cub",
+ "hair": "none"
+}

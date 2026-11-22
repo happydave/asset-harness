@@ -14,6 +14,7 @@ np = tp.np
 g = None                                # the generator module, set by build()
 CTX = {}
 MADE = []
+NOSES = []                              # (z, frontmost depth) of each nose built, for the generator's check
 NOSE_MOUTH_CLEARANCE = 0.006            # a nose's lowest point stays this far above the mouth patch
 
 
@@ -235,7 +236,8 @@ def p_nose(p):
         half = (p.get("w", 0.018), p.get("d", 0.012), p.get("h", 0.013))
         out = 0.0
     z = max(z, g.MOUTH_CZ + g.MOUTH_AZ + NOSE_MOUTH_CLEARANCE + half[2])
-    ball(front(0.0, z, out), half, m, "nose")
+    o = ball(front(0.0, z, out), half, m, "nose")
+    NOSES.append((z, max(v.co.y * g.FACE_Y for v in o.data.vertices)))
 
 
 def p_human_ears(p):
@@ -269,6 +271,7 @@ def build(generator, specs, material="toon", outline_mm=2.0, outline_rgb=(0.2, 0
     g = generator
     CTX.update(material=material, outline_mm=outline_mm, outline_rgb=tuple(outline_rgb))
     MADE.clear()
+    NOSES.clear()
     for spec in specs:
         if spec.get("kind") not in PROPS:
             raise SystemExit(f"character: unknown prop kind {spec.get('kind')!r}; known {sorted(PROPS)}")

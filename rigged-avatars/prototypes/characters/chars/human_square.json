@@ -1,0 +1,58 @@
+{
+ "about": "square face: wide jaw",
+ "params": {
+  "HEAD_JAW": 0.2,
+  "HEAD_CHIN": -0.04,
+  "HEAD_CHEEK": 0.03
+ },
+ "paint": {
+  "palette": {
+   "skin": [
+    0.8,
+    0.6,
+    0.45
+   ],
+   "iris": [
+    0.35,
+    0.22,
+    0.12
+   ],
+   "brow": [
+    0.2,
+    0.13,
+    0.08
+   ],
+   "lip": [
+    0.72,
+    0.42,
+    0.38
+   ]
+  }
+ },
+ "props": [
+  {
+   "kind": "nose",
+   "shape": "human",
+   "colour": [
+    0.8,
+    0.6,
+    0.45
+   ]
+  },
+  {
+   "kind": "human_ears",
+   "colour": [
+    0.8,
+    0.6,
+    0.45
+   ],
+   "inner": [
+    0.7040000000000001,
+    0.528,
+    0.396
+   ]
+  }
+ ],
+ "name": "human_square",
+ "hair": "none"
+}
