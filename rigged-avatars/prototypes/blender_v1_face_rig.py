@@ -315,6 +315,67 @@ def _clear_brow(bm):
         RES.brow_cz = need
 
 
+def _aperture_zones():
+    return [(sx * EYE_CX, EYE_CZ, EYE_AX, EYE_AZ) for sx in (1, -1)] + [(0.0, MOUTH_CZ, MOUTH_AX, MOUTH_AZ)]
+
+
+def _outward(co):
+    """The head ellipsoid's outward normal at the point nearest `co` in direction."""
+    a, b, c = HR * HS[0], HR * HS[1], HR * HS[2]
+    return Vector((co[0] / a ** 2, co[1] / b ** 2, (co[2] - HZ) / c ** 2)).normalized()
+
+
+UNTANGLE_ITERATIONS, UNTANGLE_ZONE, MOUTH_RIM_ITERATIONS = 20, 1.05, 3
+
+
+def _onto_head(q):
+    a, b, c = HR * HS[0], HR * HS[1], HR * HS[2]
+    r = Vector((q.x / a, q.y / b, (q.z - HZ) / c)).length
+    return Vector((q.x / r, q.y / r, HZ + (q.z - HZ) / r))
+
+
+def _untangle(bm):
+    """Smooth the loops around each aperture back onto the ellipsoid. `inset_region` folds the patch's
+    staircase border into faces that point into the head, and back-face culling shows the shell's inside
+    through each one as a dark fleck. The eye rims stay put (the blink closes onto them); the mouth rim
+    slides along itself, where a staircase notch otherwise pins a fold at each corner."""
+    global MOUTH_HOLE
+    zones = _aperture_zones()
+    movable = [v for v in bm.verts if _depth(v.co) > 0.03 and not v.is_boundary
+               and any(_ellipse_e(v.co, *z) < UNTANGLE_ZONE for z in zones)]
+    rim = [v for v in bm.verts if v.is_boundary and _depth(v.co) > 0.03 and _ellipse_e(v.co, *zones[2]) <= 1.0]
+    on_rim = set(rim)
+    for _ in range(MOUTH_RIM_ITERATIONS):
+        mean = {v: sum((e.other_vert(v).co for e in v.link_edges if e.is_boundary and e.other_vert(v) in on_rim),
+                       Vector()) / 2 for v in rim}
+        for v, m in mean.items():
+            v.co = _onto_head((v.co + m) / 2)
+    for _ in range(UNTANGLE_ITERATIONS):
+        mean = {v: sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges) for v in movable}
+        for v, m in mean.items():
+            v.co = _onto_head((v.co + m) / 2)
+    MOUTH_HOLE = (max(abs(v.co.x) for v in rim), max(abs(v.co.z - MOUTH_CZ) for v in rim))
+
+
+def _flipped(me):
+    """Faces in the front aperture zones whose winding normal points into the head, by zone."""
+    out = {"eye": 0, "mouth": 0}
+    zones = _aperture_zones()
+    for poly in me.polygons:
+        if poly.material_index != 0:              # the mouth's cavity cone faces inward by design
+            continue
+        vs = [me.vertices[i].co for i in poly.vertices]
+        ctr = sum(vs, Vector()) / len(vs)
+        if _depth(ctr) <= 0.03 or not any(_ellipse_e(ctr, *z) <= 1.2 for z in zones):
+            continue
+        n = Vector()
+        for k in range(len(vs)):
+            n += vs[k].cross(vs[(k + 1) % len(vs)])
+        if n.length > 1e-12 and n.normalized().dot(_outward(ctr)) < 0.0:
+            out["mouth" if _ellipse_e(ctr, *zones[2]) <= 1.2 else "eye"] += 1
+    return out
+
+
 def build_head(mats):
     resolve_params()
     bpy.ops.mesh.primitive_uv_sphere_add(radius=HR, location=(0, 0, HZ), segments=128, ring_count=72)
@@ -339,6 +400,8 @@ def build_head(mats):
         holes.append(h)
     EYE_HOLE = (sum(h[0] for h in holes) / 2, sum(h[1] for h in holes) / 2)
     mouth_edges, MOUTH_HOLE = _carve_aperture(bm, 0.0, MOUTH_CZ, MOUTH_AX, MOUTH_AZ, RES.mouth_inset)
+    if NEGATIVE != "tangled":
+        _untangle(bm)
     if BROW_CZ is None:
         _clear_brow(bm)
     apex = _cavity(bm, mouth_edges, 0.0, MOUTH_CZ, CAVITY_DEPTH)
@@ -923,6 +986,9 @@ def check_geometry(ck, head):
     for o in (bpy.data.objects[EYE_L], bpy.data.objects[EYE_R]):
         names = [m.name for m in o.data.materials]
         ck.add(f"{o.name} carries the one painted eye material", names == ["eye"], f"materials: {names}")
+    flipped = _flipped(head.data)
+    ck.add("no face around an aperture points into the head", not any(flipped.values()),
+           f"flipped faces: {flipped['eye']} around the eyes, {flipped['mouth']} around the mouth")
     ck.add("no vertex escapes the head volume", not outliers,
            f"{len(outliers)} verts beyond {semi * 1.02 * 1000:.1f} mm from the head centre")
 

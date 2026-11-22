@@ -1,5 +1,12 @@
 # Track: rigged-avatars
 
+**The dark flecks around the eyes were flipped faces (WI 2714, 2026-11-22).** `inset_region` folds the
+staircase patch border into faces that point into the head, and back-face culling shows the inside of the
+shell through each one. There were 130 on the default head and 238 at the Z-Anime proportions. `_untangle`
+smooths the aperture loops back onto the ellipsoid: the eye rims stay fixed, and the mouth rim slides along
+itself. A new row counts the flipped faces; it is 0 on every head tested. The resting mouth is also smaller and
+reads closed. [findings](findings/2026-11-22-flipped-faces.md).
+
 **Spike: characters as data (WI 2712, 2026-11-22) — mostly yes.** Ten characters were built on the one
 stylized head from a JSON file each: proportions, a paint spec, rigid props on the head bone, an optional
 painted grid, and toon or PBR. [`spikes/characters/`](prototypes/spikes/characters/build_character.py) wraps the
