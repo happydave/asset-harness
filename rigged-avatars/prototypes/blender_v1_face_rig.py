@@ -77,21 +77,71 @@ EYE_AX, EYE_AZ = 0.044, 0.038   # eye PATCH half-extents (the lid zone's outer e
 # A flattened, recessed dome rather than a full sphere. A sphere wide enough to fill the aperture
 # breaches the head shell just outside the aperture's outer corner — which rendered as a black crescent
 # beside each eye — because the shell curves away faster than the ball does.
-EYE_BALL_R = 0.032              # wide enough to seal the aperture corner (26.5 mm out)
+EYE_BALL_R = None               # None: derived from the eye hole (resolve_params); a number overrides
 EYE_BALL_SY = 0.78              # flattened, so it does not breach the shell beside the eye
-EYE_BALL_D = 0.107              # DEPTH toward the face; recessed, or the ball breaks through the shell
 IRIS_FRACTION = 0.35            # front fraction of the ball that is iris
 
-BROW_CZ = 1.247                  # brow arc centre z
+BROW_CZ = None                   # None: a fixed gap above the eye patch's top edge; a number overrides
 BROW_AX, BROW_AZ = 0.052, 0.027  # brow arc half-extents (the deform zone)
 
 MOUTH_CZ = 1.062
 MOUTH_AX, MOUTH_AZ = 0.052, 0.030
 
 INSETS = 3                       # concentric loops laid around each aperture
-EYE_INSET_T = 0.008
-MOUTH_INSET_T = 0.008
+EYE_INSET_T = None               # None: a fraction of the patch's smaller half-extent; a number overrides
+MOUTH_INSET_T = None
 CAVITY_DEPTH = 0.075
+
+# The head the other constants were tuned on. A feature's dependent constants scale by its extent against
+# this table; every ratio is exactly 1.0 here, so the default head is built from the tuned numbers.
+DEFAULT = {"EYE_CX": 0.068, "EYE_CZ": 1.185, "EYE_AX": 0.044, "EYE_AZ": 0.038,
+           "BROW_AX": 0.052, "BROW_AZ": 0.027, "BROW_CZ": 1.247, "MOUTH_AX": 0.052, "MOUTH_AZ": 0.030,
+           "INSET_T": 0.008, "EYE_BALL_R": 0.032, "EYE_BALL_D": 0.107}
+
+
+class Resolved:
+    """The derived parameters of one build, recomputed by every `build_head` call so a driver that
+    changes the constants between builds never reads the previous build's values."""
+    eye_inset = mouth_inset = brow_cz = lid_close_z = None
+    ball_r = ball_d = None
+    f = {}
+
+
+RES = Resolved()
+
+
+def _shell_depth(x, z):
+    """Depth of the head ellipsoid's front surface at (x, z), before any aperture is cut."""
+    ax, ay, az = HR * HS[0], HR * HS[1], HR * HS[2]
+    u = 1.0 - (x / ax) ** 2 - ((z - HZ) / az) ** 2
+    return ay * math.sqrt(max(0.0, u))
+
+
+def _hole_corner(ax, az, inset):
+    """Nominal corner distance of an aperture: its patch half-extents less the inset loops."""
+    return math.hypot(ax - INSETS * inset, az - INSETS * inset)
+
+
+def resolve_params():
+    """Everything that follows a feature's extents, derived from the current constants. The eyeball's
+    depth also depends on the built shell and is finished by `_fit_eyeball`."""
+    d = DEFAULT
+    RES.f = {"eye_v": EYE_AZ / d["EYE_AZ"], "eye_h": EYE_AX / d["EYE_AX"],
+             "brow_v": BROW_AZ / d["BROW_AZ"], "brow_h": BROW_AX / d["BROW_AX"],
+             "mouth_v": MOUTH_AZ / d["MOUTH_AZ"], "mouth_h": MOUTH_AX / d["MOUTH_AX"]}
+    eye_min, mouth_min = min(d["EYE_AX"], d["EYE_AZ"]), min(d["MOUTH_AX"], d["MOUTH_AZ"])
+    RES.eye_inset = EYE_INSET_T if EYE_INSET_T is not None else \
+        d["INSET_T"] * (min(EYE_AX, EYE_AZ) / eye_min)
+    RES.mouth_inset = MOUTH_INSET_T if MOUTH_INSET_T is not None else \
+        d["INSET_T"] * (min(MOUTH_AX, MOUTH_AZ) / mouth_min)
+    RES.brow_cz = BROW_CZ if BROW_CZ is not None else \
+        d["BROW_CZ"] + ((EYE_CZ + EYE_AZ) - (d["EYE_CZ"] + d["EYE_AZ"]))
+    RES.lid_close_z = EYE_CZ - LID_CLOSE_DZ * RES.f["eye_v"]
+    RES.ball_r = EYE_BALL_R if EYE_BALL_R is not None else \
+        d["EYE_BALL_R"] * (_hole_corner(EYE_AX, EYE_AZ, RES.eye_inset) /
+                           _hole_corner(d["EYE_AX"], d["EYE_AZ"], d["INSET_T"]))
+    RES.ball_d = None
+
 
 AUTHORED = list(arkit52.STYLIZED_V1_AUTHORED)
 
@@ -221,7 +271,47 @@ def _cavity(bm, edges, cx, cz, depth):
     return len(new_verts)
 
 
+def _ball_breaches(depth_v, rho2, d):
+    """True when a shell vertex at `depth_v`, `rho2` from the eye axis, sits behind the surface of a
+    ball centred at depth `d` and in front of its equator — the predicate `check_geometry` reports."""
+    if depth_v < d or rho2 >= RES.ball_r ** 2:
+        return False
+    return depth_v < d + EYE_BALL_SY * math.sqrt(RES.ball_r ** 2 - rho2)
+
+
+def _fit_eyeball(me):
+    """Eyeball depth: the default's gap behind the shell at the eye centre, pushed back until no
+    vertex of the built shell breaches the ball. Both eyes are mirror images, so the left one decides."""
+    d = DEFAULT
+    want = d["EYE_BALL_D"] + (_shell_depth(EYE_CX, EYE_CZ) - _shell_depth(d["EYE_CX"], d["EYE_CZ"])) \
+        - EYE_BALL_SY * (RES.ball_r - d["EYE_BALL_R"])
+    shell = [(_depth(v.co), (v.co.x - EYE_CX) ** 2 + (v.co.z - EYE_CZ) ** 2) for v in me.vertices]
+    depth = want
+    for _ in range(len(shell)):
+        hit = next(((dv, r2) for dv, r2 in shell if _ball_breaches(dv, r2, depth)), None)
+        if hit is None:
+            break
+        depth = hit[0] - EYE_BALL_SY * math.sqrt(RES.ball_r ** 2 - hit[1]) - 1e-6
+    if depth <= 0.0:
+        raise SystemExit(f"eyeball r={RES.ball_r:.4f} at ({EYE_CX}, {EYE_CZ}) cannot sit behind the shell "
+                         f"in front of the head's centre plane (deepest tried {depth:.4f})")
+    RES.ball_d = depth
+    print(f"  eyeball fitted: r {RES.ball_r * 1000:.1f} mm, depth {depth * 1000:.1f} mm "
+          f"(gap rule asked {want * 1000:.1f} mm)")
+
+
+def _clear_brow(bm):
+    """A derived brow sits a fixed gap above the eye patch, which lets its band overlap the patch's top
+    edge by a few millimetres; lift it until the band clears the highest lid vertex a blink moves."""
+    moving = [v.co.z for v in bm.verts if _lid(v.co, 1)[0] and _lid(v.co, 1)[1] > 0.0]
+    need = max(moving) + 1e-6 + BROW_AZ if moving else RES.brow_cz
+    if need > RES.brow_cz:
+        print(f"  brow lifted {(need - RES.brow_cz) * 1000:.1f} mm to clear the lid zone")
+        RES.brow_cz = need
+
+
 def build_head(mats):
+    resolve_params()
     bpy.ops.mesh.primitive_uv_sphere_add(radius=HR, location=(0, 0, HZ), segments=128, ring_count=72)
     o = bpy.context.active_object
     o.name = HEAD
@@ -239,11 +329,13 @@ def build_head(mats):
         # No socket cone here. One was tried and made things worse: a cone from the aperture rim to an
         # apex behind the eye necessarily passes THROUGH the eyeball, so its dark wall rendered in
         # front of the iris. The eyeball itself is the seal — it is sized to cover the aperture's
-        # furthest corner (26.5 mm from the eye centre) from any front-on ray.
-        _, h = _carve_aperture(bm, sx * EYE_CX, EYE_CZ, EYE_AX, EYE_AZ, EYE_INSET_T)
+        # furthest corner from any front-on ray.
+        _, h = _carve_aperture(bm, sx * EYE_CX, EYE_CZ, EYE_AX, EYE_AZ, RES.eye_inset)
         holes.append(h)
     EYE_HOLE = (sum(h[0] for h in holes) / 2, sum(h[1] for h in holes) / 2)
-    mouth_edges, MOUTH_HOLE = _carve_aperture(bm, 0.0, MOUTH_CZ, MOUTH_AX, MOUTH_AZ, MOUTH_INSET_T)
+    mouth_edges, MOUTH_HOLE = _carve_aperture(bm, 0.0, MOUTH_CZ, MOUTH_AX, MOUTH_AZ, RES.mouth_inset)
+    if BROW_CZ is None:
+        _clear_brow(bm)
     _cavity(bm, mouth_edges, 0.0, MOUTH_CZ, CAVITY_DEPTH)
     print(f"  aperture half-extents measured: eye {EYE_HOLE[0]*1000:.1f} x {EYE_HOLE[1]*1000:.1f} mm, "
           f"mouth {MOUTH_HOLE[0]*1000:.1f} x {MOUTH_HOLE[1]*1000:.1f} mm")
@@ -251,6 +343,7 @@ def build_head(mats):
     bm.to_mesh(me)
     bm.free()
     me.update()
+    _fit_eyeball(me)
 
     slot = {}
     for k in ("skin", "brow", "lip", "cavity"):
@@ -275,7 +368,8 @@ def _face_region(co):
         return "lip"
     # brows as arcs rather than bars: a rectangle of brown reads as a bandage
     for sx in (1, -1):
-        if _ellipse_e(co, sx * (EYE_CX + 0.004), BROW_CZ, BROW_AX * 0.94, BROW_AZ * 0.58) <= 1.0:
+        if _ellipse_e(co, sx * (EYE_CX + 0.004 * RES.f["brow_h"]), RES.brow_cz,
+                      BROW_AX * 0.94, BROW_AZ * 0.58) <= 1.0:
             return "brow"
     return "skin"
 
@@ -293,7 +387,7 @@ def build_body(mats):
 def build_eyeball(name, cx, mats):
     """A two-material ball: white sclera, dark iris on the front cap. The iris is what makes bone-driven
     gaze legible — rotate the eye bone and you can see where it looks."""
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=EYE_BALL_R, location=(cx, EYE_BALL_D * FACE_Y, EYE_CZ),
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=RES.ball_r, location=(cx, RES.ball_d * FACE_Y, EYE_CZ),
                                          segments=24, ring_count=16)
     o = bpy.context.active_object
     o.name = name
@@ -330,8 +424,8 @@ def add_eye_bones(arm):
     eb = arm.data.edit_bones
     for name, sx in (("eye.L", 1), ("eye.R", -1)):
         b = eb.new(name)
-        b.head = (sx * EYE_CX, EYE_BALL_D * FACE_Y, EYE_CZ)
-        b.tail = (sx * EYE_CX, (EYE_BALL_D + 0.05) * FACE_Y, EYE_CZ)   # tail points out of the face
+        b.head = (sx * EYE_CX, RES.ball_d * FACE_Y, EYE_CZ)
+        b.tail = (sx * EYE_CX, (RES.ball_d + 0.05) * FACE_Y, EYE_CZ)   # tail points out of the face
         b.use_connect = False
         b.parent = eb["head"]
     bpy.ops.object.mode_set(mode='OBJECT')
@@ -472,7 +566,7 @@ def _lid(co, side_sign):
 # aiming the upper lid at "the lower rim" either stops short or drives 10 mm through it depending on
 # which vertex it reads. Converging BOTH lids on cz makes the closure exact by construction, needs no
 # rim measurement at all, and is what a real blink does anyway (the lower lid rises a little too).
-LID_CLOSE_Z = EYE_CZ - 0.002        # just below centre — where a real lid line sits
+LID_CLOSE_DZ = 0.002                # just below centre — where a real lid line sits
 LOWER_LID_SHARE = 1.0               # both rims land on the same line, so the closure is exact
 
 
@@ -487,7 +581,8 @@ def _brow_at(co, side_sign, dx_off, ax):
     WI 1362 instead multiplied a brow-wide falloff by an inner taper, and the product peaked at 29% of
     nominal: the brows barely moved under a real tracker. Two falloffs multiplied is one falloff too
     many."""
-    e = _ellipse_e(co, side_sign * (EYE_CX + dx_off), BROW_CZ, ax, BROW_AZ)
+    e = _ellipse_e(co, side_sign * (EYE_CX + dx_off * RES.f["brow_h"]), RES.brow_cz,
+                     ax * RES.f["brow_h"], BROW_AZ)
     if _depth(co) <= 0.03 or e > 1.0:
         return 0.0
     return 1.0 - e
@@ -496,14 +591,14 @@ def _brow_at(co, side_sign, dx_off, ax):
 def _side_weight(x, side_sign, reach=0.015):
     """1 on the given side, 0 across the midline, smooth between — and it REACHES 1, so a shape gated
     by it can still hit its nominal amplitude."""
-    return max(0.0, min(1.0, side_sign * x / reach))
+    return max(0.0, min(1.0, side_sign * x / (reach * RES.f["mouth_h"])))
 
 
 def _brow(co, side_sign):
     """(in_zone, t) over one brow arc, t falling smoothly to 0 at the edge. A constant displacement
     inside a rectangular band left a hard step at the mask boundary, which rendered as a fold across
     the forehead on `angry` — the same class of defect as the smile's cutoff below."""
-    e = _ellipse_e(co, side_sign * (EYE_CX + 0.004), BROW_CZ, BROW_AX, BROW_AZ)
+    e = _ellipse_e(co, side_sign * (EYE_CX + 0.004 * RES.f["brow_h"]), RES.brow_cz, BROW_AX, BROW_AZ)
     if _depth(co) <= 0.03 or e > 1.0:
         return False, 0.0
     return True, 1.0 - e
@@ -512,7 +607,7 @@ def _brow(co, side_sign):
 def _corner_weight(x, side_sign):
     """How much of a mouth-corner shape a vertex takes, tapering from the mouth centre outward. A hard
     `|x| > 0.012` cutoff moved the corners while leaving the centre behind, which read as a jagged W."""
-    return max(0.0, min(1.0, (side_sign * x - 0.006) / 0.026))
+    return max(0.0, min(1.0, (side_sign * x - 0.006 * RES.f["mouth_h"]) / (0.026 * RES.f["mouth_h"])))
 
 
 def _front_falloff(co):
@@ -532,6 +627,7 @@ def _disp(co, key):
     side = 1 if left else -1
     named_side = ("Left" if left else "Right")
     side_ok = named_side in key
+    ev, bv, mv, mh = (RES.f[k] for k in ("eye_v", "brow_v", "mouth_v", "mouth_h"))
 
     if key.startswith("eyeBlink") and side_ok:
         inz, t, upper = _lid(co, side)
@@ -540,23 +636,23 @@ def _disp(co, key):
         if upper:
             # the upper lid does most of the work, and swings forward so it passes IN FRONT of the
             # eyeball rather than through it
-            return (0.0, FACE_Y * 0.012 * t, (LID_CLOSE_Z - z) * t)
-        return (0.0, FACE_Y * 0.006 * t, (LID_CLOSE_Z - z) * t * LOWER_LID_SHARE)   # lower lid meets it
+            return (0.0, FACE_Y * 0.012 * ev * t, (RES.lid_close_z - z) * t)
+        return (0.0, FACE_Y * 0.006 * ev * t, (RES.lid_close_z - z) * t * LOWER_LID_SHARE)   # lower lid meets it
     if key.startswith("eyeWide") and side_ok:
         inz, t, upper = _lid(co, side)
-        return (0.0, 0.0, 0.015 * t) if (inz and upper) else (0.0, 0.0, 0.0)
+        return (0.0, 0.0, 0.015 * ev * t) if (inz and upper) else (0.0, 0.0, 0.0)
     if key.startswith("eyeSquint") and side_ok:
         inz, t, upper = _lid(co, side)
-        return (0.0, 0.0, 0.013 * t) if (inz and not upper) else (0.0, 0.0, 0.0)
+        return (0.0, 0.0, 0.013 * ev * t) if (inz and not upper) else (0.0, 0.0, 0.0)
 
     if key == "browInnerUp":
         w = max(_brow_at(co, 1, -0.030, 0.042), _brow_at(co, -1, -0.030, 0.042))
-        return (0.0, 0.0, 0.030 * w)
+        return (0.0, 0.0, 0.030 * bv * w)
     if key.startswith("browOuterUp") and side_ok:
-        return (0.0, 0.0, 0.026 * _brow_at(co, side, 0.030, 0.042))
+        return (0.0, 0.0, 0.026 * bv * _brow_at(co, side, 0.030, 0.042))
     if key.startswith("browDown") and side_ok:
         inz, t = _brow(co, side)
-        return (0.0, 0.0, -0.026 * t) if inz else (0.0, 0.0, 0.0)
+        return (0.0, 0.0, -0.026 * bv * t) if inz else (0.0, 0.0, 0.0)
 
     if key == "jawOpen":
         # Everything at or above the mouth line is the upper lip and stays put — an open mouth drops
@@ -565,46 +661,46 @@ def _disp(co, key):
             return (0.0, 0.0, 0.0)
         # the jaw as a whole swings down...
         drop = min(1.0, (MOUTH_CZ - z) / 0.12) * _front_falloff(co)
-        dz = -0.070 * drop
+        dz = -0.070 * mv * drop
         # ...and the lower lip drops further still, or the aperture barely parts: the general jaw
         # falloff is near zero right at the lip, which is exactly where the mouth has to open.
         inz, t = _lipz(co)
         if inz:
-            dz -= 0.030 * t
-        return (0.0, FACE_Y * 0.010 * drop, dz)
+            dz -= 0.030 * mv * t
+        return (0.0, FACE_Y * 0.010 * mv * drop, dz)
 
     # WI 938's lesson, applied to the stylized head: a mouth corner is BOTH lips, so the mask is the whole
     # lip zone on that side rather than a single band, and the corner moves up-and-out, not just up.
     if key.startswith("mouthSmile") and side_ok:
         inz, t = _lipz(co)
         w = t * _corner_weight(x, side)
-        return (side * 0.014 * w, 0.0, 0.030 * w) if inz else (0.0, 0.0, 0.0)
+        return (side * 0.014 * mv * w, 0.0, 0.030 * mv * w) if inz else (0.0, 0.0, 0.0)
     if key.startswith("mouthFrown") and side_ok:
         inz, t = _lipz(co)
         w = t * _corner_weight(x, side)
-        return (side * 0.007 * w, 0.0, -0.030 * w) if inz else (0.0, 0.0, 0.0)
+        return (side * 0.007 * mv * w, 0.0, -0.030 * mv * w) if inz else (0.0, 0.0, 0.0)
     # --- WI 1363 mouth tranche -------------------------------------------------------------------
     # Upper and lower lip move independently; that is what makes these worth authoring rather than
     # stubbing, and it is where Perfect Sync visibly beats a preset.
     if key.startswith("mouthUpperUp") and side_ok:
         inz, t = _lipz(co)
         if inz and z > MOUTH_CZ:
-            return (0.0, 0.0, 0.016 * t * _side_weight(x, side))
+            return (0.0, 0.0, 0.016 * mv * t * _side_weight(x, side))
         return (0.0, 0.0, 0.0)
     if key.startswith("mouthLowerDown") and side_ok:
         inz, t = _lipz(co)
         if inz and z <= MOUTH_CZ:
-            return (0.0, 0.0, -0.018 * t * _side_weight(x, side))
+            return (0.0, 0.0, -0.018 * mv * t * _side_weight(x, side))
         return (0.0, 0.0, 0.0)
     if key.startswith("mouthStretch") and side_ok:
         inz, t = _lipz(co)
         if inz:
-            return (side * 0.020 * t * _side_weight(x, side), 0.0, 0.0)
+            return (side * 0.020 * mh * t * _side_weight(x, side), 0.0, 0.0)
         return (0.0, 0.0, 0.0)
     if key in ("mouthLeft", "mouthRight"):
         # ARKit means the subject's own left/right; +x is this character's left.
         inz, t = _lipz(co)
-        return ((0.016 if key == "mouthLeft" else -0.016) * t, 0.0, 0.0) if inz else (0.0, 0.0, 0.0)
+        return ((0.016 if key == "mouthLeft" else -0.016) * mh * t, 0.0, 0.0) if inz else (0.0, 0.0, 0.0)
     if key == "mouthClose":
         # lips meet WITHOUT the jaw rising — that is what distinguishes it from an un-driven jawOpen
         inz, t = _lipz(co)
@@ -616,17 +712,17 @@ def _disp(co, key):
         # 0.022, not 0.014: the jaw falloff caps `drop` around 0.61, so a 14 mm request delivered
         # 8.6 mm — the same falloff-eats-amplitude shape as browInnerUp, an order milder. Asked for
         # what it needs to actually reach the nominal rather than leaving it scraping the floor.
-        return ((0.022 if key == "jawLeft" else -0.022) * drop, 0.0, 0.0)
+        return ((0.022 if key == "jawLeft" else -0.022) * mh * drop, 0.0, 0.0)
 
     if key == "mouthFunnel":
         inz, t = _lipz(co)
         if inz:
-            return (-x * 0.35 * t, FACE_Y * 0.020 * t, -(z - MOUTH_CZ) * 0.25 * t)
+            return (-x * 0.35 * t, FACE_Y * 0.020 * mh * t, -(z - MOUTH_CZ) * 0.25 * t)
         return (0.0, 0.0, 0.0)
     if key == "mouthPucker":
         inz, t = _lipz(co)
         if inz:
-            return (-x * 0.55 * t, FACE_Y * 0.026 * t, -(z - MOUTH_CZ) * 0.45 * t)
+            return (-x * 0.55 * t, FACE_Y * 0.026 * mh * t, -(z - MOUTH_CZ) * 0.45 * t)
         return (0.0, 0.0, 0.0)
     return (0.0, 0.0, 0.0)
 
@@ -719,13 +815,21 @@ def check_geometry(ck, head):
             d2 = (c.x - cx) ** 2 + (c.z - EYE_CZ) ** 2
             # only in front of the eyeball's equator: behind it, shell geometry inside the ball is the
             # socket doing its job, not a breach
-            if _depth(c) < EYE_BALL_D or d2 >= EYE_BALL_R ** 2:
+            if _depth(c) < RES.ball_d or d2 >= RES.ball_r ** 2:
                 continue
-            if _depth(c) < EYE_BALL_D + EYE_BALL_SY * math.sqrt(EYE_BALL_R ** 2 - d2):
+            if _depth(c) < RES.ball_d + EYE_BALL_SY * math.sqrt(RES.ball_r ** 2 - d2):
                 breach.append(v.index)
         ck.add(f"the {suffix.lower()} eyeball stays inside the head shell", not breach,
                f"{len(breach)} shell verts sit behind the eyeball surface")
-        col = [i for i, c in enumerate(base) if abs(c.x - cx) < 0.014 and _depth(c) > 0.03
+        # A ball narrower than its aperture leaves a hollow socket seen from the front.
+        rim = [math.hypot(c.x - cx, c.z - EYE_CZ) for c in base if _lid(c, side_sign)[0]
+               and _lid(c, side_sign)[1] >= 0.999]
+        ck.add(f"the {suffix.lower()} eyeball fills its aperture seen from the front",
+               bool(rim) and max(rim) < RES.ball_r,
+               f"farthest rim vert {max(rim) * 1000:.1f} mm from the eye axis, ball radius "
+               f"{RES.ball_r * 1000:.1f} mm" if rim else "no rim verts found")
+        col = [i for i, c in enumerate(base) if abs(c.x - cx) < 0.014 * RES.f["eye_h"]
+               and _depth(c) > 0.03
                and _ellipse_e(c, cx, EYE_CZ, EYE_AX, EYE_AZ) <= 1.0]
         ck.add(f"eyelid loops exist ({suffix})", len(col) >= 6,
                f"{len(col)} lid verts in the centre column of the aperture")
@@ -744,7 +848,7 @@ def check_geometry(ck, head):
 
         # the 936 defect, stated as a measurement: nothing may reach the brow band
         moved_into_brow = [i for i in range(len(base))
-                           if (shut[i] - base[i]).length > 1e-6 and shut[i].z >= BROW_CZ - BROW_AZ]
+                           if (shut[i] - base[i]).length > 1e-6 and shut[i].z >= RES.brow_cz - BROW_AZ]
         ck.add(f"eyeBlink{suffix} does not disturb the brow", not moved_into_brow,
                f"{len(moved_into_brow)} displaced verts at or above the brow band")
 
@@ -759,9 +863,9 @@ def check_geometry(ck, head):
         sunk = []
         for i in rim_upper:
             d2 = (shut[i].x - cx) ** 2 + (shut[i].z - EYE_CZ) ** 2
-            if d2 >= EYE_BALL_R ** 2:
+            if d2 >= RES.ball_r ** 2:
                 continue
-            surface_d = EYE_BALL_D + EYE_BALL_SY * math.sqrt(EYE_BALL_R ** 2 - d2)
+            surface_d = RES.ball_d + EYE_BALL_SY * math.sqrt(RES.ball_r ** 2 - d2)
             if _depth(shut[i]) <= surface_d:
                 sunk.append(i)
         ck.add(f"eyeBlink{suffix} lid covers the eyeball", not sunk,
@@ -769,7 +873,8 @@ def check_geometry(ck, head):
 
         other = "Right" if suffix == "Left" else "Left"
         ocx = -side_sign * EYE_CX
-        ocol = [i for i, c in enumerate(base) if abs(c.x - ocx) < 0.014 and _depth(c) > 0.03
+        ocol = [i for i, c in enumerate(base) if abs(c.x - ocx) < 0.014 * RES.f["eye_h"]
+                and _depth(c) > 0.03
                 and _ellipse_e(c, ocx, EYE_CZ, EYE_AX, EYE_AZ) <= 1.0]
         ck.add(f"eyeBlink{suffix} leaves the {other.lower()} eye alone",
                all((shut[i] - base[i]).length < 1e-6 for i in ocol))
@@ -778,7 +883,7 @@ def check_geometry(ck, head):
     # upper-lip vert to the highest lower-lip vert across a z cutoff, which are adjacent verts either
     # side of the cutoff — it reported 1.6 mm whether the mouth was open or shut.
     mouth_col = [i for i, c in enumerate(base)
-                 if abs(c.x) < 0.014 and _depth(c) > 0.03 and _lipz(c)[1] >= 0.80]
+                 if abs(c.x) < 0.014 * RES.f["mouth_h"] and _depth(c) > 0.03 and _lipz(c)[1] >= 0.80]
     m_up = [i for i in mouth_col if base[i].z > MOUTH_CZ]
     m_dn = [i for i in mouth_col if base[i].z <= MOUTH_CZ]
     ck.add("the mouth aperture exists", bool(m_up) and bool(m_dn),
@@ -789,7 +894,7 @@ def check_geometry(ck, head):
     _drive(head, {"jawOpen": 1.0})
     jaw = _evaluated_coords(head)
     opened = min(jaw[i].z for i in m_up) - max(jaw[i].z for i in m_dn)
-    ck.add("jawOpen opens the mouth", opened - closed > 0.015,
+    ck.add("jawOpen opens the mouth", opened - closed > 0.015 * RES.f["mouth_v"],
            f"aperture {closed * 1000:.1f} mm shut -> {opened * 1000:.1f} mm open")
     ck.add("jawOpen leaves the upper lip in place",
            max((jaw[i] - base[i]).length for i in m_up) < 1e-6,
@@ -799,13 +904,14 @@ def check_geometry(ck, head):
         _drive(head, {f"mouthSmile{suffix}": 1.0})
         sm = _evaluated_coords(head)
         sign = 1 if suffix == "Left" else -1
-        corner = [i for i, c in enumerate(base) if _lipz(c)[0] and sign * c.x > 0.02]
+        corner = [i for i, c in enumerate(base) if _lipz(c)[0] and sign * c.x > 0.02 * RES.f["mouth_h"]]
         lift = sum(sm[i].z - base[i].z for i in corner) / max(1, len(corner))
         ck.add(f"mouthSmile{suffix} lifts that corner", lift > 0.005,
                f"mean corner lift {lift * 1000:.1f} mm over {len(corner)} verts")
         # WI 938's bug: a smile that puffs the cheek instead of moving the mouth
         cheek = [i for i, c in enumerate(base)
-                 if _depth(c) > 0.03 and c.z > MOUTH_CZ + 0.045 and sign * c.x > 0.02]
+                 if _depth(c) > 0.03 and c.z > MOUTH_CZ + 0.045 * RES.f["mouth_v"]
+                 and sign * c.x > 0.02 * RES.f["mouth_h"]]
         ck.add(f"mouthSmile{suffix} leaves the cheek alone",
                all((sm[i] - base[i]).length < 1e-6 for i in cheek),
                f"{len(cheek)} cheek verts checked")
@@ -827,7 +933,7 @@ def check_morph_contract(ck, head):
         # Against the amplitude the shape's own code ASKED for, not merely against zero. WI 1362's
         # displaces-at-all check passed on a browInnerUp delivering 29% of nominal, which is exactly
         # the defect this work item exists to fix -- a gate the known defect passes is not a gate.
-        nom = arkit52.NOMINAL_MM.get(name)
+        nom = arkit52.nominal_mm(name, RES.f) if name in arkit52.NOMINAL_MM else None
         floor = (nom or 0.0) * arkit52.NOMINAL_FLOOR
         scale = 0.35 if (NEGATIVE == "compound-falloff" and name == "browOuterUpLeft") else 1.0
         # A check must REPORT, never crash: an unknown shape has no nominal, and formatting None threw
@@ -1213,9 +1319,9 @@ def main():
         expressions=expression_spec(),
         # In the glTF frame (x, up, forward), because the add-on writes this value VERBATIM — read off
         # the shipped file, not assumed. Blender (x, y, z) maps to glTF (x, z, -y), and the eyes sit at
-        # Blender y = EYE_BALL_D * FACE_Y relative to a head bone at z = 1.00.
-        look_at_offset=((0.0, EYE_BALL_D, EYE_CZ - 1.00) if NEGATIVE == "blender-frame-offset"
-                       else (0.0, EYE_CZ - 1.00, -EYE_BALL_D * FACE_Y)),
+        # Blender y = RES.ball_d * FACE_Y relative to a head bone at z = 1.00.
+        look_at_offset=((0.0, RES.ball_d, EYE_CZ - 1.00) if NEGATIVE == "blender-frame-offset"
+                       else (0.0, EYE_CZ - 1.00, -RES.ball_d * FACE_Y)),
         # the stray-object control also switches the purge off, so the DETECTOR is seen to fail —
         # leaving the purge on would only demonstrate that the purge works, which the normal run
         # already shows
@@ -1239,10 +1345,12 @@ def main():
             "head_base": f"UV sphere r={HR} segments=128 rings=72, scaled {HS}",
             "apertures": {"eyes": 2, "mouth": 1},
             "concentric_loops_per_aperture": INSETS,
-            "eye_inset_thickness_m": EYE_INSET_T,
-            "mouth_inset_thickness_m": MOUTH_INSET_T,
+            "eye_inset_thickness_m": RES.eye_inset,
+            "mouth_inset_thickness_m": RES.mouth_inset,
             "mouth_cavity_depth_m": CAVITY_DEPTH,
         },
+        "resolved": {"feature_scale": RES.f, "brow_cz": RES.brow_cz, "lid_close_z": RES.lid_close_z,
+                     "eyeball_r": RES.ball_r, "eyeball_sy": EYE_BALL_SY, "eyeball_depth": RES.ball_d},
         "morphs": {
             "authored": AUTHORED,
             "authored_count": len(AUTHORED),
@@ -1281,6 +1389,7 @@ def main():
         "authored_morphs": AUTHORED,
         "arkit_declared": len(arkit52.ARKIT_52),
         "head_variant": "stylized-v1",
+        "feature_scale": RES.f,
         "license": "clean: Blender (GPL) + authored geometry + hand-authored morphs",
     }, indent=2))
 

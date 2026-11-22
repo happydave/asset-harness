@@ -3,7 +3,8 @@ front-on. Imports the production generator and sets its constants; edits nothing
 
   blender -b --python head_render.py -- --jobs jobs.json --outdir DIR [--full NAME]
 jobs.json = [{"name": "base", "params": {"EYE_CX": 0.068, ...}}, ...]; "HS_Z"/"HS_X" set the head scale.
---full NAME also runs the generator's whole main() (checks + export) for that job, into DIR/NAME-full/.
+--full NAME also runs the generator's whole main() (checks + export) for that job, into DIR/NAME-full/;
+--previews with it renders the generator's expression shots too.
 """
 import bpy, json, math, sys
 from pathlib import Path
@@ -13,7 +14,8 @@ OUTDIR = Path(arg("--outdir")); OUTDIR.mkdir(parents=True, exist_ok=True)
 JOBS = json.loads(Path(arg("--jobs")).read_text())
 FULL = arg("--full")
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))          # rigged-avatars/prototypes
-sys.argv = sys.argv[:sys.argv.index("--")] + ["--", "--out", str(OUTDIR / f"{FULL}-full")]
+sys.argv = sys.argv[:sys.argv.index("--")] + ["--", "--out", str(OUTDIR / f"{FULL}-full")] \
+    + (["--previews"] if "--previews" in argv else [])
 import blender_v1_face_rig as g
 
 BASE = {k: getattr(g, k) for k in ("EYE_CX", "EYE_CZ", "EYE_AX", "EYE_AZ", "MOUTH_CZ", "MOUTH_AX", "MOUTH_AZ", "BROW_CZ")}

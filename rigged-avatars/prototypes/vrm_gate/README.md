@@ -28,11 +28,15 @@ off is reported as `NOT RUN` and totalled apart from passes.
 
 ## The authored / stub rule
 
-An authored clip must displace at least `NOMINAL_MM × NOMINAL_FLOOR`, measured from the POSITION deltas in
+An authored clip must displace at least `nominal_mm × NOMINAL_FLOOR`, measured from the POSITION deltas in
 the binary buffer, never from accessor `min`/`max`. A declared stub must displace **exactly zero**, summed
 over its binds. In today's exports a stub has no binds and no morph target at all, so that sum is trivially
 zero; the rule is still about displacement, and `mutate.py stub-flat` is the control that keeps it so — a
 stub bound to a genuinely flat target passes this row (and fails the bound-set row instead).
+
+`arkit52.nominal_mm` is `NOMINAL_MM` scaled by one feature ratio per shape (eye, brow or mouth extent against
+the default head), read from `feature_scale` in `<name>_manifest.json`; a manifest without it gets the default
+head's nominals.
 
 Where `<name>_evidence.json` sits beside the file, the gate's 29 figures must also agree within 0.1 mm with
 the ones the generator measured inside Blender: two independent readings of one quantity.

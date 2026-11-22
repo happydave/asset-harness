@@ -1,11 +1,18 @@
 # Track: rigged-avatars
 
+**The stylized head takes other proportions (WI 1529, 2026-11-22):** the constants that belong to a feature
+now follow it. Inset thickness is a fraction of the patch, the eyeball's radius follows the eye hole and its
+depth is fitted to the built shell, a derived brow clears the lid zone, and every morph amplitude scales with
+one feature ratio that the manifest carries as `feature_scale`. The gate floors each shape with the same
+`arkit52.nominal_mm`. The default head is unchanged (same morph figures, same file sizes), and the Z-Anime
+proportions from WI 1371 and a small-featured head now build: generator 107/107, gate 282. Large eyes show dark
+corner flecks and shards on blink, which WI 2714 follows up. [findings](findings/2026-11-22-scale-relative-head.md).
+
 **Spike — fit the head to a reference still (WI 1371, 2026-09-17): not yet.** MediaPipe reads our mouth
 (gain 1.0) and imposes a human face on everything that makes a character — eye size ≈ 0, eye spacing 0.30,
 brows negative — and on a chibi still puts the mouth on the nose. The head's constants *are* its landmarks, so
-fitting is closed-form once something reads the reference; nothing tested does. And the head cannot take anime
-proportions today: the eyeball, inset thickness, brow band and morph amplitudes are absolute constants
-(→ WI 1529). [findings](findings/2026-09-17-head-fit-spike.md).
+fitting is closed-form once something reads the reference; nothing tested does. The head could not then take
+anime proportions; WI 1529 (below) made its constants relative. [findings](findings/2026-09-17-head-fit-spike.md).
 
 **Spring bones (WI 1366, 2026-09-17) — ladder step 10:** the stylized avatar has hair that a VRM runtime
 swings — two side tails and a top lock, **three chains with `center` on the hips and a head sphere collider,

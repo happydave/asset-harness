@@ -142,7 +142,7 @@ def check_container(report, path):
     return glb if glb.bin is not None else None
 
 
-def check_vrm1(report, glb, archetype, evidence):
+def check_vrm1(report, glb, archetype, evidence, feature_scale=None):
     st = "contract"
     authored = arkit52.ARCHETYPES[archetype]
     stubs = arkit52.stub_names(authored)
@@ -208,11 +208,11 @@ def check_vrm1(report, glb, archetype, evidence):
 
     for name in authored:
         def displaces(name=name):
-            nominal = arkit52.NOMINAL_MM[name]
+            nominal = arkit52.nominal_mm(name, feature_scale)
             floor = nominal * arkit52.NOMINAL_FLOOR
             mesh_index, index, _ = v.resolve(custom[name]["morphTargetBinds"][0])
             mm = v.displacement_mm(mesh_index, index)
-            return mm >= floor, f"{mm:.2f} mm in the file; floor {floor:.1f} mm ({nominal:.0f} mm nominal)"
+            return mm >= floor, f"{mm:.2f} mm in the file; floor {floor:.1f} mm ({nominal:.1f} mm nominal)"
         report.guarded(st, f"{name} displaces (authored)", displaces)
 
     for name in stubs:
@@ -587,7 +587,8 @@ def main(argv=None):
     if problems:
         print("the contract table is inconsistent:\n  " + "\n  ".join(problems))
         return 2
-    archetype = args.archetype or (_sibling_json(args.vrm, "_manifest.json") or {}).get("head_variant")
+    manifest = _sibling_json(args.vrm, "_manifest.json") or {}
+    archetype = args.archetype or manifest.get("head_variant")
     if archetype not in arkit52.ARCHETYPES:
         print(f"archetype {archetype!r} is not known (give --archetype, or a manifest with head_variant); "
               f"known: {sorted(arkit52.ARCHETYPES)}")
@@ -608,7 +609,8 @@ def main(argv=None):
     print("stage: contract")
     report.stages["contract"] = "ran"
     glb1 = check_container(report, args.vrm)
-    v1 = check_vrm1(report, glb1, archetype, _sibling_json(args.vrm, "_evidence.json")) if glb1 else None
+    v1 = check_vrm1(report, glb1, archetype, _sibling_json(args.vrm, "_evidence.json"),
+                    manifest.get("feature_scale")) if glb1 else None
     if glb1 is None:
         report.not_run("contract", "VRM 1.0 contract checks", "the file could not be read")
     sidecar = _sibling_json(args.vrm, "_sidecar.json")

@@ -241,6 +241,34 @@ def test_gate():
     check("unknown archetype: exit 2, lists the known ones", proc.returncode == 2 and "stylized-v1" in proc.stdout)
 
 
+def test_feature_scale():
+    print("a manifest's feature_scale moves the floors it names, and only those")
+    import arkit52
+    check("unit ratios give NOMINAL_MM exactly",
+          all(arkit52.nominal_mm(n, {k: 1.0 for k in arkit52.FEATURE_SCALES}) == arkit52.NOMINAL_MM[n]
+              for n in arkit52.NOMINAL_MM))
+    check("no ratios give NOMINAL_MM exactly",
+          all(arkit52.nominal_mm(n) == arkit52.NOMINAL_MM[n] for n in arkit52.NOMINAL_MM))
+    check("mouth_v 0.5 halves mouthClose and leaves eyeBlinkLeft",
+          arkit52.nominal_mm("mouthClose", {"mouth_v": 0.5}) == arkit52.NOMINAL_MM["mouthClose"] / 2
+          and arkit52.nominal_mm("eyeBlinkLeft", {"mouth_v": 0.5}) == arkit52.NOMINAL_MM["eyeBlinkLeft"])
+    manifest = json.loads((SAMPLE.parent / "v1_face_rig_manifest.json").read_text())
+    for label, scale, want_fail in (("no feature_scale", None, False), ("mouth_v 10", {"mouth_v": 10.0}, True)):
+        with tempfile.TemporaryDirectory() as tmp:
+            for f in SAMPLE.parent.glob("v1_face_rig*"):
+                (Path(tmp) / f.name).write_bytes(f.read_bytes())
+            m = dict(manifest)
+            m.pop("feature_scale", None)
+            if scale:
+                m["feature_scale"] = scale
+            (Path(tmp) / "v1_face_rig_manifest.json").write_text(json.dumps(m))
+            proc, report, _ = gate(Path(tmp) / "v1_face_rig.vrm", "--no-validator", "--no-browser")
+            rows = {c["check"]: c["status"] for c in report["checks"]}
+            check(f"{label}: jawOpen's floor {'fails' if want_fail else 'passes'}",
+                  rows.get("jawOpen displaces (authored)") == ("fail" if want_fail else "pass"))
+            check(f"{label}: eyeBlinkLeft's floor passes", rows.get("eyeBlinkLeft displaces (authored)") == "pass")
+
+
 def test_mutations():
     print("negative controls" + (" (contract stage only)" if FAST else " (all stages)"))
     # The predicate is tested, never the write: with the guard broken, a test that drove mutate() at the
@@ -274,6 +302,7 @@ if __name__ == "__main__":
         raise SystemExit(f"sample missing: {SAMPLE}")
     test_reader()
     test_gate()
+    test_feature_scale()
     test_mutations()
     SCRATCH.cleanup()
     print(f"\n{'FAILED: ' + str(len(failures)) if failures else 'all checks passed'}")

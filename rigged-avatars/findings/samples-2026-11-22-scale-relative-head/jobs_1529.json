@@ -1,0 +1,36 @@
+[
+ {
+  "name": "default",
+  "params": {}
+ },
+ {
+  "name": "zanime_brow",
+  "params": {
+   "EYE_AZ": 0.072,
+   "EYE_AX": 0.0507,
+   "MOUTH_CZ": 1.09,
+   "MOUTH_AX": 0.048,
+   "MOUTH_AZ": 0.022,
+   "BROW_CZ": 1.292
+  }
+ },
+ {
+  "name": "zanime_derived",
+  "params": {
+   "EYE_AZ": 0.072,
+   "EYE_AX": 0.0507,
+   "MOUTH_CZ": 1.09,
+   "MOUTH_AX": 0.048,
+   "MOUTH_AZ": 0.022
+  }
+ },
+ {
+  "name": "small",
+  "params": {
+   "EYE_AX": 0.036,
+   "EYE_AZ": 0.028,
+   "MOUTH_AX": 0.04,
+   "MOUTH_AZ": 0.024
+  }
+ }
+]

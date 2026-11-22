@@ -187,6 +187,31 @@ NOMINAL_MM = {
 # A shape must deliver at least this fraction of its nominal, or the mask is eating the amplitude.
 NOMINAL_FLOOR = 0.60
 
+# NOMINAL_MM is measured on the default head. A head with other proportions scales each shape's amplitude,
+# and so its nominal, by one feature ratio: that feature's extent on this avatar over the default head's.
+# The ratios travel as `feature_scale` in the avatar's manifest, so the gate floors the file it reads with
+# the same figure the generator asked for.
+FEATURE_SCALES = ("eye_v", "eye_h", "brow_v", "brow_h", "mouth_v", "mouth_h")
+NOMINAL_FEATURE = {
+    "eyeBlinkLeft": "eye_v", "eyeBlinkRight": "eye_v", "eyeWideLeft": "eye_v", "eyeWideRight": "eye_v",
+    "eyeSquintLeft": "eye_v", "eyeSquintRight": "eye_v",
+    "browInnerUp": "brow_v", "browDownLeft": "brow_v", "browDownRight": "brow_v",
+    "browOuterUpLeft": "brow_v", "browOuterUpRight": "brow_v",
+    "jawOpen": "mouth_v", "jawLeft": "mouth_h", "jawRight": "mouth_h",
+    "mouthSmileLeft": "mouth_v", "mouthSmileRight": "mouth_v",
+    "mouthFrownLeft": "mouth_v", "mouthFrownRight": "mouth_v",
+    "mouthFunnel": "mouth_h", "mouthPucker": "mouth_h",
+    "mouthUpperUpLeft": "mouth_v", "mouthUpperUpRight": "mouth_v",
+    "mouthLowerDownLeft": "mouth_v", "mouthLowerDownRight": "mouth_v",
+    "mouthStretchLeft": "mouth_h", "mouthStretchRight": "mouth_h",
+    "mouthLeft": "mouth_h", "mouthRight": "mouth_h", "mouthClose": "mouth_v",
+}
+
+
+def nominal_mm(name, feature_scale=None):
+    """The nominal for `name` on an avatar with these feature ratios; no ratios means the default head."""
+    return NOMINAL_MM[name] * (feature_scale or {}).get(NOMINAL_FEATURE[name], 1.0)
+
 # The six L/R pairs added by WI 1363. Asymmetry is where Perfect Sync visibly beats presets, so driving
 # one side must leave the other alone -- checked, not assumed.
 ASYMMETRIC_PAIRS_V2 = ("browOuterUp", "mouthUpperUp", "mouthLowerDown", "mouthStretch")
@@ -245,6 +270,8 @@ def check_contract(authored=STYLIZED_V1_AUTHORED):
     for name in authored:
         if name not in NOMINAL_MM:
             problems.append(f"authored shape {name!r} has no NOMINAL_MM entry to be checked against")
+        if NOMINAL_FEATURE.get(name) not in FEATURE_SCALES:
+            problems.append(f"authored shape {name!r} names no known feature scale")
     if not set(ARCHETYPE_SPRINGS) <= set(ARCHETYPES):
         problems.append(f"ARCHETYPE_SPRINGS names unknown archetypes: {sorted(set(ARCHETYPE_SPRINGS) - set(ARCHETYPES))}")
     if set(ARCHETYPE_MESHES) != set(ARCHETYPES):
