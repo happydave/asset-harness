@@ -401,10 +401,12 @@ def mic_rows(vrm, speech_clips, seconds, out):
                 return JSON.stringify(M.finish());
               })""") or "{}")
             after = [r["jaw"] for r in _await(pipe, session, "window.__mic.trace(5)") or []]
-            share = sum(j <= SHUT for j in after) / (len(after) or 1)
-            row("calibrated on the room, the same noise keeps the jaw shut (<= 0.05 in 95% of frames)",
-                res.get("ok") is True and share >= 0.95,
-                f"floor {res.get('floor', 0):.1f} dB; {share:.0%} of {len(after)} frames shut")
+            # below floor + 6 dB the microphone contributes exactly nothing; without the margin, noise just
+            # over the floor gives a few hundredths, which a "shut" threshold would pass
+            moved = sum(j != 0 for j in after)
+            row("calibrated on the room, the same noise leaves the jaw at exactly 0 on every frame",
+                res.get("ok") is True and after and not moved,
+                f"floor {res.get('floor', 0):.1f} dB; {moved} of {len(after)} frames above 0")
             stored = _eval(pipe, session, "localStorage.getItem('obs_page.mic.drive_check_room')")
             _key(pipe, session, "m")
             prompts, stop = [], time.monotonic() + 14
