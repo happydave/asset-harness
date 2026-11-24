@@ -60,6 +60,14 @@ for i, ln in enumerate(lines):
         in_fn += code.count("{") - code.count("}")
         in_fn = max(in_fn, 0)
 
+# 3. the microphone stays in the page: no recorder, and the audio graph never reaches the speakers
+code_only = re.sub(r'//[^\n]*', '', js)
+for pat, what in ((r'\bMediaRecorder\b', 'a MediaRecorder'), (r'\.destination\b', 'a connection to the speakers')):
+    if re.search(pat, code_only):
+        problems.append(f"the module uses {what}: microphone audio must not leave the analyser")
+if not problems:
+    print("  [ok] no recorder and no audio output")
+
 if problems:
     print("\n".join("  [FAIL] " + p for p in problems)); sys.exit(1)
 print(f"  [ok] no module-level use-before-declaration ({len(decl)} top-level bindings)")

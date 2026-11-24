@@ -49,7 +49,7 @@
   /* The tracker's own view. Answers "is it even seeing my eyebrows?" without guesswork. */
   #preview { position: fixed; right: 14px; top: 10px; width: 320px; height: 180px; z-index: 6;
              border: 1px solid #2b2f3a; border-radius: 6px; background: #000; transform: scaleX(-1); }
-  #calib { position: fixed; left: 50%; top: 12%; transform: translateX(-50%); z-index: 9; display: none;
+  #calib, #micprompt { position: fixed; left: 50%; top: 12%; transform: translateX(-50%); z-index: 9; display: none;
             padding: 14px 22px; border-radius: 8px; background: rgba(10,10,14,.85); color: #fff;
             font: 28px/1.3 system-ui, sans-serif; }
   #bars { position: fixed; right: 14px; top: 200px; width: 320px; z-index: 6; padding: 8px 10px;
@@ -73,6 +73,7 @@
 <div id="bars"></div>
 <div id="err"></div>
 <div id="calib"></div>
+<div id="micprompt"></div>
 
 <script type="importmap">
 { "imports": {
@@ -360,7 +361,132 @@ function driveFromBlendshapes(categories) {
     window.__driven[c.categoryName] = v;
     if (c.score > 0.02) driven++;
   }
+  if ('jawOpen' in window.__driven) camJaw = window.__driven.jawOpen;
+  blendJaw();
   stats.matched = matched; stats.driven = driven;
+}
+
+// ---- the microphone (WI 2729) -----------------------------------------------------------------------------
+// The camera reads speech weakly, so the microphone's loudness opens the jaw too. The jaw is the larger of
+// the two, and every other clip stays the camera's. Below the room's noise floor plus 6 dB the microphone
+// contributes nothing; calibration on `m` measures that floor and the user's speaking level.
+const MIC_ON = qs.get('mic') !== 'off';
+const MIC_JAW = +(qs.get('micjaw') ?? 0.7);
+const MIC_DEFAULT = { floor: -55, speech: -30 };
+const MIC_PHASES = [['quiet', 'Stay quiet', 3000], ['talk', 'Talk normally — count to ten', 5000]];
+let camJaw = 0;
+const Mic = {
+  state: MIC_ON ? 'starting' : 'off', label: '', tracks: 0, ctx: null, an: null, buf: null,
+  db: -120, env: -120, jaw: 0, held: null, last: 0, ...MIC_DEFAULT, calibrated: false, run: null, tracing: null,
+  begin(now) { this.run = { guided: true, start: now, quiet: [], talk: [] }; },
+  observe(db, phase) { (this.run ??= { guided: false, quiet: [], talk: [] })[phase].push(db); },
+  finish() {
+    const r = this.run; this.run = null;
+    const q = xs => { const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(0.9 * s.length))]; };
+    if (!r?.quiet.length || !r.talk.length) return { ok: false, why: 'no audio samples' };
+    const floor = q(r.quiet), speech = q(r.talk);
+    if (speech - floor < 10) return { ok: false, floor, speech, why: `speech only ${(speech - floor).toFixed(1)} dB above the room` };
+    Object.assign(this, { floor, speech, calibrated: true }); this.save();
+    return { ok: true, floor, speech };
+  },
+  save(name = CAL_NAME) {
+    try { localStorage.setItem('obs_page.mic.' + name, JSON.stringify({ floor: this.floor, speech: this.speech })); } catch {}
+  },
+  load(name = CAL_NAME) {
+    let c = null; try { c = JSON.parse(localStorage.getItem('obs_page.mic.' + name)); } catch {}
+    Object.assign(this, Number.isFinite(c?.floor) ? { floor: c.floor, speech: c.speech, calibrated: true }
+                                                  : { ...MIC_DEFAULT, calibrated: false });
+  },
+  clear(name = CAL_NAME) {
+    Object.assign(this, MIC_DEFAULT, { calibrated: false });
+    try { localStorage.removeItem('obs_page.mic.' + name); } catch {}
+  },
+  hold(v) { this.held = v; if (v !== null) this.jaw = v; blendJaw(); },
+  trace(seconds) { return new Promise(res => { this.tracing = { until: performance.now() + seconds * 1000, recs: [], res }; }); },
+};
+Mic.load();
+window.__mic = Mic;
+
+async function startMic() {
+  if (!MIC_ON) return;
+  try {
+    // auto gain would rescale the signal under the calibration; the other two reshape it the same way
+    const stream = await navigator.mediaDevices.getUserMedia(
+      { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
+    Mic.label = stream.getAudioTracks()[0]?.label ?? '(unlabelled)';
+    Mic.tracks = stream.getAudioTracks().length;
+    const ctx = new AudioContext();
+    const an = new AnalyserNode(ctx, { fftSize: 2048 });
+    // the speech band only, and the analyser is the end of the graph: nothing is played or kept
+    ctx.createMediaStreamSource(stream)
+      .connect(new BiquadFilterNode(ctx, { type: 'highpass', frequency: 100 }))
+      .connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 4000 })).connect(an);
+    Object.assign(Mic, { ctx, an, buf: new Float32Array(an.fftSize) });
+    ctx.onstatechange = () => { Mic.state = ctx.state === 'running' ? 'live' : 'suspended'; };
+    ctx.onstatechange();
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});   // settles only once a gesture allows it
+  } catch (e) { Mic.state = 'error'; Mic.label = `${e.name}: ${e.message}`; }
+}
+startMic();
+
+function blendJaw() {
+  if (!vrm || !expressionNames.has('jawOpen') || (Mic.state !== 'live' && Mic.held === null)) return;
+  const v = Math.max(camJaw, Mic.jaw);
+  vrm.expressionManager.setValue('jawOpen', v);
+  if (window.__driven) window.__driven.jawOpen = v;
+}
+
+function micTick(now) {
+  if (Mic.an && Mic.state === 'live') {
+    Mic.an.getFloatTimeDomainData(Mic.buf);
+    let s = 0; for (const x of Mic.buf) s += x * x;
+    Mic.db = 10 * Math.log10(s / Mic.buf.length + 1e-12);
+    // fast attack, slower release, in seconds, so the frame rate does not set how quickly the jaw shuts
+    const dt = Math.min(0.25, (now - (Mic.last || now)) / 1000);
+    Mic.env += (Mic.db - Mic.env) * (1 - Math.exp(-dt / (Mic.db > Mic.env ? 0.025 : 0.09)));
+    Mic.last = now;
+    if (Mic.run?.guided) micCalibrationTick(now);
+  }
+  const open = Mic.floor + 6;
+  Mic.jaw = Mic.held ?? Math.min(1, Math.max(0, (Mic.env - open) / (Mic.speech - open))) * MIC_JAW;
+  blendJaw();
+  const tr = Mic.tracing;
+  if (tr) {
+    tr.recs.push({ t: now, db: Mic.env, jaw: Mic.jaw, cam: camJaw,
+                   avatar: vrm?.expressionManager?.getValue('jawOpen') ?? null });
+    if (now >= tr.until) { Mic.tracing = null; tr.res(tr.recs); }
+  }
+}
+
+const micPrompt = document.getElementById('micprompt');
+function micSay(text) {
+  micPrompt.textContent = text; micPrompt.style.display = 'block';
+  setTimeout(() => { if (!Mic.run?.guided) micPrompt.style.display = 'none'; }, 3000);
+}
+function micCalibrationTick(now) {
+  const r = Mic.run;
+  let t = now - r.start, k = 0;
+  while (k < MIC_PHASES.length && t >= MIC_PHASES[k][2]) { t -= MIC_PHASES[k][2]; k++; }
+  if (k >= MIC_PHASES.length) {
+    const res = Mic.finish();
+    micSay(res.ok ? `mic calibrated — room ${res.floor.toFixed(0)} dB, speech ${res.speech.toFixed(0)} dB`
+                  : `mic calibration failed: ${res.why}; kept the previous one`);
+    return;
+  }
+  micPrompt.style.display = 'block';
+  micPrompt.textContent = `mic ${k + 1}/${MIC_PHASES.length}  ${MIC_PHASES[k][1]}`;
+  // the first half second of each phase is the user getting there
+  if (t > 500) r[MIC_PHASES[k][0]].push(Mic.db);
+}
+const esc = s => String(s).replace(/[<&]/g, c => (c === '<' ? '&lt;' : '&amp;'));
+function micHud() {
+  if (Mic.state === 'off') return '<span class="bad">off (?mic=off)</span>';
+  if (Mic.state === 'error') return `<span class="bad">${esc(Mic.label)}</span>`;
+  if (Mic.state === 'suspended') return '<span class="bad">press any key to start the mic</span>';
+  if (Mic.state === 'starting') return 'starting…';
+  return `${esc(Mic.label)}  ${Mic.env.toFixed(0)} dB → jaw ${Mic.jaw.toFixed(2)} (×${MIC_JAW})\n` +
+         `           room ${Mic.floor.toFixed(0)} / speech ${Mic.speech.toFixed(0)} dB, ` +
+         (Mic.calibrated ? '<span class="good">calibrated</span>' : 'defaults — press [m]');
 }
 
 const _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
@@ -454,6 +580,7 @@ function frame() {
     }
   }
 
+  micTick(performance.now());
   controls.update();
   if (vrm) vrm.update(Math.min(clock.getDelta(), 1 / 30));
   renderer.render(scene, camera);
@@ -494,9 +621,10 @@ function frame() {
       `signal     ${stats.driven} receiving a non-zero score  (only 29 are bound;\n`  +
       `           the other 23 are declared stubs and will not visibly move)\n` +
       `unmatched  ${stats.unmatched.size ? '<span class="bad">' + [...stats.unmatched].slice(0,4).join(',') + '</span>' : '<span class="good">none</span>'}\n` +
-      `keys       [c] key colour #${KEY}  [h] HUD  [r] reset  [v] tracker view  [k] calibrate  [x] clear\n` +
+      `keys       [c] key colour #${KEY}  [h] HUD  [r] reset  [v] tracker view  [k] calibrate  [m] mic calibrate  [x] clear\n` +
       `calib      ${SHAPE_ON ? `profile "${CAL_NAME}": ${Object.keys(Calib.range).length} channels calibrated, ` +
                   `blink snap ${BLINK_SNAP}, mouth gain ${MOUTH_GAIN}` : '<span class="bad">off (?shape=off): raw scores</span>'}\n` +
+      `mic        ${micHud()}\n` +
       `pose       pitch ${SIGN.pitch>0?'+':''}${SIGN.pitch} yaw ${SIGN.yaw>0?'+':''}${SIGN.yaw} roll ${SIGN.roll>0?'+':''}${SIGN.roll}  smooth ${SMOOTH}\n` +
       `gaze       ${eyeL && eyeR
           ? `pitch ${GAZE.pitch>0?'+':''}${GAZE.pitch} yaw ${GAZE.yaw>0?'+':''}${GAZE.yaw}  \u00b1${GAZE.deg}\u00b0`
@@ -524,6 +652,7 @@ document.getElementById('copy').addEventListener('click', async ev => {
     `detections/s ${r('detect/s')}`,
     `ms/detect    ${r('ms/detect')}`,
     `clips        ${stats.matched} of 51 ARKit names matched`,
+    `mic          ${Mic.state === 'live' ? `${Mic.label}, room ${Mic.floor.toFixed(0)} / speech ${Mic.speech.toFixed(0)} dB${Mic.calibrated ? '' : ' (defaults)'}` : Mic.state}`,
     `unmatched    ${stats.unmatched.size ? [...stats.unmatched].join(', ') : 'none'}`,
     ``,
     `top blendshapes at copy time:`,
@@ -537,10 +666,13 @@ document.getElementById('copy').addEventListener('click', async ev => {
   setTimeout(() => { ev.target.textContent = 'copy stats'; ev.target.classList.remove('done'); }, 1500);
 });
 
+addEventListener('pointerdown', () => { if (Mic.ctx?.state === 'suspended') Mic.ctx.resume(); });
 addEventListener('keydown', e => {
+  if (Mic.ctx?.state === 'suspended') Mic.ctx.resume();
   if (e.key === 'c') document.getElementById('chroma').classList.toggle('on');
   if (e.key === 'k') Calib.begin(performance.now());
-  if (e.key === 'x') Calib.clear();
+  if (e.key === 'm') { if (Mic.state === 'live') Mic.begin(performance.now()); else micSay(`mic is ${Mic.state}`); }
+  if (e.key === 'x') { Calib.clear(); Mic.clear(); }
   if (e.key === 'v') { pv.classList.toggle('off'); barsEl.classList.toggle('off'); }
   if (e.key === 'h') { hud.style.display = hud.style.display === 'none' ? '' : 'none'; }
   if (e.key === 'r' && vrm) {
