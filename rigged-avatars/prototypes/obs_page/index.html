@@ -410,7 +410,7 @@ window.__mic = Mic;
 async function startMic() {
   if (!MIC_ON) return;
   try {
-    // auto gain would rescale the signal under the calibration; the other two reshape it the same way
+    // auto gain would rescale the signal under the calibration
     const stream = await navigator.mediaDevices.getUserMedia(
       { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
     Mic.label = stream.getAudioTracks()[0]?.label ?? '(unlabelled)';
@@ -424,7 +424,7 @@ async function startMic() {
     Object.assign(Mic, { ctx, an, buf: new Float32Array(an.fftSize) });
     ctx.onstatechange = () => { Mic.state = ctx.state === 'running' ? 'live' : 'suspended'; };
     ctx.onstatechange();
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});   // settles only once a gesture allows it
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
   } catch (e) { Mic.state = 'error'; Mic.label = `${e.name}: ${e.message}`; }
 }
 startMic();
