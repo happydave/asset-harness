@@ -2,11 +2,15 @@
 """Headless check that the OBS page loads an avatar and drives it from a camera, before a person sits down.
 
   python3 drive_check.py --vrm tmp/live/raccoon_glasses.vrm --camera tmp/live/face.y4m [--expect-still]
+  python3 drive_check.py --vrm tmp/live/raccoon_glasses.vrm --camera tmp/live/still.y4m --calibration
+  python3 drive_check.py --vrm tmp/live/raccoon_glasses.vrm --mic [CLIP ...]
 
 Paths are relative to the asset-harness root, which is served on loopback. Chromium takes the y4m file as
 its webcam. The check passes when the HUD reports a face and every ARKit name matched, the tracker reports a
 jawOpen above 0.3, and the avatar's frame at the highest jawOpen differs from the frame at the lowest.
-`--expect-still` inverts the last two, for a camera that never moves.
+`--expect-still` inverts the last two, for a camera that never moves. `--calibration` tests the camera
+calibration and response curves; `--mic` tests the microphone path with WAV clips from `make_test_speech.py`
+as the microphone (default `tmp/live/speech.wav` and `tmp/live/tts.wav`).
 """
 import argparse
 import base64
