@@ -48,8 +48,8 @@ Root-side alternative, not taken: strip `additionalGids` and set `cdiVersion: 0.
 
 Base pinned by digest:
 `docker.io/pytorch/pytorch@sha256:417bd75df6365104c283ea4c1651fb3530d9eb5a4c2fafa51943cff2a94e6385`
-(torch **2.8.0+cu128**, cudnn9). The host's CUDA is 12.4, which *predates* this card's sm_120 —
-the container's cu128 torch is what makes the GPU usable, so do not unpin it.
+(torch **2.8.0+cu128**, cudnn9). The card's sm_120 needs a torch built for CUDA 12.8 or later, and the
+host has no CUDA toolkit — the container's cu128 torch is what makes the GPU usable, so do not unpin it.
 
 ```
 podman build -t localhost/wi1616-comfyui-cuda:0.34.6 -f Containerfile .

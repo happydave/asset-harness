@@ -56,7 +56,7 @@ The binding constraint is VRAM, not vendor: the README demands **≥24 GiB**.
 
 | Host | GPU | VRAM | Toolchain | Verdict |
 |---|---|---|---|---|
-| workstation | RTX 5070 (sm_120) | 12 GiB | CUDA 12.4 — predates sm_120 | 12 GiB short, toolchain behind its own arch |
+| workstation | RTX 5070 (sm_120) | 12 GiB | no host toolkit; CUDA in a container (cu128 torch carries sm_120) | 12 GiB short |
 | `ai2` | R9700 (gfx1201) | 31.9 GiB | ROCm 7.2.4 — ahead of gfx1201's 6.4+ | **preferred target** |
 
 Runs in a rootless-podman ROCm container on `ai2`, inheriting the recipe and bare-metal-parity verdict
