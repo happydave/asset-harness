@@ -1,4 +1,4 @@
-# ComfyUI on CUDA, on `ai`'s RTX 5070 — the estate's only NVIDIA container lane
+# ComfyUI on CUDA, on `ai`'s RTX 5070
 
 Scaffolding from the WI 1616 spike (WI 1599's arm C). Full evidence and verdict:
 `tickets/docs/pending/1616-ah-spike-arm-c-cuda-comfyui-4bit-qwen-edit/spike.md`.
@@ -11,7 +11,7 @@ Nothing here is production code.
 
 ## The blocker you will hit first: podman 4.9.3 cannot use the CDI specs
 
-`nvidia-container-toolkit` is installed on `ai` and `/etc/cdi/nvidia.yaml` exists, but
+`nvidia-container-toolkit` is installed on `ai` and its CDI spec exists, but
 `podman run --device nvidia.com/gpu=all` fails with `unresolvable CDI devices`. Two reasons, both
 confirmed with `podman --log-level=debug`:
 
@@ -22,20 +22,27 @@ confirmed with `podman --log-level=debug`:
 **Workaround, no root needed:**
 
 ```
-ARGS=$(python3 cdi_to_podman_args.py all)
+ARGS=$(python3 cdi_to_podman_args.py all) &&
 podman run --rm $ARGS <image> sh -c 'ldconfig 2>/dev/null; <command>'
 ```
 
-`cdi_to_podman_args.py` derives `--device`/`-v`/`-e` flags from the world-readable spec.
+`cdi_to_podman_args.py` derives `--device`/`-v`/`-e` flags from the world-readable spec
+**`/var/run/cdi/nvidia.yaml`**, which `nvidia-cdi-refresh` regenerates at boot and on a driver
+change. Read no other copy: the spec names versioned driver files, so a hand-made copy such as
+`/etc/cdi/nvidia.yaml` keeps naming the driver it was made for, and podman refuses to start a
+container whose bind-mount source is gone. `--spec PATH` reads another spec. The converter exits
+non-zero, with a message on stderr, when the spec cannot be read or names no such device.
+
 **`ldconfig` at container start is not optional** — it replaces the spec's `update-ldcache` hook by
-recreating the SONAME symlinks (`libnvidia-ml.so.1` → `libnvidia-ml.so.580.173.02`). Without it the
-container starts, the devices are present, and every NVIDIA library is invisible.
+recreating the SONAME symlinks (`libnvidia-ml.so.1` → `libnvidia-ml.so.<driver version>`). Without it
+the container starts, the devices are present, and every NVIDIA library is invisible.
 
 Safe on this host because `/dev/nvidia*` are mode **666**, so the spec's `additionalGids` (44, 992)
 buy nothing — worth knowing, because `notdave` on `ai` is in no supplementary groups at all.
 
 Root-side alternative, not taken: strip `additionalGids` and set `cdiVersion: 0.6.0` in
-`/etc/cdi/nvidia.yaml` and `/var/run/cdi/nvidia.yaml`. A podman ≥ 5.0 fixes it properly.
+`/etc/cdi/nvidia.yaml` and `/var/run/cdi/nvidia.yaml`; `nvidia-cdi-refresh` undoes the edit to the
+`/var/run` copy at its next run. A podman ≥ 5.0 fixes it properly.
 
 ## The image
 
