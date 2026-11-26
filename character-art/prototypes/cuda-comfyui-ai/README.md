@@ -55,6 +55,12 @@ host has no CUDA toolkit — the container's cu128 torch is what makes the GPU u
 podman build -t localhost/wi1616-comfyui-cuda:0.34.6 -f Containerfile .
 ```
 
+`requirements.txt` is the file the image was built from: ComfyUI v0.34.6's requirements with
+`city96/ComfyUI-GGUF` `6ea2651`'s appended, copied out of the built image. Most of its lines are
+unpinned, so `constraints.txt`, the built image's own `pip freeze`, holds a rebuild to the same
+versions. Without it a rebuild in November 2026 moved 57 lines of the package list, among them
+huggingface_hub 1.x to 2.x, none of it tried with this ComfyUI.
+
 Two assertions, and the split matters: `check_cuda_torch.py` runs at **build** time and checks only
 what is observable there (torch version and CUDA build unchanged, catching ComfyUI's unpinned
 `torch` line pulling a wheel without sm_120). `check_sm120.py` runs at **container start**, with the

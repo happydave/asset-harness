@@ -4,8 +4,9 @@ FROM ${BASE}
 # The base's cu128 torch carries sm_120 kernels for this card. Do not unpin it.
 RUN python -c "import torch,json;open('/opt/torch-base.json','w').write(json.dumps({'v':torch.__version__,'cuda':torch.version.cuda}))" && cat /opt/torch-base.json
 
-COPY requirements.txt /tmp/requirements.txt
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
+# requirements.txt floats; constraints.txt holds the versions the working image was built with.
+COPY requirements.txt constraints.txt /tmp/
+RUN pip install --no-cache-dir -r /tmp/requirements.txt -c /tmp/constraints.txt
 
 COPY check_cuda_torch.py /opt/check_cuda_torch.py
 RUN python /opt/check_cuda_torch.py
