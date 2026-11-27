@@ -1,5 +1,7 @@
 # Track: rigged-avatars
 
+**Control passes from our own rigs (WI 2790, 2026-11-27):** [`control_render/`](control_render/README.md) renders, from a rig, a clip and camera directions, an OpenPose-format skeleton drawn from the bones (no pose estimator), per-clip depth, camera-space normals and a grey mannequin on an exact key colour, plus a posed still, headless on `ai2`. It covers Clamor's eight dimetric directions, which `cameras.py` defines once. Face points hide by facing, so back and three-quarter views drop what they cannot see. The robot is the first table; mind its handedness (it faces +Y, so `.L` is its right). [findings](findings/2026-11-27-control-render/findings.md).
+
 **A prop in front of an eye or the mouth fails the generator (WI 2716, 2026-11-22):** a new row projects
 each prop vertex from a camera at eye height onto the face and fails if any lands inside the central four-fifths
 of an eye or the mouth. Lowering the owl's beak 45 mm fails it with 32 vertices. The owl's earlier gate failures

@@ -1,0 +1,215 @@
+{
+ "rig": "robot (rigged-avatars WI 882, prototypes/out/robot.glb)",
+ "format": "coco18",
+ "note": "The robot faces +Y, so its .L bones (at +X) are its anatomical right; points map by anatomy, not bone suffix. Its head mesh spans x and y -0.065..0.065 and z 1.595..1.725 (measured on the imported GLB): the nose is the front face's centre and the ears the side faces' centres; the eyes are the eye boxes, which stand proud of the face at y 0.13.",
+ "armature": "robot_rig",
+ "forward": [
+  0,
+  1,
+  0
+ ],
+ "up": [
+  0,
+  0,
+  1
+ ],
+ "right": [
+  1,
+  0,
+  0
+ ],
+ "points": [
+  {
+   "name": "nose",
+   "bone": "head",
+   "offset": [
+    0,
+    0.065,
+    0.11
+   ],
+   "facing": [
+    0,
+    1,
+    0
+   ],
+   "min_dot": -0.2
+  },
+  {
+   "name": "neck",
+   "bone": "neck",
+   "offset": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "right shoulder",
+   "bone": "upper_arm.L",
+   "offset": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "right elbow",
+   "bone": "forearm.L",
+   "offset": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "right wrist",
+   "bone": "hand.L",
+   "offset": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "left shoulder",
+   "bone": "upper_arm.R",
+   "offset": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "left elbow",
+   "bone": "forearm.R",
+   "offset": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "left wrist",
+   "bone": "hand.R",
+   "offset": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "right hip",
+   "bone": "thigh.L",
+   "offset": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "right knee",
+   "bone": "shin.L",
+   "offset": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "right ankle",
+   "bone": "foot.L",
+   "offset": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "left hip",
+   "bone": "thigh.R",
+   "offset": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "left knee",
+   "bone": "shin.R",
+   "offset": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "left ankle",
+   "bone": "foot.R",
+   "offset": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "right eye",
+   "bone": "head",
+   "offset": [
+    0.06,
+    0.13,
+    0.14
+   ],
+   "facing": [
+    0.447,
+    0.894,
+    0
+   ],
+   "min_dot": 0.0
+  },
+  {
+   "name": "left eye",
+   "bone": "head",
+   "offset": [
+    -0.06,
+    0.13,
+    0.14
+   ],
+   "facing": [
+    -0.447,
+    0.894,
+    0
+   ],
+   "min_dot": 0.0
+  },
+  {
+   "name": "right ear",
+   "bone": "head",
+   "offset": [
+    0.065,
+    0,
+    0.11
+   ],
+   "facing": [
+    1,
+    0,
+    0
+   ],
+   "min_dot": -0.35
+  },
+  {
+   "name": "left ear",
+   "bone": "head",
+   "offset": [
+    -0.065,
+    0,
+    0.11
+   ],
+   "facing": [
+    -1,
+    0,
+    0
+   ],
+   "min_dot": -0.35
+  }
+ ]
+}
