@@ -17,9 +17,10 @@ python3 test_stage.py [--fast]                          # the tests; --fast skip
 ```
 
 Run it in the venv that has trimesh, numpy, scipy, networkx, rtree, pillow and meshoptimizer. On `ai2`,
-that is `~/sandbox-classic-pack/tmp/2091/.venv`. It also needs Blender 4.2 (`STAGE_BLENDER`, default
-`~/blender-4.2/blender`), glTF-Validator (`STAGE_VALIDATOR`, default `bin/gltf_validator` beside the
-stage) and a thread count for Blender (`STAGE_THREADS`, default 12). A missing tool exits 2, naming it.
+that is `~/sandbox-classic-pack/tmp/2091/.venv`. It also needs Blender 5.2 LTS (`STAGE_BLENDER`, default
+`~/blender-5.2/blender`; 4.2.22 runs it too, with `STAGE_BLENDER=~/blender-4.2/blender`), glTF-Validator
+(`STAGE_VALIDATOR`, default `bin/gltf_validator` beside the stage) and a thread count for Blender
+(`STAGE_THREADS`, default 12). A missing tool exits 2, naming it.
 Exit codes: 0 accepted, 1 refused, 2 wrong inputs or tools.
 
 ## Inputs

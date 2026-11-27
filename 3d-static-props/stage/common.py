@@ -67,7 +67,7 @@ def tool_paths():
     """Blender and glTF-Validator: the environment's, else the run folder's defaults on ai2."""
     here = os.path.dirname(os.path.abspath(__file__))
     return {
-        "blender": os.environ.get("STAGE_BLENDER", os.path.expanduser("~/blender-4.2/blender")),
+        "blender": os.environ.get("STAGE_BLENDER", os.path.expanduser("~/blender-5.2/blender")),
         "validator": os.environ.get("STAGE_VALIDATOR", os.path.join(here, "bin", "gltf_validator")),
         "threads": os.environ.get("STAGE_THREADS", "12"),
     }
