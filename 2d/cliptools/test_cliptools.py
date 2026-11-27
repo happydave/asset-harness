@@ -73,6 +73,31 @@ def test_vendor():
         check(f"vendor: {name} is byte-identical to d08fffd", got == sha, got[:12])
 
 
+def test_invariants():
+    """Licence invariant: only the standard library, NumPy, SciPy, Pillow and this folder's own modules are imported.
+    Notice invariant: the adapted vendored module keeps the MIT copyright line."""
+    import ast
+    local = {p.stem for p in HERE.glob("*.py")} | {"vendor"}
+    allowed = set(sys.stdlib_module_names) | {"numpy", "scipy", "PIL"} | local
+    seen, files = set(), 0
+    for path in sorted(HERE.rglob("*.py")):
+        if ".venv" in path.parts:
+            continue
+        files += 1
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.Import):
+                seen |= {(a.name.split(".")[0], path.name) for a in node.names}
+            elif isinstance(node, ast.ImportFrom) and node.level == 0:
+                seen.add((node.module.split(".")[0], path.name))
+    roots = {m for m, _ in seen}
+    check("invariant: the import scan read the tool's files and found NumPy", files >= 15 and "numpy" in roots, (files, sorted(roots)))
+    bad = sorted((m, f) for m, f in seen if m not in allowed)
+    check("invariant: no import outside stdlib, NumPy, SciPy, Pillow and the tool", not bad, bad)
+    gait_src = (HERE / "vendor" / "comfy_sprite_lab" / "gait.py").read_text()
+    check("invariant: gait.py keeps the MIT copyright notice", "Copyright (c) 2026 themessie" in gait_src
+          and "MIT License" in gait_src)
+
+
 # --- matte ---------------------------------------------------------------------------------------------------------
 
 def test_matte():
@@ -540,6 +565,7 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
         test_vendor()
+        test_invariants()
         test_matte()
         test_cycle()
         test_register(tmp)
