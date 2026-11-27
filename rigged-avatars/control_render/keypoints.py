@@ -55,6 +55,19 @@ def load_table(path_or_dict):
     return {**t, "names": names, "limb_index": limbs, "colours_rgb": colours}
 
 
+def pick_armature(names, wanted=None):
+    """The armature to use among the rig's armature `names`: the one the table names in `armature`, which must be among
+    them, else the only one. Several with none named, or a named one the rig lacks, is refused, naming them."""
+    names = sorted(names)
+    if wanted:
+        if wanted in names:
+            return wanted
+        raise TableError(f"the table names armature {wanted!r}, which the rig lacks; its armatures: {', '.join(names) or 'none'}")
+    if len(names) != 1:
+        raise TableError(f"the rig has {len(names)} armatures ({', '.join(names)}); name one in the table's `armature`")
+    return names[0]
+
+
 def check_bones(table, bone_names):
     for i, p in enumerate(table["points"]):
         if p["bone"] not in bone_names:

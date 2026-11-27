@@ -7,12 +7,15 @@
 Exits 0 when every check passes, 1 otherwise. Unit checks need no Blender; integration checks drive the runner.
 """
 import argparse
+import contextlib
 import hashlib
+import io
 import json
 import math
 import subprocess
 import sys
 import tempfile
+import types
 from pathlib import Path
 
 import numpy as np
@@ -103,6 +106,17 @@ def test_table():
     tail = {**custom, "limbs": [["nose", "tail"]], "colours": [[1, 2, 3]] * 3}
     msg = refusal(keypoints.load_table, tail)
     check("table 1: a limb naming an unknown point is refused, naming it", msg and "'tail'" in msg, msg)
+
+
+def test_armature():
+    pick = keypoints.pick_armature
+    check("armature: a rig with one armature and none named uses it", pick(["robot_rig"]) == "robot_rig")
+    msg = refusal(pick, ["rig_a", "rig_b"])
+    check("armature: several armatures with none named are refused, naming them", msg and "rig_a" in msg and "rig_b" in msg, msg)
+    check("armature: the table's `armature` picks it among several", refusal(pick, ["rig_a", "rig_b"], "rig_b") is None
+          and pick(["rig_a", "rig_b"], "rig_b") == "rig_b")
+    msg = refusal(pick, ["rig_a"], "robot_rig")
+    check("armature: a named armature the rig lacks is refused, naming the rig's", msg and "robot_rig" in msg and "rig_a" in msg, msg)
 
 
 def test_custom_draw():
@@ -227,11 +241,17 @@ def test_png(tmp):
 
 def test_safety(tmp):
     rig = tmp / "rigs"; rig.mkdir(); tab = tmp / "tables"; tab.mkdir(); (tmp / "riglink").symlink_to(rig)
-    prot = [rig, tab]
+    (rig / "robot.glb").write_bytes(b""); (tab / "robot.json").write_text("{}")
+    src = [rig / "robot.glb", tab / "robot.json"]
     for out, ok, label in ((rig, False, "the rig's folder"), (rig / "o", False, "inside it"), (tmp, False, "its parent"),
                            (tmp / "riglink", False, "a symlink to it"), (tab / "o", False, "inside the table's folder"),
                            (tmp / "o", True, "a sibling")):
-        check(f"safety 1: output {label}: {'allowed' if ok else 'refused'}", may_write(out, prot)[0] == ok)
+        check(f"safety 1: output {label}: {'allowed' if ok else 'refused'}", may_write(out, src)[0] == ok)
+    linked = tmp / "linked"; linked.mkdir(); (linked / "robot.glb").symlink_to(rig / "robot.glb")
+    src2 = [linked / "robot.glb", tab / "robot.json"]
+    check("safety 1: a symlinked rig file protects its target's folder", not may_write(rig / "o", src2)[0])
+    check("safety 1: and the folder the symlink is in", not may_write(linked / "o", src2)[0])
+    check("safety 1: a sibling of both is allowed", may_write(tmp / "o", src2)[0])
     good = "/tmp/tmp.ddGneVu9DM"
     check("safety 2: a whole mktemp path may be removed", may_remove_remote(good))
     for bad in ("/tmp", "/", "~", good + "/..", "/tmp/tmp.short", "/home/notdave/tmp.ddGneVu9DM", "", good + "\n"):
@@ -260,6 +280,39 @@ def test_runner_refusals(tmp):
     a = p.parse_args(base + ["--clip", "nowalk"])
     msg = refusal(control_render.check, a, exc=control_render.Refusal)
     check("runner 3: a clip the GLB lacks is refused, listing its actions", msg and "idle" in msg and "walk" in msg, msg)
+
+
+def test_remote_death(tmp):
+    """A remote run whose connection dies mid-way: the runner reports it and still removes its folder, through the
+    predicate; when the removal fails too, it names the folder left. ssh and scp are fakes: nothing leaves this host."""
+    good, calls = "/tmp/tmp.ddGneVu9DM", []
+
+    def fake_ssh(host, cmd, **kw):
+        calls.append(cmd)
+        if cmd == "mktemp -d":
+            return subprocess.CompletedProcess(cmd, 0, good + "\n", "")
+        if "blender" in cmd:
+            return subprocess.CompletedProcess(cmd, 255, "", "Connection closed")
+        if cmd.startswith("cat "):
+            return subprocess.CompletedProcess(cmd, 0, "Fra:1 Mem:12M\n", "")
+        if cmd.startswith("rm "):
+            return subprocess.CompletedProcess(cmd, 255, "", "Connection refused")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+
+    a = control_render.parser().parse_args(["--rig", str(ROBOT_GLB), "--table", str(ROBOT_TABLE), "--clip", "walk",
+                                            "--out", str(tmp / "death"), "--host", "fake"])
+    saved = control_render.ssh, control_render.subprocess
+    control_render.ssh = fake_ssh
+    control_render.subprocess = types.SimpleNamespace(run=lambda *x, **k: subprocess.CompletedProcess(x, 0, "", ""))
+    err = io.StringIO()
+    try:
+        with contextlib.redirect_stderr(err):
+            msg = refusal(control_render.run, a, exc=control_render.Refusal)
+    finally:
+        control_render.ssh, control_render.subprocess = saved
+    check("runner: a run whose connection dies is reported as such", msg and "without an exit status" in msg, msg)
+    check("runner: and the runner still removes exactly its mktemp folder", calls[-1] == f"rm -rf -- {good}", calls[-1:])
+    check("runner: a removal that fails names the folder left", f"could not remove {good}" in err.getvalue(), err.getvalue())
 
 
 def test_funcontrol_graph():
@@ -343,6 +396,11 @@ def integration(tmp, pin):
             meds.setdefault(d, []).append(float(np.median(b)))
     check("render 4: >=95% of figure normals have B >= 128, background 0", nok)
     check("render 4: median B >= 160 in down and left", min(meds["down"] + meds["left"]) >= 160, meds)
+    agree = {d: [normal_axes_agree(png(out / d / "depth" / f.name), png(f)) for f in sorted((out / d / "normal").glob("f_*.png"))[:4]]
+             for d in kp}
+    check("render 4: normal X runs right and Y up: they agree with the depth pass's slopes in >= 90% of sampled pixels",
+          all(min(ax, ay) >= 0.9 for v in agree.values() for ax, ay in v),
+          {d: [(round(ax, 3), round(ay, 3)) for ax, ay in v] for d, v in agree.items()})
 
     mok = True
     for d in kp:
@@ -417,6 +475,42 @@ def integration(tmp, pin):
     else:
         check("render 7: the hips-turned still renders", False, r.stderr.strip()[-200:])
 
+    r = run(tmp / "still_out", pin, "--frames", "1", "--still-frame", "30")
+    check("render 7: a still frame outside the clip (30 of 1..25) is refused, naming it", r.returncode != 0
+          and "still frame 30" in r.stderr and "1.0..25.0" in r.stderr, r.stderr.strip()[-200:])
+
+    o = tmp / "tight"                                            # fill 1.6: the feet and the head leave the frame
+    r = run(o, pin, "--frames", "1", "--fill", "1.6")
+    if r.returncode == 0:
+        pts = json.loads((o / "down" / "keypoints.json").read_text())["frames"][0]["points"]
+        gone = [p for p in pts if not p["in_frame"]]
+        rep_oof = json.loads((o / "report.json").read_text())["directions"]["down"]["out_of_frame"]
+        check("edge: keypoints outside the frame are counted, drawn as hidden, and the run continues",
+              len(gone) >= 2 and rep_oof == [len(gone)] and not any(p["visible"] for p in gone),
+              ([p["name"] for p in gone], rep_oof))
+    else:
+        check("edge: a run with keypoints outside the frame continues", False, r.stderr.strip()[-200:])
+
+    src = tmp / "blend_src"                                      # a .blend saved from the GLB as loaded
+    r = run(src, pin, "--frames", "1", "--debug-save-blend")
+    blend = src / "rig.blend"
+    if r.returncode == 0 and blend.is_file():
+        o = tmp / "blend_run"
+        r = run(o, pin, "--frames", "1", "--rig", str(blend))
+        ok = r.returncode == 0
+        if ok:
+            ka, kb = (json.loads((x / "down" / "still" / "keypoints.json").read_text())["points"] for x in (src, o))
+            ra, rb = (json.loads((x / "report.json").read_text()) for x in (src, o))
+            ok = (sorted(rb["meshes"]) == sorted(ra["meshes"]) and len(rb["meshes"]) == 22
+                  and max(abs(p["x"] - q["x"]) + abs(p["y"] - q["y"]) for p, q in zip(ka, kb)) < 1e-3)
+        check("edge: a .blend rig loads by appending, finds the armature and plays its clip as the GLB does", ok,
+              r.stderr.strip()[-200:])
+        r = run(tmp / "blend_nowalk", pin, "--frames", "1", "--rig", str(blend), "--clip", "nowalk")
+        check("edge: a clip the .blend lacks is refused on ai2, listing its actions", r.returncode != 0 and "nowalk" in r.stderr
+              and "walk" in r.stderr.replace("nowalk", "") and "idle" in r.stderr, r.stderr.strip()[-200:])
+    else:
+        check("edge: the GLB saves as a .blend fixture", False, r.stderr.strip()[-200:])
+
     for bone in ("head", "neck"):
         o = tmp / f"pose_{bone}"
         r = run(o, pin, "--frames", "1", "--debug-pose", f"{bone}:90")
@@ -426,6 +520,23 @@ def integration(tmp, pin):
         if bone == "head" and pts:
             check("visibility: the turned head's nose lies on the character's left (x < -0.04)", pts[0]["world"][0] < -0.04,
                   pts[0]["world"])
+
+
+def normal_axes_agree(depth, normal):
+    """Shares of figure pixels whose normal X and Y signs agree with the depth pass's slopes. Depth is near = white: a
+    surface turned to +X (right) recedes toward +x, so its value falls; image y runs down while camera +Y is up, so a
+    surface turned up comes nearer toward +y. Steep slopes (> 2000) are edges between parts and are skipped."""
+    d = depth.astype(float); fig = d > 0
+    nx, ny = normal[..., 0] / 255.0 * 2 - 1, normal[..., 1] / 255.0 * 2 - 1
+    gx, gy = np.zeros_like(d), np.zeros_like(d)
+    gx[:, 1:-1] = d[:, 2:] - d[:, :-2]; gy[1:-1, :] = d[2:, :] - d[:-2, :]
+    inx, iny = np.zeros_like(fig), np.zeros_like(fig)
+    inx[:, 1:-1] = fig[:, 2:] & fig[:, :-2] & fig[:, 1:-1]; iny[1:-1, :] = fig[2:, :] & fig[:-2, :] & fig[1:-1, :]
+    sx = inx & (np.abs(nx) > 0.3) & (np.abs(gx) > 4) & (np.abs(gx) < 2000)
+    sy = iny & (np.abs(ny) > 0.3) & (np.abs(gy) > 4) & (np.abs(gy) < 2000)
+    if sx.sum() < 500 or sy.sum() < 500:
+        return 0.0, 0.0
+    return float(np.mean(np.sign(nx[sx]) == -np.sign(gx[sx]))), float(np.mean(np.sign(ny[sy]) == np.sign(gy[sy])))
 
 
 def dilate(mask, n):
@@ -445,9 +556,9 @@ def main():
     a = ap.parse_args()
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
-        test_vendor(); test_table(); test_custom_draw(); test_cameras(); test_visibility()
+        test_vendor(); test_table(); test_armature(); test_custom_draw(); test_cameras(); test_visibility()
         test_depth_and_normals(); test_timing(); test_skeleton_draw(); test_png(tmp); test_safety(tmp)
-        test_runner_refusals(tmp); test_funcontrol_graph()
+        test_runner_refusals(tmp); test_remote_death(tmp); test_funcontrol_graph()
         if a.integration:
             integration(tmp, a.pin)
     failed = _results.count(False)

@@ -60,7 +60,7 @@ def check(a):
     for p in (a.rig, a.table):
         if not Path(p).is_file():
             raise Refusal(f"{p}: not a file")
-    ok, reason = may_write(a.out, [Path(a.rig).parent, Path(a.table).parent])
+    ok, reason = may_write(a.out, [a.rig, a.table])
     if not ok:
         raise Refusal(f"refusing to write: {reason}")
     actions = glb_actions(a.rig)
@@ -71,7 +71,7 @@ def check(a):
 
 def classify_log(log, exit_code):
     """The reason a remote run failed, or None. Checked in this order: a refusal the script printed, a traceback (quoting
-    its exception line), a non-zero exit, a missing done marker."""
+    its exception line), no exit status (`?`, the connection died), a non-zero exit, a missing done marker."""
     lines = log.splitlines()
     refused = [l for l in lines if l.startswith("CONTROL_RENDER_REFUSED:")]
     if refused:
@@ -80,6 +80,8 @@ def classify_log(log, exit_code):
         # An exception line names its class (`RuntimeError: …`); Blender's bare "Error: script failed" has none.
         raised = [l for l in lines if re.match(r"^[A-Za-z_][\w.]*(Error|Exception)\b.*: ", l)]
         return f"Blender raised: {raised[-1].strip() if raised else 'see the log'}"
+    if exit_code == "?":
+        return "the remote run ended without an exit status (the connection or the host died)"
     if exit_code != "0":
         return f"Blender exited {exit_code}"
     if DONE not in log:
@@ -118,6 +120,8 @@ def run(a):
             opts.append("--debug-raise")
         if a.debug_pose:
             opts += ["--debug-pose", a.debug_pose]
+        if a.debug_save_blend:
+            opts.append("--debug-save-blend")
         cmd = (f"cd {remote} && {a.pin} {BLENDER} -b --python-exit-code 1 --python render_control.py -- "
                + " ".join(shlex.quote(o) for o in opts) + " > blender.log 2>&1; echo EXIT=$?")
         res = ssh(a.host, cmd)
@@ -132,7 +136,9 @@ def run(a):
         return json.loads((out / "report.json").read_text())
     finally:
         if may_remove_remote(remote):
-            ssh(a.host, f"rm -rf -- {shlex.quote(remote)}")
+            rm = ssh(a.host, f"rm -rf -- {shlex.quote(remote)}")
+            if rm.returncode != 0:
+                print(f"control_render: could not remove {remote} on {a.host}: {rm.stderr.strip()}", file=sys.stderr)
         else:
             print(f"control_render: left {remote!r} on {a.host}; it is not a path this runner removes", file=sys.stderr)
 
@@ -157,6 +163,7 @@ def parser():
     ap.add_argument("--host", default="ai2"); ap.add_argument("--pin", default="", help="the reeve claim's pin: prefix")
     ap.add_argument("--debug-raise", action="store_true", help=argparse.SUPPRESS)
     ap.add_argument("--debug-pose", help=argparse.SUPPRESS)
+    ap.add_argument("--debug-save-blend", action="store_true", help=argparse.SUPPRESS)
     return ap
 
 

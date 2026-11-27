@@ -5,18 +5,18 @@ from pathlib import Path
 MKTEMP_DIR = re.compile(r"/tmp/tmp\.[A-Za-z0-9]{10}")
 
 
-def may_write(out, protected):
-    """(allowed, reason). Refuses an output folder that is, is inside, or contains a protected folder (the rig's and the
-    table's folders), after resolving symlinks."""
+def may_write(out, sources):
+    """(allowed, reason). Refuses an output folder that is, is inside, or contains the folder of a source file (the rig
+    and the table), after resolving symlinks. A symlinked source protects both its own folder and its target's."""
     o = Path(out).resolve()
-    for p in protected:
-        q = Path(p).resolve()
-        if o == q:
-            return False, f"output {out} is the protected folder {p}"
-        if q in o.parents:
-            return False, f"output {out} is inside the protected folder {p}"
-        if o in q.parents:
-            return False, f"output {out} contains the protected folder {p}"
+    for s in sources:
+        for q in sorted({Path(s).absolute().parent.resolve(), Path(s).resolve().parent}):
+            if o == q:
+                return False, f"output {out} is the protected folder {q} (of {s})"
+            if q in o.parents:
+                return False, f"output {out} is inside the protected folder {q} (of {s})"
+            if o in q.parents:
+                return False, f"output {out} contains the protected folder {q} (of {s})"
     return True, "ok"
 
 

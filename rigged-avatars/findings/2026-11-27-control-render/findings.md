@@ -52,9 +52,11 @@ normals and a key-colour mannequin, in Clamor's eight dimetric directions (WI 27
   - depth shading is steady (near = white);
   - the normals read as camera-facing;
   - the mannequin's background is flat key.
-- **Measured** (by `test_control_render.py --integration`, 100 checks):
+- **Measured** (by `test_control_render.py --integration`):
   - every pixel 2 px or more from the figure is exactly (255, 0, 255), and `2d/cliptools` mattes it cleanly;
   - the nose pixel's depth agrees with the nose's recorded depth to within 18 of 65535;
+  - the normal pass's X and Y signs agree with the depth pass's slopes in at least 97% of the sampled figure pixels, so
+    +X runs right and +Y up;
   - no keypoint leaves the frame.
 - **Render time:** about 5 s per direction for 16 frames, and 25 s for 81 frames, on four CPU cores.
 - **What failed or surprised:**
@@ -65,8 +67,9 @@ normals and a key-colour mannequin, in Clamor's eight dimetric directions (WI 27
 
 ## Repeatability
 
-- Deterministic: the same command gives the same keypoints and depth range. Cycles renders with one sample for depth and
-  normals, and 16 for the mannequin.
+- Deterministic: re-running the `down` walk of step 1 (16 frames) gave the same near and far, the same keypoints, and
+  pixel-identical PNGs in all four passes (Code Review, 2026-11-27). Cycles renders with one sample for depth and normals,
+  and 16 for the mannequin.
 
 ## Next
 

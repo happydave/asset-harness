@@ -50,6 +50,7 @@ def args():
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--debug-raise", action="store_true", help="test only: raise after the first frame")
     ap.add_argument("--debug-pose", help="test only: BONE:DEG, an extra turn about `up` at the still frame")
+    ap.add_argument("--debug-save-blend", action="store_true", help="test only: also save the loaded rig as OUT/rig.blend")
     return ap.parse_args(argv)
 
 
@@ -68,12 +69,8 @@ def load_rig(path, armature_name):
                 bpy.context.scene.collection.objects.link(o)
     else:
         raise Refusal(f"{path}: rig must be .glb, .gltf or .blend")
-    arms = [o for o in bpy.context.scene.objects if o.type == "ARMATURE"]
-    if armature_name:
-        arms = [o for o in arms if o.name == armature_name] or arms
-    if len(arms) != 1:
-        raise Refusal(f"{path}: {len(arms)} armatures ({', '.join(o.name for o in arms)}); name one in the table's `armature`")
-    arm = arms[0]
+    arms = {o.name: o for o in bpy.context.scene.objects if o.type == "ARMATURE"}
+    arm = arms[keypoints.pick_armature(arms, armature_name)]
 
     def under(o):
         p = o.parent
@@ -295,7 +292,7 @@ def pose_still(scene, arm, still, debug_pose, up):
     bpy.context.view_layer.update()
 
 
-def render_frame(scene, dg_meshes, cam, arm, table, a, mats, near, far, outdir, stem, key, width, height, projection):
+def render_frame(scene, cam, arm, table, mats, near, far, outdir, stem, key, width, height, projection):
     pts, vis, rows, oof = frame_keypoints(scene, cam, arm, table, width, height, projection)
     pngio.write_png(outdir / "skeleton" / f"{stem}.png",
                     passes.draw_skeleton(pts, vis, table["limb_index"], table["colours_rgb"], height, width))
@@ -324,6 +321,9 @@ def main():
     w, h = (int(v) for v in a_.size.lower().split("x"))
     table = keypoints.load_table(a_.table)
     arm, meshes, helpers = load_rig(a_.rig, table.get("armature"))
+    if a_.debug_save_blend:                            # a .blend fixture holding the rig as loaded
+        Path(a_.out).mkdir(parents=True, exist_ok=True)
+        bpy.ops.wm.save_as_mainfile(filepath=str(Path(a_.out).resolve() / "rig.blend"), copy=True)
     keypoints.check_bones(table, set(arm.data.bones.keys()))
     scene = bpy.context.scene
     act, ca, cb = set_clip(arm, a_.clip)
@@ -375,15 +375,14 @@ def main():
         frames, oof_counts, z_signs, t0 = [], [], set(), time.time()
         for k, t in enumerate(times):
             set_time(scene, t)
-            rows, oof, zs = render_frame(scene, None, cam, arm, table, a_, mats, near, far, d_out, f"f_{k:04d}", key, w, h,
-                                     a_.projection)
+            rows, oof, zs = render_frame(scene, cam, arm, table, mats, near, far, d_out, f"f_{k:04d}", key, w, h, a_.projection)
             frames.append({"k": k, "source_time": t, "out_of_frame": oof, "points": rows}); oof_counts.append(oof)
             z_signs.add(zs)
             if a_.debug_raise and first:
                 raise RuntimeError("debug-raise: injected after the first frame")
             first = False
         pose_still(scene, arm, still, a_.debug_pose, up)
-        srows, soof, _ = render_frame(scene, None, cam, arm, table, a_, mats, near, far, d_out / "still", "still", key, w, h,
+        srows, soof, _ = render_frame(scene, cam, arm, table, mats, near, far, d_out / "still", "still", key, w, h,
                                    a_.projection)
         for sub in PASSES:                                # render_frame writes still/<pass>/still.png; flatten
             src = d_out / "still" / sub / "still.png"
@@ -404,6 +403,6 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except Refusal as e:
+    except (Refusal, keypoints.TableError) as e:
         print(f"CONTROL_RENDER_REFUSED: {e}")
         sys.exit(2)

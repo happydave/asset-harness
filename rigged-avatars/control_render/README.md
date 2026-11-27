@@ -29,7 +29,10 @@ reeve release ai2 --wi <WI>
   - unknown directions;
   - sizes that are not multiples of 16;
   - a GLB clip name it lacks, with the clip names it has;
-  - an `--out` that is, is inside, or contains the rig's or the table's folder.
+  - an `--out` that is, is inside, or contains the rig's or the table's folder (for a symlinked file, its target's folder
+    too).
+- **What it refuses on `ai2`, before rendering:** a clip a `.blend` rig lacks, a still frame outside the clip, and a table
+  that does not fit the rig (a missing bone, or an armature it cannot pick).
 - **Output:** `OUT/<direction>/{skeleton,depth,normal,mannequin}/f_NNNN.png`, `keypoints.json` (per frame: pixel x and y
   with y downward, camera-space depth, `visible`), `still/` (`--still-frame N`, default the clip's start) and
   `OUT/report.json` (camera, framing, depth range, out-of-frame counts, render seconds).
@@ -47,6 +50,8 @@ reeve release ai2 --wi <WI>
 - **`coco18` tables** hold the 18 COCO points by name and in order, and take their limbs and colours from comfy-sprite-lab's
   tables (`vendor/comfy_sprite_lab/`, MIT).
 - **`custom` tables** (a non-biped rig) name their own `limbs` and give `max(limbs, points)` `colours`.
+- **`armature`** (optional) names the armature to use. A rig with several needs it, and a named armature the rig lacks
+  is refused.
 - **`forward`, `up` and `right`** are the rig's anatomical axes. **Map points by anatomy, never by bone suffix:** the
   robot faces +Y, so its `.L` bones (at +X) are its anatomical right.
 
@@ -69,5 +74,5 @@ rigged-avatars/control_render/.venv/bin/python -B rigged-avatars/control_render/
 rigged-avatars/control_render/.venv/bin/python -B rigged-avatars/control_render/test_control_render.py --integration --pin "taskset -c 28-31"
 ```
 
-The integration checks render the robot on `ai2` (about 50 s) and need a reeve claim there. They also run
+The integration checks render the robot on `ai2` (about 75 s) and need a reeve claim there. They also run
 `2d/cliptools`' matte on the mannequin pass, so that tool's venv must exist.
