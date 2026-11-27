@@ -14,7 +14,8 @@ Pipeline (discover.md Direction A + the research findings it enforces):
   4. Hand-keyed motion (idle + walk) — authored, not sourced from any mocap / text-to-motion corpus
      (those are non-commercially licensed; see discover.md). So the motion data is ours and clean.
 
-Authoring frame: Blender-native **Z-up** (character stands along +Z, faces +Y, +X is its left).
+Authoring frame: Blender-native **Z-up** (character stands along +Z, faces +Y, so +X is its right:
+the `.L` bones, at +X, are its anatomical right side).
 The default glTF exporter's +Y-up conversion yields the engine contract: **+Y up, metres**.
 
 Outputs under <out>/:
@@ -53,6 +54,7 @@ def assign(o, m):
 
 # ---- primitives (authored at world position; Z-up) -------------------------
 def box(name, sx, sy, sz, loc, m):
+    """A box centred on loc with edges sx/2, sy/2, sz/2: a size-1 cube scaled by half each argument."""
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
     o = bpy.context.active_object; o.name = name
     o.scale = (sx / 2, sy / 2, sz / 2)
