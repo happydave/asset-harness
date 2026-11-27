@@ -42,6 +42,13 @@ def build(rows, names, out_dir, name, fps, pal=None):
     descr = {"frames": frames, "meta": {"app": "asset-harness", "image": f"{name}.png", "format": "RGBA8888",
                                         "size": {"w": sheet.shape[1], "h": sheet.shape[0]}, "scale": 1,
                                         "frameTags": tags}}
+    if pal is not None:
+        op = sheet[..., 3] > 0
+        code = lambda c: (c[..., 0].astype(np.int64) << 16) | (c[..., 1].astype(np.int64) << 8) | c[..., 2]
+        stray = np.setdiff1d(np.unique(code(sheet[..., :3][op])), code(np.asarray(pal)))
+        if len(stray):
+            raise ClipError(f"{name}: {len(stray)} colour(s) in the frames are not in the palette, e.g. #{int(stray[0]):06x}; "
+                            f"finish the frames with this palette first")
     Image.fromarray(sheet, "RGBA").save(out_dir / f"{name}.png")
     (out_dir / f"{name}.json").write_text(json.dumps(descr, indent=1))
     if pal is not None:

@@ -36,6 +36,8 @@ def pivot(alpha, mode):
 
 
 def build_profile(anchor_rgba, anchor_path, target_height, key):
+    if not target_height > 0:
+        raise ClipError(f"target height {target_height}: must be above 0")
     b = bbox(anchor_rgba[..., 3])
     if b is None:
         raise ClipError(f"{anchor_path}: the anchor has no opaque pixel after matting")

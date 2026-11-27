@@ -483,6 +483,40 @@ def refused_unchanged(name, args, folder):
           r.stderr.strip()[-160:])
 
 
+def test_test_findings(tmp):
+    """Refusals added at Test (test.md findings 1 to 4)."""
+    import cliptools
+    f = rgba(8, 8); f[2:6, 2:6] = (200, 30, 30, 255)
+    msg = raises(atlas.build, [[f]], ["walk"], tmp / "badpal", "walk", 10, np.array([[30, 30, 200]], np.uint8))
+    check("test 1: atlas refuses frames whose colours are not in the palette", msg is not None and "not in the palette" in msg, msg)
+    check("test 1: and writes nothing", not (tmp / "badpal" / "walk.png").exists())
+
+    anchor = figure64(); ap = tmp / "anchors4" / "a.png"; ap.parent.mkdir(); Image.fromarray(anchor).save(ap)
+    for h in (0, -5):
+        msg = raises(register.build_profile, anchor, ap, h, "magenta")
+        check(f"test 2: target height {h} is refused", msg is not None and "above 0" in msg, msg)
+
+    clip = synthetic_clip(tmp / "clip4"); anc = tmp / "anchors4" / "start.png"
+    Image.open(clip / "f_0.png").save(anc)
+    first = tmp / "run4a"
+    r = cli("run", clip, first, "--anchor", anc, "--target-height", 144, "--kcentroid", 8, "--frames", 6)
+    r2 = cli("run", clip, tmp / "run4b", "--profile", first / "profile.json", "--anchor", anc, "--target-height", 144,
+             "--kcentroid", 8, "--frames", 6)
+    check("test 3: run refuses --profile together with --anchor", r.returncode == 0 and r2.returncode != 0
+          and "not both" in r2.stderr and not (tmp / "run4b").exists(), r2.stderr.strip())
+
+    real = cliptools.qc.absent_colours
+    def refuse(*a, **k):
+        raise ClipError("late refusal injected by the test")
+    cliptools.qc.absent_colours = refuse
+    try:
+        rc = cliptools.main(["run", str(clip), str(tmp / "run4c"), "--anchor", str(anc), "--target-height", "144",
+                             "--kcentroid", "8", "--frames", "6"])
+    finally:
+        cliptools.qc.absent_colours = real
+    check("test 4: a refusal while measuring leaves no output folder", rc != 0 and not (tmp / "run4c").exists(), rc)
+
+
 def test_cli(tmp):
     clip = synthetic_clip(tmp / "cliprun")
     anchor = tmp / "anchors" / "start.png"; anchor.parent.mkdir(exist_ok=True)
@@ -574,6 +608,7 @@ def main():
         test_qc(tmp)
         test_safety(tmp)
         test_cli(tmp)
+        test_test_findings(tmp)
     failed = _results.count(False)
     print(f"\n{len(_results) - failed}/{len(_results)} checks passed")
     return 1 if failed else 0

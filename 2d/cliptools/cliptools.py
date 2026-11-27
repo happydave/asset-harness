@@ -152,6 +152,8 @@ def cmd_qc(a):
 def cmd_run(a):
     d = _down(a)
     prof = None
+    if a.profile and (a.anchor or a.target_height):
+        raise ClipError("give --profile, or --anchor with --target-height, not both")
     if a.profile:
         prof = register.load_profile(a.profile, a.key)
         anchor_path = Path(prof["anchor"])
@@ -177,18 +179,12 @@ def cmd_run(a):
         registered.append(r); shifts.append({"frame": names[i], **rep})
     finished = [finish.finish(f, a.key, a.loose, a.tight, d["mode"], d["f"], d["size"], a.erode, names[i])
                 for f, i in zip(registered, cyc["picks"])]
-    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    out = Path(a.out)
     if a.palette:
         pal, pal_path = palettes.load(a.palette), a.palette
     else:
         pal, pal_path = finish.build_palette([finished], a.colors, a.merge), str(out / "palette.json")
-        palettes.save(pal, pal_path)
     final = finish.assign(finished, pal, a.hold)
-    if not a.profile:
-        register.save_profile(prof, out / "profile.json")
-    save_frames(final, out / "frames", [f"{k:02d}_{names[i]}" for k, i in enumerate(cyc["picks"])])
-    name = a.name or Path(a.clip).name
-    atlas.build([final], [name], out, name, a.fps, pal)
     anchor_rgba = _anchor_matted(anchor_path, a)
     period = cyc["period"] if not cyc["fell_back"] else None
     report = {
@@ -206,6 +202,15 @@ def cmd_run(a):
             "flicker": {"stage": "finished, palette-assigned frames", **qc.flicker(final, not a.one_shot)},
         },
     }
+    # Everything above can refuse; nothing is written until it has all passed.
+    out.mkdir(parents=True, exist_ok=True)
+    if not a.palette:
+        palettes.save(pal, pal_path)
+    if not a.profile:
+        register.save_profile(prof, out / "profile.json")
+    save_frames(final, out / "frames", [f"{k:02d}_{names[i]}" for k, i in enumerate(cyc["picks"])])
+    name = a.name or Path(a.clip).name
+    atlas.build([final], [name], out, name, a.fps, pal)
     (out / "report.json").write_text(json.dumps(report, indent=1))
     return report
 
