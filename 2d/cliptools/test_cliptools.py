@@ -1,0 +1,557 @@
+#!/usr/bin/env python3
+"""Checks for cliptools — plain python, no pytest. Run with the track's venv:
+
+    2d/cliptools/.venv/bin/python 2d/cliptools/test_cliptools.py
+
+Exits 0 when every check passes, 1 otherwise. Fixtures are synthetic and built in a temporary folder.
+"""
+import hashlib
+import json
+import math
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import atlas  # noqa: E402
+import cycle  # noqa: E402
+import finish  # noqa: E402
+import matte  # noqa: E402
+import qc  # noqa: E402
+import register  # noqa: E402
+from clipio import ClipError, load_clip, save_frames  # noqa: E402
+from safety import may_write  # noqa: E402
+from vendor.comfy_sprite_lab import palette as palettes  # noqa: E402
+
+MAGENTA = (255, 0, 255)
+_results = []
+
+
+def check(name, cond, detail=""):
+    _results.append(bool(cond))
+    print(f"[{'PASS' if cond else 'FAIL'}] {name}{' - ' + str(detail) if detail else ''}")
+
+
+def raises(fn, *args, **kw):
+    """The refusal message, or None when fn returns or fails some other way (printed, so it can be read)."""
+    try:
+        fn(*args, **kw)
+    except ClipError as e:
+        return str(e)
+    except Exception as e:  # noqa: BLE001
+        print(f"       (raised {type(e).__name__}: {e}, not a refusal)")
+    return None
+
+
+def canvas(w, h, colour=MAGENTA):
+    a = np.zeros((h, w, 3), np.uint8); a[:] = colour
+    return a
+
+
+def rgba(w, h):
+    return np.zeros((h, w, 4), np.uint8)
+
+
+def cli(*args):
+    return subprocess.run([sys.executable, str(HERE / "cliptools.py"), *map(str, args)], capture_output=True, text=True)
+
+
+# --- vendored code -------------------------------------------------------------------------------------------------
+
+def test_vendor():
+    want = {"LICENSE": "92b0f07a4ba02a62b05d5cad2b1f18504ba1c5e486cf110971c39ada5d5e0aa3",
+            "palette.py": "a7dc6b38c00d03fe863bdb27dad5c21ffb6fab515f23e918a347a5d24a959c26",
+            "pixelops.py": "c5d21cdb9efaecb577c5aca9f117fdee5268d1f66a2c3352430e7fbf0728f027"}
+    for name, sha in want.items():
+        got = hashlib.sha256((HERE / "vendor" / "comfy_sprite_lab" / name).read_bytes()).hexdigest()
+        check(f"vendor: {name} is byte-identical to d08fffd", got == sha, got[:12])
+
+
+# --- matte ---------------------------------------------------------------------------------------------------------
+
+def test_matte():
+    # 1. Two bands
+    a = canvas(64, 64)
+    yy, xx = np.mgrid[:64, :64]; r = np.hypot(yy - 32, xx - 32)
+    a[(r <= 20) & (r > 10)] = (128, 128, 128)
+    a[30:34, 30:34] = (170, 110, 160)                 # enclosed in the ring's hole, key excess 50
+    a[30:34, 0:4] = (170, 110, 160)                   # touching the left border
+    m = matte.matte(a, "magenta", 35, 70, 0)[..., 3]
+    hole = (r <= 10); hole[30:34, 30:34] = False
+    check("matte 1: the hole's pure magenta is cleared", (m[hole] == 0).all())
+    check("matte 1: the enclosed key-leaning patch is kept", (m[30:34, 30:34] == 255).all())
+    check("matte 1: the border-connected key-leaning patch is cleared", (m[30:34, 0:4] == 0).all())
+    check("matte 1: the ring is kept", (m[(r <= 20) & (r > 10)] == 255).all())
+
+    # 2. Drifted key
+    a = canvas(64, 64); a[:, 32:] = (150, 0, 255); a[10:14, :] = (255, 120, 200)
+    a[20:44, 24:40] = (128, 128, 128)
+    m = matte.matte(a, "magenta", 35, 70, 2)[..., 3]
+    fig = np.zeros((64, 64), bool); fig[20:44, 24:40] = True
+    check("matte 2: drifted purple and pink background are cleared", (m[~fig] == 0).all())
+    check("matte 2: the figure is kept", (m[fig] == 255).all())
+
+    # 3. Despill, magenta
+    a = canvas(64, 64); a[16:48, 16:48] = (160, 120, 150); a[17:47, 17:47] = (128, 128, 128)
+    a[23, 23] = (160, 120, 150)                       # 6 px inside the figure
+    o = matte.matte(a, "magenta", 35, 70, 2)
+    check("matte 3: the rim is despilled to (130, 120, 120)", tuple(o[16, 30, :3]) == (130, 120, 120), tuple(o[16, 30, :3]))
+    check("matte 3: the rim is kept", o[16, 30, 3] == 255)
+    check("matte 3: the interior pixel is unchanged", tuple(o[23, 23, :3]) == (160, 120, 150), tuple(o[23, 23, :3]))
+
+    # 4. Green key
+    a = canvas(64, 64, (0, 190, 60)); a[16:48, 16:48] = (100, 130, 90); a[17:47, 17:47] = (128, 128, 128)
+    o = matte.matte(a, "green", 35, 70, 2)
+    check("matte 4: the green background is cleared", (o[0:16, :, 3] == 0).all())
+    check("matte 4: the rim is kept and despilled to (100, 100, 90)",
+          o[16, 30, 3] == 255 and tuple(o[16, 30, :3]) == (100, 100, 90), tuple(o[16, 30, :3]))
+
+    # Edge case: a frame the matte clears entirely
+    msg = raises(matte.matte, canvas(16, 16), "magenta", 35, 70, 2, "f_0007.png")
+    check("matte: a fully cleared frame is refused, naming it", msg is not None and "f_0007.png" in msg, msg)
+
+
+# --- cycle ---------------------------------------------------------------------------------------------------------
+
+def walker(stride_fn, n_frames, period, w=96, h=96):
+    """RGBA frames: a body and two legs of different widths whose centres sit stride/2 either side of the body."""
+    out = []
+    for t in range(n_frames):
+        s = stride_fn(t % period)
+        f = rgba(w, h); f[20:60, 40:56] = (90, 90, 90, 255)
+        lx = round(48 - s / 2); rx = round(48 + s / 2)
+        f[60:84, lx - 2:lx + 2] = (200, 60, 60, 255)  # left leg, 4 px
+        f[60:84, rx - 3:rx + 3] = (60, 60, 200, 255)  # right leg, 6 px
+        out.append(f)
+    return out
+
+
+def test_cycle():
+    f1 = walker(lambda k: 12 * math.sin(2 * math.pi * k / 12), 33, 12)
+    rep = cycle.pick(f1, 8, True, "side")
+    check("cycle 1: P = 12, not the half period 6 or the double 24", rep["period"] == 12, rep["period"])
+
+    f2 = walker(lambda k: 4 + 12 * math.sin(2 * math.pi * (k - 2) / 12), 33, 12)
+    rep = cycle.pick(f2, 6, True, "side")
+    check("cycle 2: the first pick is the stride peak, frame 5", rep["picks"][0] == 5, rep["picks"])
+    check("cycle 2: picks step by 2", rep["picks"] == [5, 7, 9, 11, 13, 15], rep["picks"])
+
+    f3 = []
+    for t in range(20):
+        f = rgba(100, 80); x, y = (t % 5) * 20, (t // 5) * 20
+        f[y + 2:y + 18, x + 2:x + 18] = (128, 128, 128, 255); f3.append(f)
+    rep = cycle.pick(f3, 8, True, "side")
+    check("cycle 3: no repeat falls back", rep["fell_back"] is True, rep.get("reason"))
+    check("cycle 3: fallback indices 0, 2, 5, 7, 10, 12, 14, 17", rep["picks"] == [0, 2, 5, 7, 10, 12, 14, 17], rep["picks"])
+
+    rep = cycle.pick(f1[:25], 4, False, "side")
+    check("cycle 4: one-shot picks 0, 6, 12, 18", rep["picks"] == [0, 6, 12, 18], rep["picks"])
+
+    f5 = walker(lambda k: 4 + 40 * math.sin(2 * math.pi * (k - 13) / 20), 33, 20)    # 40, not 12: one peak after rounding
+    rep = cycle.pick(f5, 4, True, "side")
+    check("cycle 5: P = 20", rep["period"] == 20, rep["period"])
+    check("cycle 5: picks 18, 23, 28, 13 (33 wraps back a cycle)", rep["picks"] == [18, 23, 28, 13], rep["picks"])
+
+    rep = cycle.pick(f1[:5], 8, True, "side")
+    check("cycle: a clip too short for any period falls back", rep["fell_back"] is True and rep["picks"] == [0, 0, 1, 2, 2, 2, 3, 4],
+          rep["picks"])
+
+
+# --- register ------------------------------------------------------------------------------------------------------
+
+def figure64(dx=0, dy=0, body_bottom=47, size=64):
+    f = rgba(size, size)
+    f[10 + dy:18 + dy, 28 + dx:36 + dx] = (220, 180, 150, 255)
+    f[18 + dy:body_bottom + 1 + dy, 26 + dx:38 + dx] = (60, 90, 160, 255)
+    return f
+
+
+def fig_bbox(f):
+    return register.bbox(f[..., 3])
+
+
+def test_register(tmp):
+    anchor_path = tmp / "anchor" / "anchor.png"; anchor_path.parent.mkdir()
+    anchor = figure64(); Image.fromarray(anchor).save(anchor_path)
+    prof = register.build_profile(anchor, anchor_path, 38, "magenta")
+    check("register: profile scale 1 for target 38", prof["scale"] == 1.0, prof["scale"])
+
+    out, rep = register.register(figure64(5, 3), prof, "foot", 4)
+    check("register 1: k-centroid shift snaps (-5, -3) to (-4, -4)", rep["shift"] == [-4, -4], rep["shift"])
+    check("register 1: figure sits (+1, -1) from the anchor", fig_bbox(out) == (27, 9, 38, 46), fig_bbox(out))
+    out, rep = register.register(figure64(5, 3), prof, "foot", 1)
+    check("register 1: smooth shift (-5, -3) matches the anchor", rep["shift"] == [-5, -3] and (out == anchor).all(), rep["shift"])
+
+    short = figure64(body_bottom=43)
+    _, rh = register.register(short, prof, "head", 1)
+    _, rf = register.register(short, prof, "foot", 1)
+    check("register 2: head mode shifts (0, 0)", rh["shift"] == [0, 0], rh["shift"])
+    check("register 2: foot mode shifts (0, +4)", rf["shift"] == [0, 4], rf["shift"])
+
+    big = rgba(128, 128); big[63:71, 60:68] = (220, 180, 150, 255); big[71:101, 58:70] = (60, 90, 160, 255)
+    big_path = tmp / "anchor" / "big.png"; Image.fromarray(big).save(big_path)
+    prof2 = register.build_profile(big, big_path, 76, "magenta")
+    zoom = np.asarray(Image.fromarray(big).resize((141, 141), Image.NEAREST))[6:134, 6:134].copy()   # about 1.1x
+    zb = fig_bbox(zoom); zh = zb[3] - zb[1] + 1
+    out, rep = register.register(zoom, prof2, "foot", 1)
+    b = fig_bbox(out); oh = b[3] - b[1] + 1
+    check("register 3: canvas stays 128x128", out.shape[:2] == (128, 128))
+    check("register 3: height is 2 x the zoomed frame's own (one scale, not per frame)", abs(oh - 2 * zh) <= 1,
+          f"zoomed {zh}, registered {oh}")
+    check("register 3: bottom row stays at y 100", b[3] == 100, b)
+
+    prof_path = tmp / "anchor_profile.json"; register.save_profile(prof, prof_path)
+    s1 = register.load_profile(prof_path)["scale"]; s2 = register.load_profile(prof_path)["scale"]
+    check("register 4: a saved profile gives both clips the same scale", s1 == s2 == prof["scale"])
+
+    prof4 = register.build_profile(anchor, anchor_path, 152, "magenta")
+    msg = raises(register.register, figure64(), prof4, "foot", 1, "f_0003.png")
+    over = None
+    if msg:
+        try:
+            over = int(msg.split(" by ")[1].split()[0])
+        except (IndexError, ValueError):
+            pass
+    check("register 5: past the canvas is refused on the top side", msg is not None and "top side" in msg and "f_0003.png" in msg, msg)
+    check("register 5: overshoot is 101 px (+-4)", over is not None and abs(over - 101) <= 4, over)
+
+    check("register: halves round away from zero", (register.snap(-2, 4), register.snap(2, 4), register.snap(-0.5, 1))
+          == (-4, 4, -1), (register.snap(-2, 4), register.snap(2, 4), register.snap(-0.5, 1)))
+
+    msg = raises(register.load_profile, prof_path, "green")
+    check("register: a profile for another key is refused", msg is not None and "key" in msg, msg)
+    msg = raises(register.register, figure64(size=48)[:48, :48], prof, "foot", 1, "small.png")
+    check("register: a frame of another working size is refused", msg is not None and "working size" in msg, msg)
+
+
+# --- finish --------------------------------------------------------------------------------------------------------
+
+def test_finish():
+    f = rgba(14, 14); f[2:12, 2:12, 3] = 255; f[..., :3] = 128
+    check("finish 1: erode 1 turns 10x10 into 8x8", int((finish.erode(f, 1)[..., 3] > 0).sum()) == 64)
+    check("finish 1: erode 0 keeps 10x10", int((finish.erode(f, 0)[..., 3] > 0).sum()) == 100)
+    g = f.copy(); g[7, 7, 3] = 0                      # the square's (5, 5)
+    check("finish 1: a hole leaves 59 with 4-adjacent erosion", int((finish.erode(g, 1)[..., 3] > 0).sum()) == 59,
+          int((finish.erode(g, 1)[..., 3] > 0).sum()))
+
+    edge = rgba(10, 10); edge[..., 3] = 255
+    check("finish 1: the frame edge counts as transparent", int((finish.erode(edge, 1)[..., 3] > 0).sum()) == 64)
+    thin = rgba(64, 64); thin[8:56, 32:40] = (128, 128, 128, 255)    # one k-centroid block wide: 1 px at the final scale
+    check("finish: the one-block figure survives the re-key", (finish.finish(thin, "magenta", 35, 70, "kcentroid", 8, None, 0)[..., 3] > 0).any())
+    msg = raises(finish.finish, thin, "magenta", 35, 70, "kcentroid", 8, None, 1, "f_0009.png")
+    check("finish: a figure erosion empties is refused, naming the frame", msg is not None and "f_0009.png" in msg
+          and "after erode 1" in msg, msg)
+
+    reg = rgba(64, 64); reg[16:48, 16:40] = (128, 128, 128, 255)
+    out = finish.finish(reg, "magenta", 35, 70, "kcentroid", f=8, erode_px=0)
+    op = out[..., 3] > 0
+    check("finish 2: no opaque output pixel keeps a tight key excess", (matte.key_excess(out, "magenta")[op] < 70).all())
+    check("finish 2: background is cleared and the figure kept", int(op.sum()) == 4 * 3 and (out[2:6, 2:5, 3] == 255).all(),
+          int(op.sum()))
+    msg = raises(finish.downscale, np.zeros((60, 64, 3), np.uint8), "kcentroid", 8, None, "f_0001.png")
+    check("finish: k-centroid on a size not divisible by f is refused", msg is not None and "60" in msg and "8" in msg, msg)
+
+    c1 = rgba(8, 8); c1[2:6, 2:6] = (200, 30, 30, 255)
+    c2 = rgba(8, 8); c2[2:6, 2:6] = (204, 31, 29, 255)
+    pal = finish.build_palette([[c1], [c2]], 32, 0.04)
+    a1, a2 = finish.assign([c1], pal)[0], finish.assign([c2], pal)[0]
+    used = {tuple(p) for p in np.concatenate([a1[..., :3][a1[..., 3] > 0], a2[..., :3][a2[..., 3] > 0]])}
+    check("finish 3: two near reds merge into one palette colour", len(pal) == 1 and len(used) == 1, (len(pal), used))
+    check("finish 3: every opaque pixel is a palette colour", used <= {tuple(p) for p in pal})
+
+    gp = np.array([[100, 100, 100], [104, 104, 104]], np.uint8)
+    h0 = rgba(2, 2); h0[..., 3] = 255; h0[..., :3] = 100
+    h1 = h0.copy(); h1[..., :3] = 103                 # nearer the lighter shade, within the hold of the darker
+    held = finish.assign([h0, h1], gp, 0.02)[1]; free = finish.assign([h0, h1], gp, 0.0)[1]
+    check("finish: the temporal hold keeps the previous shade", tuple(held[0, 0, :3]) == (100, 100, 100)
+          and tuple(free[0, 0, :3]) == (104, 104, 104), (tuple(held[0, 0, :3]), tuple(free[0, 0, :3])))
+
+
+# --- atlas ---------------------------------------------------------------------------------------------------------
+
+def test_atlas(tmp):
+    rows = []
+    for r in range(2):
+        row = []
+        for c in range(3):
+            f = rgba(16, 24); f[4:20, 4:12] = ((40 * (r * 3 + c)) % 256, 100, 50, 255); row.append(f)
+        rows.append(row)
+    d = atlas.build(rows, ["walk", "idle"], tmp / "atlas", "test", 10)
+    sheet = Image.open(tmp / "atlas" / "test.png")
+    check("atlas 1: sheet is 48x48", sheet.size == (48, 48), sheet.size)
+    fr = d["frames"]["idle_2"]["frame"]
+    check("atlas 1: row 1, column 2 is at x 32, y 24", (fr["x"], fr["y"]) == (32, 24), fr)
+    check("atlas 1: every duration is 100", all(v["duration"] == 100 for v in d["frames"].values()))
+    tags = [(t["from"], t["to"]) for t in d["meta"]["frameTags"]]
+    check("atlas 1: frameTags 0-2 and 3-5", tags == [(0, 2), (3, 5)], tags)
+    check("atlas 1: build_atlas.py's frame and meta keys",
+          set(d["frames"]["walk_0"]) >= {"frame", "rotated", "trimmed", "spriteSourceSize", "sourceSize"}
+          and set(d["meta"]) >= {"app", "image", "format", "size", "scale"})
+
+    colours = [rows[r][c][6, 6, :3] for r in range(2) for c in range(3)]
+    pal = np.array(colours, np.uint8)
+    atlas.build(rows, ["walk", "idle"], tmp / "atlas2", "test", 10, pal)
+    check("atlas 2: the indexed PNG and palette strip are written", (tmp / "atlas2" / "test_indexed.png").is_file()
+          and (tmp / "atlas2" / "test_palette.png").is_file())
+    if not (tmp / "atlas2" / "test_indexed.png").is_file():
+        return
+    idx = np.asarray(Image.open(tmp / "atlas2" / "test_indexed.png"))
+    sh = np.asarray(Image.open(tmp / "atlas2" / "test.png"))
+    ok_t = (idx[sh[..., 3] == 0] == 0).all()
+    ok_c = all((idx[(sh[..., :3] == pal[i]).all(-1) & (sh[..., 3] > 0)] == i + 1).all() for i in range(len(pal)))
+    check("atlas 2: index 0 exactly where alpha is 0", ok_t and (idx[sh[..., 3] > 0] > 0).all())
+    check("atlas 2: palette entry i decodes to index i + 1", ok_c)
+
+    msg = raises(atlas.build, rows, ["frames", "frames"], tmp / "atlas3", "test", 10)
+    check("atlas: repeated row names are refused, naming them", msg is not None and "frames" in msg, msg)
+    msg = raises(atlas.build, rows, ["walk"], tmp / "atlas4", "test", 10)
+    check("atlas: a row-name count other than the clip count is refused", msg is not None and "1 row names for 2" in msg,
+          msg)
+
+
+# --- qc ------------------------------------------------------------------------------------------------------------
+
+def test_qc(tmp):
+    A, B, C = (10, 10, 10), (200, 10, 10), (10, 200, 10)
+    fr = [rgba(10, 10) for _ in range(3)]
+    for f in fr:
+        f[..., 3] = 255; f[..., :3] = (90, 90, 90)
+    for i in range(5):
+        fr[0][0, i, :3], fr[1][0, i, :3], fr[2][0, i, :3] = A, B, A
+        fr[0][1, i, :3], fr[1][1, i, :3], fr[2][1, i, :3] = A, B, C
+    rl = qc.flicker(fr, True); ro = qc.flicker(fr, False)
+    check("qc 1: loop flicker is 5/300", abs(rl["value"] - 5 / 300) < 1e-4, rl["value"])
+    check("qc 1: one-shot flicker is 5/100", abs(ro["value"] - 0.05) < 1e-4, ro["value"])
+    tl = [(d["start"], d["blinks"], d["opaque"]) for d in rl.get("per_triple", [])]
+    to = [(d["start"], d["blinks"], d["opaque"]) for d in ro.get("per_triple", [])]
+    check("qc 1: flicker reports each triple's blinks and opaque pixels", tl == [(0, 5, 100), (1, 0, 100), (2, 0, 100)]
+          and to == [(0, 5, 100)] and rl["frames"] == 3 and rl["opaque_pixels"] == 300, (tl, to))
+
+    many = rgba(20, 15); many[..., 3] = 255
+    many[..., 0] = np.arange(300).reshape(15, 20) % 256; many[..., 1] = np.arange(300).reshape(15, 20) // 256
+    r = qc.flicker([many, many, many], True)
+    check("qc 2: flicker on 300 distinct colours is not applicable", r["value"] is None and "not applicable" in r["status"], r["status"])
+
+    anc = rgba(10, 10); anc[..., 3] = 255; anc[:, :5, :3] = (200, 30, 30); anc[:, 5:, :3] = (30, 30, 200)
+    f = rgba(10, 10); f[..., 3] = 255; f[..., :3] = (205, 32, 30)
+    f[8, :, :3] = (200, 30, 30); f[9, :, :3] = (30, 200, 30)
+    r = qc.absent_colours([f], anc, 0.08)
+    check("qc 3: colours absent from the anchor: 0.10", abs(r["value"] - 0.10) < 1e-9, r["value"])
+    check("qc 3: the per-frame shares behind it", r.get("per_frame") == [r["value"]] and r["opaque_pixels"] == 100,
+          r.get("per_frame"))
+
+    def col(h):
+        g = rgba(20, 70); g[70 - h:70, 5:15] = (128, 128, 128, 255); return g
+    c1 = [50, 52, 54, 52, 50, 48, 46, 48]; c2 = [53, 55, 57, 55, 53, 51, 49, 51]
+    r = qc.wobble([col(h) for h in c1 + c2], 8)
+    check("qc 4: wobble 0.0652 one cycle apart", abs(r["value"] - 0.0652) < 1e-3, r["value"])
+    pairs = r.get("per_pair", [])
+    check("qc 4: the per-pair ratios and per-frame heights behind it", len(pairs) == 8 and max(pairs) == r["value"]
+          and r.get("per_frame_height") == c1 + c2, pairs)
+    r0 = qc.wobble([col(h) for h in c1 + c1], 8)
+    check("qc 4: wobble 0 on two equal cycles", r0["value"] == 0, r0["value"])
+    rr = qc.wobble([col(h) for h in c1 + c1], None)
+    check("qc 4: without a period, the range 0.16", abs(rr["value"] - 0.16) < 1e-9, rr["value"])
+    try:
+        rn = qc.wobble([col(h) for h in c1], 8)
+    except Exception as e:  # noqa: BLE001
+        rn = {"value": None, "status": f"raised {type(e).__name__}"}
+    check("qc 4: one cycle with P = 8 is not measured", rn["value"] is None and "not measured" in rn["status"], rn["status"])
+
+    frames = []
+    for t in range(5):
+        g = rgba(160, 120)
+        g[10:107, 20:40] = (128, 128, 128, 255)           # body, rows 10-106; ground row 109
+        x = 40 + 2 * t; g[107:110, x:x + 10] = (50, 50, 50, 255)
+        x2 = 60 + 10 * t; g[97:100, x2:x2 + 10] = (50, 50, 50, 255)
+        frames.append(g)
+    r = qc.foot_slide(frames)
+    check("qc 5: 4 matched contact pairs", r["matched_pairs"] == 4, r["matched_pairs"])
+    check("qc 5: mean |dx| 0.02 and signed +0.02", r["value"] is not None and abs(r["value"] - 0.02) < 1e-9
+          and abs(r["signed_mean"] - 0.02) < 1e-9, (r.get("value"), r.get("signed_mean")))
+    check("qc 5: the per-pair drifts and per-frame contacts behind it",
+          r.get("per_pair") is not None and np.allclose(r["per_pair"], [0.02] * 4)
+          and r.get("contacts_per_frame") == [1] * 5, (r.get("per_pair"), r.get("contacts_per_frame")))   # raised foot out
+
+    jump = []
+    for t in range(2):
+        g = rgba(160, 120); g[10:107, 20:40] = (128, 128, 128, 255)
+        x = 40 + 40 * t; g[107:110, x:x + 10] = (50, 50, 50, 255); jump.append(g)
+    r = qc.foot_slide(jump)
+    check("qc 5: a contact 40 px away (over a quarter height) is not matched", r["matched_pairs"] == 0
+          and "not measured" in r["status"], r["status"])
+
+    msg = raises(qc.check_frames, [])
+    check("qc 6: no frames is refused", msg is not None, msg)
+    msg = raises(qc.check_frames, [rgba(4, 4) + 255, rgba(5, 4) + 255], ["a.png", "b.png"])
+    check("qc 6: frames of different sizes are refused, naming the frame", msg is not None and "b.png" in msg, msg)
+    full = rgba(4, 4); full[..., 3] = 255
+    msg = raises(qc.check_frames, [full, rgba(4, 4)], ["a.png", "b.png"])
+    check("qc 6: an all-transparent frame is refused, naming it", msg is not None and "b.png" in msg, msg)
+    empty = tmp / "empty"; empty.mkdir()
+    (empty / "notes.txt").write_text("not a frame")
+    msg = raises(load_clip, empty)
+    check("qc 6: a folder with no PNG is refused", msg is not None and "no PNG" in msg, msg)
+
+    mixed = tmp / "mixed"; mixed.mkdir()
+    for k in (10, 2, 1):
+        g = rgba(4, 4); g[..., 3] = 255; g[..., 0] = k; Image.fromarray(g).save(mixed / f"f_{k}.png")
+    (mixed / "notes.txt").write_text("not a frame")
+    try:
+        paths, fr = load_clip(mixed); got = ([p.name for p in paths], [int(f[0, 0, 0]) for f in fr])
+    except Exception as e:  # noqa: BLE001
+        got = f"raised {type(e).__name__}: {e}"
+    check("clip folder: natural order (f_2 before f_10), other files ignored",
+          got == (["f_1.png", "f_2.png", "f_10.png"], [1, 2, 10]), got)
+
+
+# --- CLI and output safety -----------------------------------------------------------------------------------------
+
+def test_safety(tmp):
+    inp = tmp / "clip"; inp.mkdir(); anc = tmp / "anchors"; anc.mkdir()
+    (tmp / "link").symlink_to(inp)
+    prot = [inp, anc]
+    check("safety 1: output equal to the input is refused", not may_write(inp, prot)[0])
+    check("safety 1: output inside the input is refused", not may_write(inp / "out", prot)[0])
+    check("safety 1: a symlink to the input is refused", not may_write(tmp / "link", prot)[0])
+    check("safety 1: output inside the anchor's folder is refused", not may_write(anc / "out", prot)[0])
+    check("safety 1: the input's parent is refused", not may_write(tmp, prot)[0])
+    check("safety 1: a sibling folder is allowed", may_write(tmp / "out", prot)[0])
+    (inp / "f_0.png").write_bytes(b"frame"); (tmp / "side").mkdir()
+    (tmp / "side" / "p.json").symlink_to(inp / "f_0.png")
+    check("safety 1: a named file symlinked into the input is refused", not may_write(tmp / "side" / "p.json", prot)[0])
+    check("safety 1: a named file in the input's parent is allowed", may_write(tmp / "palette.json", prot)[0])
+
+
+def synthetic_clip(folder, n=12, size=(128, 192), head_top=24):
+    """A walk in place on magenta, period 6. The figure spans rows head_top to 167 (144 rows at the default)."""
+    w, h = size
+    for t in range(n):
+        a = canvas(w, h)
+        s = 20 * math.sin(2 * math.pi * t / 6)
+        a[40:120, 48:80] = (90, 90, 90)
+        lx, rx = round(64 - s / 2), round(64 + s / 2)
+        a[120:168, lx - 8:lx + 8] = (200, 60, 60); a[120:168, rx - 12:rx + 12] = (60, 60, 200)
+        a[head_top:40, 56:72] = (220, 180, 150)
+        save = folder / f"f_{t}.png"; folder.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(a).save(save)
+    return folder
+
+
+def tree_state(folder):
+    """Every path under folder, with each file's sha256, so an added file or folder shows as well as a changed one."""
+    return {str(p.relative_to(folder)): (hashlib.sha256(p.read_bytes()).hexdigest() if p.is_file() else "dir")
+            for p in sorted(folder.rglob("*"))}
+
+
+def refused_unchanged(name, args, folder):
+    """Runs the CLI and checks it exits non-zero and leaves `folder` as it was."""
+    before = tree_state(folder)
+    r = cli(*args)
+    check(name, r.returncode != 0 and "refusing to write" in r.stderr and tree_state(folder) == before,
+          r.stderr.strip()[-160:])
+
+
+def test_cli(tmp):
+    clip = synthetic_clip(tmp / "cliprun")
+    anchor = tmp / "anchors" / "start.png"; anchor.parent.mkdir(exist_ok=True)
+    Image.open(clip / "f_0.png").save(anchor)
+    before = tree_state(clip)
+    r = cli("run", clip, clip, "--anchor", anchor, "--target-height", 144, "--kcentroid", 8, "--frames", 6)
+    check("safety 2: run into the input folder exits non-zero", r.returncode != 0, r.stderr.strip())
+    check("safety 2: the input folder is unchanged", tree_state(clip) == before)
+
+    out = tmp / "runout"
+    r = cli("run", clip, out, "--anchor", anchor, "--target-height", 144, "--kcentroid", 8, "--frames", 6)
+    check("cli: run succeeds", r.returncode == 0, r.stderr.strip()[-300:])
+    if r.returncode == 0:
+        rep = json.loads((out / "report.json").read_text())
+        check("cli: run picks 6 frames over the 6-frame period", rep["cycle"]["period"] == 6 and len(rep["cycle"]["picks"]) == 6,
+              rep["cycle"])
+        check("cli: the report names each qc metric's stage", all("stage" in v for v in rep["qc"].values()))
+        check("cli: atlas and profile are written", (out / "cliprun.json").is_file() and (out / "profile.json").is_file())
+
+        tall = synthetic_clip(tmp / "cliptall", head_top=8)       # 160 rows, where the anchor's figure is 144
+        out2 = tmp / "runout2"
+        r = cli("run", tall, out2, "--profile", out / "profile.json", "--kcentroid", 8, "--frames", 6)
+        scales = []
+        if r.returncode == 0:
+            rep2 = json.loads((out2 / "report.json").read_text())
+            scales = [e["scale"] for e in rep["register"]] + [e["scale"] for e in rep2["register"]]
+        check("register 4: a second clip run with the saved profile applies the same scale",
+              len(scales) == 12 and set(scales) == {rep["profile"]["scale"]}, scales or r.stderr.strip()[-200:])
+
+        out8 = tmp / "runout8"
+        r = cli("run", clip, out8, "--anchor", anchor, "--target-height", 144, "--kcentroid", 8, "--frames", 8)
+        ok = r.returncode == 0
+        if ok:
+            picks = json.loads((out8 / "report.json").read_text())["cycle"]["picks"]
+            _, saved = load_clip(out8 / "frames")
+            sheet = np.asarray(Image.open(out8 / "cliprun.png"))
+            cw = sheet.shape[1] // len(picks)
+            ok = len(saved) == len(picks) and all((saved[k] == sheet[:, k * cw:(k + 1) * cw]).all()
+                                                  for k in range(len(picks)))
+        check("cli: run's frames/ holds every pick in pick order, repeats included (8 picks, period 6)", ok,
+              r.stderr.strip()[-200:])
+        r = cli("palette", out8 / "palette_all.json", out8 / "frames", out / "frames")
+        check("cli: palette writes a named file beside the finished frames it reads", r.returncode == 0
+              and (out8 / "palette_all.json").is_file(), r.stderr.strip()[-200:])
+
+        anchors = anchor.parent
+        refused_unchanged("guard: run into the anchor's folder is refused",
+                          ("run", clip, anchors / "o", "--anchor", anchor, "--target-height", 144, "--kcentroid", 8),
+                          anchors)
+        refused_unchanged("guard: run with a profile into its anchor's folder is refused",
+                          ("run", clip, anchors / "o", "--profile", out / "profile.json", "--kcentroid", 8), anchors)
+        refused_unchanged("guard: matte into the clip folder is refused", ("matte", clip, clip), clip)
+        matted = tmp / "matted"
+        r = cli("matte", clip, matted)
+        check("cli: matte writes a matted copy", r.returncode == 0 and len(list(matted.glob("*.png"))) == 12,
+              r.stderr.strip()[-200:])
+        refused_unchanged("guard: profile into the anchor's folder is refused",
+                          ("profile", anchor, anchors / "p.json", "--target-height", 144), anchors)
+        refused_unchanged("guard: register into its input is refused",
+                          ("register", matted, matted, "--profile", out / "profile.json"), matted)
+        refused_unchanged("guard: register into the anchor's folder is refused",
+                          ("register", matted, anchors / "reg", "--profile", out / "profile.json"), anchors)
+        refused_unchanged("guard: finish into its input is refused", ("finish", matted, matted, "--kcentroid", 8), matted)
+        refused_unchanged("guard: palette into a clip it reads is refused", ("palette", matted / "p.json", matted), matted)
+        refused_unchanged("guard: atlas into a clip it reads is refused", ("atlas", matted, "sheet", matted), matted)
+
+        Image.fromarray(canvas(128, 192, (10, 200, 10))).save(anchor)
+        out3 = tmp / "runout3"
+        r = cli("run", clip, out3, "--profile", out / "profile.json", "--kcentroid", 8, "--frames", 6)
+        check("register 6: a changed anchor is refused, naming its path", r.returncode != 0 and str(anchor.resolve()) in r.stderr,
+              r.stderr.strip())
+        check("register 6: nothing is written", not out3.exists())
+
+    for sub in ("matte", "cycle", "profile", "register", "finish", "palette", "atlas", "qc", "run"):
+        r = cli(sub, "-h")
+        check(f"cli: `{sub} -h` works", r.returncode == 0)
+
+
+def main():
+    with tempfile.TemporaryDirectory() as d:
+        tmp = Path(d)
+        test_vendor()
+        test_matte()
+        test_cycle()
+        test_register(tmp)
+        test_finish()
+        test_atlas(tmp)
+        test_qc(tmp)
+        test_safety(tmp)
+        test_cli(tmp)
+    failed = _results.count(False)
+    print(f"\n{len(_results) - failed}/{len(_results)} checks passed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

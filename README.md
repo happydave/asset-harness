@@ -33,7 +33,7 @@ API-JSON).
 
 | Track | Purpose | Status |
 |-------|---------|--------|
-| [2d](2d/) | Sprites w/ clean alpha, tiling textures, backdrops/skyboxes | 🟢 ships + station kit + spider-miner body; in-game. Also drives small symbolic icons ([Slack emoji](docs/delivery-targets/slack-emoji.md)) |
+| [2d](2d/) | Sprites w/ clean alpha, tiling textures, backdrops/skyboxes | 🟢 ships + station kit + spider-miner body; in-game. Also drives small symbolic icons ([Slack emoji](docs/delivery-targets/slack-emoji.md)), and [cliptools](2d/cliptools/README.md) turns key-colour clips into sprite frames, an atlas and QC numbers |
 | [pbr-materials](pbr-materials/) | Base color → normal / roughness / AO maps | 🟢 hull + structural + biome terrain libraries; Bevy-ready, in-game |
 | [3d-static-props](3d-static-props/) | Image-to-3D meshes + heightmap terrain → cleanup → glTF | 🟡 heightmap-displacement terrain (clean); MoGe=props; TripoSR env-blocked |
 | [mechanical-kit](mechanical-kit/) | Parametric Blender kit + AI surface/decals | 🟡 20 AI-textured parts in `parts/` (rover + rocket-domain + fittings), mount-at-origin, for Sounding WI 608 |

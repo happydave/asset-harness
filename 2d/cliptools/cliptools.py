@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+"""cliptools: matting, frame picking, registration, finishing, atlas and QC for clips generated on a key colour.
+
+Subcommands (each prints a JSON report; `-h` on any for its options):
+  matte    CLIP OUT          key-colour matte of every frame
+  cycle    MATTED            loop period and gait-phase picks
+  profile  ANCHOR OUT.json   character profile: one scale, foot and head pivots
+  register MATTED OUT        scale and align frames to a profile
+  finish   REGISTERED OUT    downscale, re-key, erode (and assign a palette)
+  palette  OUT.json FOLDER.. one character palette over finished clips
+  atlas    OUT NAME FOLDER.. grid sheet and descriptor, one row per finished clip
+  qc       MATTED            flicker, colours absent from an anchor, scale wobble, foot slide
+  run      CLIP OUT          matte -> cycle -> register -> finish -> palette -> atlas, with qc
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+import atlas
+import cycle
+import finish
+import matte
+import qc
+import register
+from clipio import ClipError, is_matted, load_clip, save_frames
+from safety import may_write
+from vendor.comfy_sprite_lab import palette as palettes
+
+
+def _key_args(ap):
+    ap.add_argument("--key", default="magenta", choices=sorted(matte.KEYS))
+    ap.add_argument("--loose", type=int, default=35, help="loose band: key excess removed where border-connected")
+    ap.add_argument("--tight", type=int, default=70, help="tight band: key excess removed everywhere")
+
+
+def _down_args(ap):
+    ap.add_argument("--kcentroid", type=int, metavar="F", help="pixel-art downscale by an integer factor F")
+    ap.add_argument("--smooth", metavar="WxH", help="smooth (LANCZOS) downscale to a size")
+    ap.add_argument("--erode", type=int, default=1, help="pixels to erode at the final scale (0 = off)")
+
+
+def _down(a):
+    if bool(a.kcentroid) == bool(a.smooth):
+        raise ClipError("give exactly one of --kcentroid F or --smooth WxH")
+    if a.kcentroid:
+        return {"mode": "kcentroid", "f": a.kcentroid, "size": None, "step": a.kcentroid}
+    w, h = (int(v) for v in a.smooth.lower().split("x"))
+    return {"mode": "smooth", "f": None, "size": (w, h), "step": 1}
+
+
+def _guard(out, protected):
+    ok, reason = may_write(out, protected)
+    if not ok:
+        raise ClipError(f"refusing to write: {reason}")
+
+
+def _matted(folder, a=None):
+    paths, frames = load_clip(folder)
+    if not is_matted(frames):
+        if a is None:
+            raise ClipError(f"{folder}: frames are not matted; run `matte` first")
+        frames = matte.matte_clip(frames, a.key, a.loose, a.tight, a.despill, [p.name for p in paths])
+    return paths, frames
+
+
+def _anchor_matted(path, a):
+    im = np.asarray(Image.open(path).convert("RGBA")).copy()
+    if (im[..., 3] < 255).any():
+        return im
+    return matte.matte(im, a.key, a.loose, a.tight, a.despill, str(path))
+
+
+def _mode(a):
+    return a.mode or ("foot" if a.view == "side" else "head")
+
+
+def cmd_matte(a):
+    _guard(a.out, [a.clip])
+    paths, frames = load_clip(a.clip)
+    out = matte.matte_clip(frames, a.key, a.loose, a.tight, a.despill, [p.name for p in paths])
+    save_frames(out, a.out, [p.name for p in paths])
+    return {"frames": len(out), "key": a.key, "loose": a.loose, "tight": a.tight, "despill": a.despill, "out": a.out}
+
+
+def cmd_cycle(a):
+    _, frames = _matted(a.clip)
+    return cycle.pick(frames, a.frames, not a.one_shot, a.view)
+
+
+def cmd_profile(a):
+    _guard(a.out, [Path(a.anchor).parent])
+    prof = register.build_profile(_anchor_matted(a.anchor, a), a.anchor, a.target_height, a.key)
+    register.save_profile(prof, a.out)
+    return prof
+
+
+def cmd_register(a):
+    prof = register.load_profile(a.profile)
+    _guard(a.out, [a.clip, Path(prof["anchor"]).parent])
+    paths, frames = _matted(a.clip)
+    out, shifts = [], []
+    for p, f in zip(paths, frames):
+        r, rep = register.register(f, prof, a.mode, a.step, p.name)
+        out.append(r); shifts.append(rep)
+    save_frames(out, a.out, [p.name for p in paths])
+    return {"profile": a.profile, "mode": a.mode, "step": a.step, "frames": shifts}
+
+
+def cmd_finish(a):
+    _guard(a.out, [a.clip])
+    d = _down(a)
+    paths, frames = load_clip(a.clip)
+    out = [finish.finish(f, a.key, a.loose, a.tight, d["mode"], d["f"], d["size"], a.erode, p.name)
+           for p, f in zip(paths, frames)]
+    if a.palette:
+        out = finish.assign(out, palettes.load(a.palette), a.hold)
+    save_frames(out, a.out, [p.name for p in paths])
+    return {"frames": len(out), "downscale": {k: v for k, v in d.items() if k != "step"}, "erode": a.erode,
+            "palette": a.palette, "hold": a.hold}
+
+
+def cmd_palette(a):
+    _guard(a.out, a.clips)
+    pal = finish.build_palette([load_clip(c)[1] for c in a.clips], a.colors, a.merge)
+    palettes.save(pal, a.out)
+    return {"colours": len(pal), "out": a.out}
+
+
+def cmd_atlas(a):
+    _guard(a.out, a.clips)
+    rows = [load_clip(c)[1] for c in a.clips]
+    names = a.names.split(",") if a.names else [Path(c).name for c in a.clips]
+    pal = palettes.load(a.palette) if a.palette else None
+    atlas.build(rows, names, a.out, a.name, a.fps, pal)
+    return {"rows": len(rows), "out": a.out}
+
+
+def cmd_qc(a):
+    paths, frames = _matted(a.clip)
+    qc.check_frames(frames, [p.name for p in paths])
+    rep = {"flicker": qc.flicker(frames, not a.one_shot), "wobble": qc.wobble(frames, a.period),
+           "foot_slide": qc.foot_slide(frames)}
+    if a.anchor:
+        rep["absent_colours"] = qc.absent_colours(frames, _anchor_matted(a.anchor, a), a.tau)
+    return rep
+
+
+def cmd_run(a):
+    d = _down(a)
+    prof = None
+    if a.profile:
+        prof = register.load_profile(a.profile, a.key)
+        anchor_path = Path(prof["anchor"])
+    elif a.anchor and a.target_height:
+        anchor_path = Path(a.anchor)
+    else:
+        raise ClipError("give --profile, or --anchor with --target-height")
+    _guard(a.out, [a.clip, anchor_path.parent])
+    paths, raw = load_clip(a.clip)
+    names = [p.name for p in paths]
+    matted = matte.matte_clip(raw, a.key, a.loose, a.tight, a.despill, names)
+    qc.check_frames(matted, names)
+    if prof is None:
+        prof = register.build_profile(_anchor_matted(anchor_path, a), anchor_path, a.target_height, a.key)
+    H, W = matted[0].shape[:2]
+    if [W, H] != prof["working_size"]:
+        raise ClipError(f"{a.clip}: working size {W}x{H} differs from the profile's {prof['working_size']}")
+    cyc = cycle.pick(matted, a.frames, not a.one_shot, a.view)
+    mode = _mode(a)
+    registered, shifts = [], []
+    for i in cyc["picks"]:
+        r, rep = register.register(matted[i], prof, mode, d["step"], names[i])
+        registered.append(r); shifts.append({"frame": names[i], **rep})
+    finished = [finish.finish(f, a.key, a.loose, a.tight, d["mode"], d["f"], d["size"], a.erode, names[i])
+                for f, i in zip(registered, cyc["picks"])]
+    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    if a.palette:
+        pal, pal_path = palettes.load(a.palette), a.palette
+    else:
+        pal, pal_path = finish.build_palette([finished], a.colors, a.merge), str(out / "palette.json")
+        palettes.save(pal, pal_path)
+    final = finish.assign(finished, pal, a.hold)
+    if not a.profile:
+        register.save_profile(prof, out / "profile.json")
+    save_frames(final, out / "frames", [f"{k:02d}_{names[i]}" for k, i in enumerate(cyc["picks"])])
+    name = a.name or Path(a.clip).name
+    atlas.build([final], [name], out, name, a.fps, pal)
+    anchor_rgba = _anchor_matted(anchor_path, a)
+    period = cyc["period"] if not cyc["fell_back"] else None
+    report = {
+        "params": {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(a).items() if k != "func"},
+        "mode": mode,
+        "cycle": cyc,
+        "profile": prof,
+        "register": shifts,
+        "palette": {"path": pal_path, "colours": int(len(pal))},
+        "qc": {
+            "scale_wobble": {"stage": "matted clip frames, before picking and registration", **qc.wobble(matted, period)},
+            "foot_slide": {"stage": "matted clip frames, before picking and registration", **qc.foot_slide(matted)},
+            "absent_colours": {"stage": "matted picked frames at working resolution",
+                               **qc.absent_colours([matted[i] for i in cyc["picks"]], anchor_rgba, a.tau)},
+            "flicker": {"stage": "finished, palette-assigned frames", **qc.flicker(final, not a.one_shot)},
+        },
+    }
+    (out / "report.json").write_text(json.dumps(report, indent=1))
+    return report
+
+
+def parser():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("matte"); s.add_argument("clip"); s.add_argument("out"); _key_args(s)
+    s.add_argument("--despill", type=int, default=2); s.set_defaults(func=cmd_matte)
+
+    s = sub.add_parser("cycle"); s.add_argument("clip"); s.add_argument("--frames", type=int, default=8)
+    s.add_argument("--one-shot", action="store_true"); s.add_argument("--view", default="side", choices=sorted(cycle.SIGNALS))
+    s.set_defaults(func=cmd_cycle)
+
+    s = sub.add_parser("profile"); s.add_argument("anchor"); s.add_argument("out"); _key_args(s)
+    s.add_argument("--despill", type=int, default=2); s.add_argument("--target-height", type=float, required=True)
+    s.set_defaults(func=cmd_profile)
+
+    s = sub.add_parser("register"); s.add_argument("clip"); s.add_argument("out"); s.add_argument("--profile", required=True)
+    s.add_argument("--mode", default="foot", choices=["foot", "head"])
+    s.add_argument("--step", type=int, default=1, help="snap shifts to multiples of this (the k-centroid factor)")
+    s.set_defaults(func=cmd_register)
+
+    s = sub.add_parser("finish"); s.add_argument("clip"); s.add_argument("out"); _key_args(s); _down_args(s)
+    s.add_argument("--palette"); s.add_argument("--hold", type=float, default=0.02); s.set_defaults(func=cmd_finish)
+
+    s = sub.add_parser("palette"); s.add_argument("out"); s.add_argument("clips", nargs="+")
+    s.add_argument("--colors", type=int, default=32); s.add_argument("--merge", type=float, default=0.04)
+    s.set_defaults(func=cmd_palette)
+
+    s = sub.add_parser("atlas"); s.add_argument("out"); s.add_argument("name"); s.add_argument("clips", nargs="+")
+    s.add_argument("--names"); s.add_argument("--fps", type=float, default=10); s.add_argument("--palette")
+    s.set_defaults(func=cmd_atlas)
+
+    s = sub.add_parser("qc"); s.add_argument("clip"); s.add_argument("--anchor"); _key_args(s)
+    s.add_argument("--despill", type=int, default=2); s.add_argument("--one-shot", action="store_true")
+    s.add_argument("--period", type=int); s.add_argument("--tau", type=float, default=0.08); s.set_defaults(func=cmd_qc)
+
+    s = sub.add_parser("run"); s.add_argument("clip"); s.add_argument("out"); _key_args(s); _down_args(s)
+    s.add_argument("--despill", type=int, default=2); s.add_argument("--frames", type=int, default=8)
+    s.add_argument("--one-shot", action="store_true"); s.add_argument("--view", default="side", choices=sorted(cycle.SIGNALS))
+    s.add_argument("--mode", choices=["foot", "head"], help="default: foot for side views, head for front and back")
+    s.add_argument("--profile"); s.add_argument("--anchor"); s.add_argument("--target-height", type=float)
+    s.add_argument("--palette"); s.add_argument("--hold", type=float, default=0.02)
+    s.add_argument("--colors", type=int, default=32); s.add_argument("--merge", type=float, default=0.04)
+    s.add_argument("--fps", type=float, default=10); s.add_argument("--tau", type=float, default=0.08)
+    s.add_argument("--name"); s.set_defaults(func=cmd_run)
+    return ap
+
+
+def main(argv=None):
+    a = parser().parse_args(argv)
+    try:
+        rep = a.func(a)
+    except ClipError as e:
+        print(f"cliptools {a.cmd}: {e}", file=sys.stderr)
+        return 2
+    print(json.dumps(rep, indent=1, default=str))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

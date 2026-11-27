@@ -1,0 +1,121 @@
+"""Character profiles and registration: one scale per character, frames aligned by foot or head.
+
+Coordinates are pixel edges: a figure whose lowest opaque row is y has its foot pivot at y + 1 (the floor under it), and
+one whose top row is y has its head pivot at y. A pivot's x is the centre of the mean opaque column in its band. Scaling
+about the pivot keeps that edge fixed, so a figure grows up from the floor in foot mode.
+"""
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from clipio import ClipError, sha256
+
+
+def bbox(alpha):
+    ys, xs = np.nonzero(alpha > 0)
+    if len(ys) == 0:
+        return None
+    return int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())
+
+
+def pivot(alpha, mode):
+    """(x, y) of the foot or head pivot, in edge coordinates."""
+    b = bbox(alpha)
+    if b is None:
+        raise ClipError("no opaque pixel to anchor on")
+    x0, y0, x1, y1 = b
+    h = y1 - y0 + 1
+    k = max(1, round(0.03 * h))
+    rows = alpha[y1 - k + 1:y1 + 1] if mode == "foot" else alpha[y0:y0 + k]
+    cols = np.nonzero(rows > 0)[1]
+    x = float(cols.mean()) + 0.5
+    return (x, float(y1 + 1)) if mode == "foot" else (x, float(y0))
+
+
+def build_profile(anchor_rgba, anchor_path, target_height, key):
+    b = bbox(anchor_rgba[..., 3])
+    if b is None:
+        raise ClipError(f"{anchor_path}: the anchor has no opaque pixel after matting")
+    h = b[3] - b[1] + 1
+    a = anchor_rgba[..., 3]
+    return {
+        "anchor": str(Path(anchor_path).resolve()),
+        "anchor_sha256": sha256(anchor_path),
+        "key": key,
+        "working_size": [int(anchor_rgba.shape[1]), int(anchor_rgba.shape[0])],
+        "bbox": list(b),
+        "target_height": float(target_height),
+        "scale": float(target_height) / h,
+        "foot": list(pivot(a, "foot")),
+        "head": list(pivot(a, "head")),
+    }
+
+
+def save_profile(profile, path):
+    Path(path).write_text(json.dumps(profile, indent=1))
+
+
+def load_profile(path, key=None, working_size=None):
+    """Reads a saved profile and checks it still describes its anchor, key and working size."""
+    prof = json.loads(Path(path).read_text())
+    anchor = Path(prof["anchor"])
+    if not anchor.is_file():
+        raise ClipError(f"{anchor}: the profile's anchor image is missing")
+    if sha256(anchor) != prof["anchor_sha256"]:
+        raise ClipError(f"{anchor}: the anchor image has changed since the profile was made (sha256 differs)")
+    if key is not None and key != prof["key"]:
+        raise ClipError(f"{path}: profile made for key {prof['key']!r}, not {key!r}")
+    if working_size is not None and list(working_size) != prof["working_size"]:
+        raise ClipError(f"{path}: profile made for working size {prof['working_size']}, not {list(working_size)}")
+    return prof
+
+
+def snap(v, step):
+    """Round v to a multiple of step, halves away from zero."""
+    q = v / step
+    return int(math.copysign(math.floor(abs(q) + 0.5), q)) * step
+
+
+def register(frame, profile, mode="foot", step=1, name="frame"):
+    """Scale `frame` by the profile's scale about its own pivot, move the pivot onto the profile's, on a canvas of the
+    working size. Returns (rgba, report). Refuses a frame that would leave the canvas."""
+    H, W = frame.shape[:2]
+    if [W, H] != profile["working_size"]:
+        raise ClipError(f"{name}: size {W}x{H} differs from the profile's working size {profile['working_size']}")
+    s = profile["scale"]
+    px, py = pivot(frame[..., 3], mode)
+    tx, ty = profile[mode]
+    dx, dy = snap(tx - px, step), snap(ty - py, step)
+    x0, y0, x1, y1 = bbox(frame[..., 3])
+    left, right = px + (x0 - px) * s + dx, px + (x1 + 1 - px) * s + dx
+    top, bottom = py + (y0 - py) * s + dy, py + (y1 + 1 - py) * s + dy
+    over = {"top": -top, "bottom": bottom - H, "left": -left, "right": right - W}
+    worst = max(over, key=over.get)
+    if over[worst] > 0:
+        raise ClipError(f"{name}: the registered figure would leave the canvas on the {worst} side by "
+                        f"{over[worst]:.0f} px")
+    if s == 1.0:
+        out = np.zeros_like(frame)
+        src = frame[max(0, -dy):H - max(0, dy), max(0, -dx):W - max(0, dx)]
+        out[max(0, dy):max(0, dy) + src.shape[0], max(0, dx):max(0, dx) + src.shape[1]] = src
+    else:
+        out = _scale_about(frame, s, px, py, dx, dy)
+    return out, {"pivot": [px, py], "shift": [dx, dy], "scale": s}
+
+
+def _scale_about(frame, s, px, py, dx, dy):
+    """Output pixel (u, v) samples input ((u - dx - px) / s + px, (v - dy - py) / s + py), on premultiplied colour."""
+    a = frame[..., 3:4].astype(np.float32) / 255
+    pre = np.dstack([frame[..., :3].astype(np.float32) * a, a[..., 0] * 255])
+    H, W = frame.shape[:2]
+    coeffs = (1 / s, 0, px - (dx + px) / s, 0, 1 / s, py - (dy + py) / s)
+    chans = [np.asarray(Image.fromarray(pre[..., c]).transform((W, H), Image.AFFINE, coeffs, Image.BICUBIC))
+             for c in range(4)]
+    alpha = np.clip(chans[3], 0, 255)
+    safe = np.where(alpha > 0, alpha / 255, 1)
+    rgb = np.clip(np.dstack(chans[:3]) / safe[..., None], 0, 255)
+    keep = alpha >= 128                               # binary alpha, as the matte left it; drops bicubic ringing
+    return np.dstack([np.where(keep[..., None], rgb, 0), np.where(keep, 255, 0)]).round().astype(np.uint8)

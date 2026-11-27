@@ -52,6 +52,10 @@ anchor approach is an explicit goal of this track, not an afterthought.
 
 ## Contents
 
+- **Clips to sprites.** [`cliptools/`](cliptools/README.md) turns a clip generated on a key colour into registered,
+  palette-locked frames and an atlas, with QC numbers (two-threshold matting, gait-phase picking, one scale per
+  character). It is classical code with no models. It has been checked end to end on a synthetic walk
+  ([findings](findings/2026-11-26-cliptools-synthetic/findings.md)); real clips come with WI 2784.
 - **Small symbolic icons (Slack emoji).** [`prototypes/generate_emoji.py`](prototypes/generate_emoji.py)
   (txt2img + alpha tail, no ControlNet) and [`prototypes/emoji_post.py`](prototypes/emoji_post.py)
   (fit → spec gate → display-size contact sheet) target

@@ -1,0 +1,102 @@
+# cliptools
+
+Turns a clip generated on a key colour into sprite frames and an atlas, and measures how good the clip was. It is classical
+code with no models, built for the video-to-sprite lane (WI 2784) and for clips that our own renders put on a key colour.
+
+```
+clip folder (PNG frames on magenta or green)
+  -> matte     two-threshold key, despill
+  -> cycle     loop period, frames picked by gait phase
+  -> register  one scale per character, aligned by foot or head
+  -> finish    composite on the key, downscale, re-key, erode, character palette
+  -> atlas     grid sheet + JSON (frames, durations, frameTags), indexed PNG
+  -> qc        scale wobble, foot slide, colours absent from the anchor, A-B-A flicker
+```
+
+## Setup
+
+```
+python3 -m venv 2d/cliptools/.venv
+2d/cliptools/.venv/bin/pip install -r 2d/cliptools/requirements.txt
+```
+
+`ai`'s system Python has no NumPy, so use the venv. It is git-ignored.
+
+## One command
+
+```
+2d/cliptools/.venv/bin/python 2d/cliptools/cliptools.py run CLIP OUT \
+    --anchor ANCHOR/start.png --target-height 430 --kcentroid 8 --erode 0 --frames 8 --view side
+```
+
+- **`CLIP`** is a folder of PNG frames, natural-sorted (`f_2` before `f_10`), all one size.
+- **The anchor** is the character's reference frame at the clip's size. It is usually a start frame, kept in a folder of its
+  own: the tool refuses an output folder that is the clip's folder or the anchor's folder, lies inside either, or contains
+  either. A step that writes one named file (`profile`, `palette`) refuses that file inside a folder it reads.
+- **`--target-height`** is the figure's height in working pixels.
+- **Profile:** the first `run` writes `OUT/profile.json`, which records the scale, the foot and head pivots, the key, the
+  working size, and the anchor's path and sha256. Pass it to every later clip of the character with `--profile`, so they
+  share one scale. `run` refuses a profile whose anchor has changed.
+- **Downscale:** `--kcentroid F` gives pixel art (the working size must divide by F); `--smooth WxH` gives smooth sprites.
+- **`--view`:** `side` picks by leg spread and registers by the feet; `front` and `back` pick by foot lift and register by
+  the head (`--mode` overrides).
+- **Palette:** with no `--palette`, `run` builds one from this clip. For a character with several clips, build one palette
+  over all their finished frames (`palette`) and pass it to each.
+
+`OUT` gets `frames/` (the finished frames in pick order, named `<pick>_<source frame>`), `<name>.png` and `<name>.json`
+(the atlas), `<name>_indexed.png` and `<name>_palette.png`, `palette.json`, `profile.json`, and `report.json`, which holds
+every parameter and each step's report.
+
+Each step is also a subcommand: `matte`, `cycle`, `profile`, `register`, `finish`, `palette`, `atlas` and `qc`.
+`cliptools.py <step> -h` lists the options. `cycle`, `register` and `qc` take matted folders (the output of `matte`).
+`atlas` names each row after its folder, so give `--names` for folders that share a name, such as several runs' `frames/`.
+
+## Matting
+
+- **Key excess** is how far a pixel leans to the key: `min(R, B) − G` for magenta, `G − max(R, B)` for green.
+- **Tight band** (`--tight`, default 70): cleared everywhere, so gaps the figure encloses, such as between the legs or under
+  an arm, are cleared.
+- **Loose band** (`--loose`, default 35): cleared only where its region touches the frame border, so a figure colour that
+  merely leans to the key survives inside the figure.
+- **Despill:** figure pixels within `--despill` px (default 2) of the background lose their key excess.
+- **A figure that wears the key colour** is cleared with the background. The tool refuses a frame it clears completely.
+  Render that character on the other key.
+
+## Reading the QC report
+
+Inside `run`, each metric names the frames it read:
+
+| Metric | Frames | Reading |
+|---|---|---|
+| `scale_wobble` | every matted clip frame | Height ratio of frames one period apart (same gait phase). 0 is steady; with no period it falls back to a pose-confounded range |
+| `foot_slide` | every matted clip frame | Horizontal drift of ground contacts per frame, as a share of figure height. About 0 for an idle; a walk in place drags the planted foot backwards at a steady rate (the treadmill), so read the signed mean |
+| `absent_colours` | the picked frames, matted, at working size | Share of opaque pixels more than τ (`--tau`, 0.08 OKLab) from every colour of the anchor's palette |
+| `flicker` | the finished, palette-assigned frames | Share of pixels going A → B → A over three frames. It rises with real motion as well as noise, so read it beside the motion. It is not applicable on unquantised frames |
+
+Each metric reports the per-frame values and the counts behind it (frames, matched contact pairs, distinct colours) and
+says "not measured" rather than give a number it has no data for.
+
+## Defaults to tune
+
+The thresholds (loose 35, tight 70, despill 2, τ 0.08) have been checked only on a synthetic clip
+([findings](../findings/2026-11-26-cliptools-synthetic/findings.md)). For pixel art, use `--erode 0`: erode 1 removes the
+one-pixel outline at the final scale. WI 2784's first generated clips set the real values.
+
+## Tests
+
+```
+2d/cliptools/.venv/bin/python 2d/cliptools/test_cliptools.py
+```
+
+Plain python with no pytest, in the style of `../prototypes/test_build_atlas.py`. It exits non-zero on any failed check.
+
+## Licences
+
+The code is this repo's (MIT or Apache-2.0). The runtime dependencies are NumPy (BSD-3-Clause, with bundled 0BSD, MIT, Zlib
+and CC0 parts), SciPy (BSD-3-Clause) and Pillow (MIT-CMU). `vendor/comfy_sprite_lab/` holds code from
+[comfy-sprite-lab](https://github.com/themessie/comfy-sprite-lab) under its own MIT licence:
+
+- `palette.py` and `pixelops.py`, unchanged;
+- `gait.py`, adapted.
+
+[SOURCE.md](vendor/comfy_sprite_lab/SOURCE.md) gives the commit and hashes; the tests fail if a vendored file changes.

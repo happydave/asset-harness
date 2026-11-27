@@ -1,0 +1,369 @@
+{
+ "params": {
+  "cmd": "run",
+  "clip": "tmp/wi2791/e2e/clip",
+  "out": "tmp/wi2791/e2e/hd",
+  "key": "magenta",
+  "loose": 35,
+  "tight": 70,
+  "kcentroid": null,
+  "smooth": "96x128",
+  "erode": 1,
+  "despill": 2,
+  "frames": 8,
+  "one_shot": false,
+  "view": "side",
+  "mode": null,
+  "profile": "tmp/wi2791/e2e/px/profile.json",
+  "anchor": null,
+  "target_height": null,
+  "palette": null,
+  "hold": 0.02,
+  "colors": 32,
+  "merge": 0.04,
+  "fps": 10,
+  "tau": 0.08,
+  "name": "walk_hd"
+ },
+ "mode": "foot",
+ "cycle": {
+  "loop": true,
+  "period": 16,
+  "start": 4,
+  "picks": [
+   4,
+   6,
+   8,
+   10,
+   12,
+   14,
+   16,
+   18
+  ],
+  "fell_back": false,
+  "signal": "side",
+  "period_score": 0.03621874749660492,
+  "mean_pairwise": 2.376452922821045
+ },
+ "profile": {
+  "anchor": "tmp/wi2791/e2e/anchor/start.png",
+  "anchor_sha256": "4dc5b63fc953ef2079c0c3f6e444f40d2d8003b3b6b5e33a94f5efccd9c14c56",
+  "key": "magenta",
+  "working_size": [
+   384,
+   512
+  ],
+  "bbox": [
+   152,
+   121,
+   232,
+   456
+  ],
+  "target_height": 430.0,
+  "scale": 1.2797619047619047,
+  "foot": [
+   196.5,
+   457.0
+  ],
+  "head": [
+   192.5,
+   121.0
+  ]
+ },
+ "register": [
+  {
+   "frame": "f_0004.png",
+   "pivot": [
+    196.8068181818182,
+    449.0
+   ],
+   "shift": [
+    0,
+    8
+   ],
+   "scale": 1.2797619047619047
+  },
+  {
+   "frame": "f_0006.png",
+   "pivot": [
+    196.146529562982,
+    452.0
+   ],
+   "shift": [
+    0,
+    5
+   ],
+   "scale": 1.2797619047619047
+  },
+  {
+   "frame": "f_0008.png",
+   "pivot": [
+    196.5,
+    457.0
+   ],
+   "shift": [
+    0,
+    0
+   ],
+   "scale": 1.2797619047619047
+  },
+  {
+   "frame": "f_0010.png",
+   "pivot": [
+    196.1569250317662,
+    452.0
+   ],
+   "shift": [
+    0,
+    5
+   ],
+   "scale": 1.2797619047619047
+  },
+  {
+   "frame": "f_0012.png",
+   "pivot": [
+    196.83458177278402,
+    449.0
+   ],
+   "shift": [
+    0,
+    8
+   ],
+   "scale": 1.2797619047619047
+  },
+  {
+   "frame": "f_0014.png",
+   "pivot": [
+    196.1569250317662,
+    452.0
+   ],
+   "shift": [
+    0,
+    5
+   ],
+   "scale": 1.2797619047619047
+  },
+  {
+   "frame": "f_0016.png",
+   "pivot": [
+    196.5,
+    457.0
+   ],
+   "shift": [
+    0,
+    0
+   ],
+   "scale": 1.2797619047619047
+  },
+  {
+   "frame": "f_0018.png",
+   "pivot": [
+    196.17085427135677,
+    452.0
+   ],
+   "shift": [
+    0,
+    5
+   ],
+   "scale": 1.2797619047619047
+  }
+ ],
+ "palette": {
+  "path": "tmp/wi2791/e2e/hd/palette.json",
+  "colours": 17
+ },
+ "qc": {
+  "scale_wobble": {
+   "stage": "matted clip frames, before picking and registration",
+   "per_frame_height": [
+    336,
+    334,
+    330,
+    325,
+    324,
+    325,
+    330,
+    334,
+    336,
+    334,
+    330,
+    325,
+    324,
+    325,
+    330,
+    334,
+    336,
+    334,
+    330,
+    325,
+    324,
+    325,
+    330,
+    334,
+    336,
+    336,
+    332,
+    327,
+    326,
+    327,
+    332,
+    336,
+    338
+   ],
+   "frames": 33,
+   "period": 16,
+   "value": 0.006172839506172867,
+   "per_pair": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0059880239520957446,
+    0.0060606060606061,
+    0.006153846153846176,
+    0.006172839506172867,
+    0.006153846153846176,
+    0.0060606060606061,
+    0.0059880239520957446,
+    0.005952380952380931
+   ],
+   "status": "measured"
+  },
+  "foot_slide": {
+   "stage": "matted clip frames, before picking and registration",
+   "ground_row": 457,
+   "band_rows": 3,
+   "figure_height": 330.0,
+   "contacts_per_frame": [
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    1
+   ],
+   "matched_pairs": 12,
+   "frames": 33,
+   "value": 0.061616161616161604,
+   "max": 0.06363636363636363,
+   "signed_mean": 0.021212121212121206,
+   "per_pair": [
+    0.06060606060606061,
+    0.06363636363636363,
+    -0.06060606060606061,
+    0.06060606060606061,
+    0.06363636363636363,
+    -0.06060606060606061,
+    0.06060606060606061,
+    0.06363636363636363,
+    -0.06060606060606061,
+    0.06060606060606061,
+    0.06363636363636363,
+    -0.06060606060606061
+   ],
+   "status": "measured"
+  },
+  "absent_colours": {
+   "stage": "matted picked frames at working resolution",
+   "value": 0.0,
+   "per_frame": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "tau": 0.08,
+   "anchor_palette_size": 18,
+   "frames": 8,
+   "opaque_pixels": 196609,
+   "status": "measured"
+  },
+  "flicker": {
+   "stage": "finished, palette-assigned frames",
+   "frames": 8,
+   "opaque_pixels": 17090,
+   "distinct_colours": 17,
+   "loop": true,
+   "value": 0.15691429429880568,
+   "per_triple": [
+    {
+     "start": 0,
+     "blinks": 72,
+     "opaque": 1491
+    },
+    {
+     "start": 1,
+     "blinks": 311,
+     "opaque": 1658
+    },
+    {
+     "start": 2,
+     "blinks": 65,
+     "opaque": 1499
+    },
+    {
+     "start": 3,
+     "blinks": 581,
+     "opaque": 2014
+    },
+    {
+     "start": 4,
+     "blinks": 65,
+     "opaque": 1501
+    },
+    {
+     "start": 5,
+     "blinks": 321,
+     "opaque": 1666
+    },
+    {
+     "start": 6,
+     "blinks": 72,
+     "opaque": 1493
+    },
+    {
+     "start": 7,
+     "blinks": 602,
+     "opaque": 1991
+    }
+   ],
+   "status": "measured"
+  }
+ }
+}
