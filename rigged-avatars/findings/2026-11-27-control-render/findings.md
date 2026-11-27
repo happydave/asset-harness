@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-27
 **Track:** rigged-avatars
-**Verdict:** works (the passes). The Fun-Control acceptance run is held for a GPU claim; see Next.
+**Verdict:** works: the passes, and the skeleton steering Wan2.2 Fun-Control with no pose estimator in the graph.
 
 ## Goal
 
@@ -71,9 +71,31 @@ normals and a key-colour mannequin, in Clamor's eight dimetric directions (WI 27
   pixel-identical PNGs in all four passes (re-run 2026-11-27). Cycles renders with one sample for depth and normals,
   and 16 for the mannequin.
 
+## Fun-Control acceptance (2026-11-27)
+
+- **Run:**
+  - the `down` walk at 832×480, 81 frames, 16 fps;
+  - the skeleton encoded to MP4 on `ai` (`funcontrol_check.py prepare`);
+  - WI 2579's ephemeral ComfyUI 0.34.6 container on the R9700, under reeve claim `wi-2790-20261127-1627`;
+  - the Wan2.2-Fun-A14B-Control fp8 pair with the i2v lightx2v 4-step LoRAs: 4 steps split 2/2, cfg 1, shift 5, euler,
+    seed 2790;
+  - the mannequin still as `ref_image`.
+  - The prompt executed in 142.6 s.
+- **The graph sent** ([funcontrol_graph.json](funcontrol_graph.json)) holds 13 node classes, none of them a pose
+  estimator or preprocessor (checked by `funcontrol_check.pose_free`).
+- **Reading** ([funcontrol_compare.png](funcontrol_compare.png); columns: our mannequin, our skeleton, Fun-Control's
+  output; rows: frames 0, 20, 40, 60). The generated robot follows the skeleton's phase in all four frames:
+  - at frame 0 the screen-right leg is raised and the screen-left straight, as in the skeleton;
+  - at frames 20 and 60 the legs pass;
+  - at frame 40 the screen-left leg is raised.
+  - Supported: four frames of one run and one seed. The body-only COCO-18 skeleton steers the model with no hand or face
+    points.
+- **The generated background drifts pinker** (corner (251, 19, 248) against the key (255, 0, 255)): the VAE colour
+  shift that `2d/cliptools`' hue keying tolerates.
+- **Cleanup:** the container and the run's `wi2790/` files on `ai2` were removed afterwards, and the ledger records the
+  run.
+
 ## Next
 
-- **The Fun-Control acceptance run** (`funcontrol_check.py`): the skeleton MP4 and the graph are staged and pose-free.
-  The run waits on a GPU claim: reeve refuses `--gpu r9700` while ComfyUI is stopped, because its serving-tenant probe
-  reads "busy unknown".
 - **Tables for the `game_engine` template (WI 2794) and the first non-biped rig (WI 1587).**
+- **WI 2784:** the skeleton or the depth pass as Fun-Control's control video, the mannequin for Wan-Animate-2.

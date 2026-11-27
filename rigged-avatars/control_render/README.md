@@ -66,6 +66,9 @@ Fun-Control graph with our skeleton as `control_video` and the mannequin still a
 graph holds no pose-estimator node, and runs it against a ComfyUI server (`run`). The run needs the R9700 under a reeve
 claim and WI 2579's container (`~/wi2579/launch.sh`), by the ops persona's playbooks.
 
+It was run on 2026-11-27 (`findings/2026-11-27-control-render/`): the robot's `down` walk steers Fun-Control, and the
+generated legs follow the skeleton's phase.
+
 ## Tests
 
 ```

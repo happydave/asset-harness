@@ -1,0 +1,225 @@
+{
+ "1": {
+  "class_type": "CLIPLoader",
+  "inputs": {
+   "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+   "type": "wan",
+   "device": "default"
+  }
+ },
+ "2": {
+  "class_type": "VAELoader",
+  "inputs": {
+   "vae_name": "wan_2.1_vae.safetensors"
+  }
+ },
+ "3": {
+  "class_type": "CLIPTextEncode",
+  "inputs": {
+   "clip": [
+    "1",
+    0
+   ],
+   "text": "A grey robot mannequin walking in place, facing the viewer, smooth steady walk cycle, static camera, plain flat magenta background"
+  }
+ },
+ "4": {
+  "class_type": "CLIPTextEncode",
+  "inputs": {
+   "clip": [
+    "1",
+    0
+   ],
+   "text": "blurry, low quality, flickering, distorted, deformed, jpeg artifacts, text, watermark"
+  }
+ },
+ "10": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "wan2.2_fun_control_high_noise_14B_fp8_scaled.safetensors",
+   "weight_dtype": "default"
+  }
+ },
+ "20": {
+  "class_type": "UNETLoader",
+  "inputs": {
+   "unet_name": "wan2.2_fun_control_low_noise_14B_fp8_scaled.safetensors",
+   "weight_dtype": "default"
+  }
+ },
+ "11": {
+  "class_type": "LoraLoaderModelOnly",
+  "inputs": {
+   "model": [
+    "10",
+    0
+   ],
+   "lora_name": "wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors",
+   "strength_model": 1.0
+  }
+ },
+ "21": {
+  "class_type": "LoraLoaderModelOnly",
+  "inputs": {
+   "model": [
+    "20",
+    0
+   ],
+   "lora_name": "wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors",
+   "strength_model": 1.0
+  }
+ },
+ "12": {
+  "class_type": "ModelSamplingSD3",
+  "inputs": {
+   "model": [
+    "11",
+    0
+   ],
+   "shift": 5.0
+  }
+ },
+ "22": {
+  "class_type": "ModelSamplingSD3",
+  "inputs": {
+   "model": [
+    "21",
+    0
+   ],
+   "shift": 5.0
+  }
+ },
+ "5": {
+  "class_type": "LoadImage",
+  "inputs": {
+   "image": "wi2790/mannequin_still.png"
+  }
+ },
+ "6": {
+  "class_type": "LoadVideo",
+  "inputs": {
+   "file": "wi2790/skeleton.mp4"
+  }
+ },
+ "61": {
+  "class_type": "GetVideoComponents",
+  "inputs": {
+   "video": [
+    "6",
+    0
+   ]
+  }
+ },
+ "30": {
+  "class_type": "Wan22FunControlToVideo",
+  "inputs": {
+   "positive": [
+    "3",
+    0
+   ],
+   "negative": [
+    "4",
+    0
+   ],
+   "vae": [
+    "2",
+    0
+   ],
+   "width": 832,
+   "height": 480,
+   "length": 81,
+   "batch_size": 1,
+   "ref_image": [
+    "5",
+    0
+   ],
+   "control_video": [
+    "61",
+    0
+   ]
+  }
+ },
+ "40": {
+  "class_type": "KSamplerAdvanced",
+  "inputs": {
+   "noise_seed": 2790,
+   "steps": 4,
+   "cfg": 1.0,
+   "sampler_name": "euler",
+   "scheduler": "simple",
+   "positive": [
+    "30",
+    0
+   ],
+   "negative": [
+    "30",
+    1
+   ],
+   "model": [
+    "12",
+    0
+   ],
+   "add_noise": "enable",
+   "latent_image": [
+    "30",
+    2
+   ],
+   "start_at_step": 0,
+   "end_at_step": 2,
+   "return_with_leftover_noise": "enable"
+  }
+ },
+ "41": {
+  "class_type": "KSamplerAdvanced",
+  "inputs": {
+   "noise_seed": 2790,
+   "steps": 4,
+   "cfg": 1.0,
+   "sampler_name": "euler",
+   "scheduler": "simple",
+   "positive": [
+    "30",
+    0
+   ],
+   "negative": [
+    "30",
+    1
+   ],
+   "model": [
+    "22",
+    0
+   ],
+   "add_noise": "disable",
+   "latent_image": [
+    "40",
+    0
+   ],
+   "start_at_step": 2,
+   "end_at_step": 4,
+   "return_with_leftover_noise": "disable"
+  }
+ },
+ "50": {
+  "class_type": "VAEDecode",
+  "inputs": {
+   "samples": [
+    "41",
+    0
+   ],
+   "vae": [
+    "2",
+    0
+   ]
+  }
+ },
+ "51": {
+  "class_type": "SaveImage",
+  "inputs": {
+   "images": [
+    "50",
+    0
+   ],
+   "filename_prefix": "wi2790/fun_2790"
+  }
+ }
+}
