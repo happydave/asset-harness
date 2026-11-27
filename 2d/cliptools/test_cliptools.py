@@ -484,17 +484,17 @@ def refused_unchanged(name, args, folder):
 
 
 def test_test_findings(tmp):
-    """Refusals added at Test (test.md findings 1 to 4)."""
+    """Refusals: an off-palette atlas, a non-positive target height, --profile with --anchor, a late refusal in run."""
     import cliptools
     f = rgba(8, 8); f[2:6, 2:6] = (200, 30, 30, 255)
     msg = raises(atlas.build, [[f]], ["walk"], tmp / "badpal", "walk", 10, np.array([[30, 30, 200]], np.uint8))
-    check("test 1: atlas refuses frames whose colours are not in the palette", msg is not None and "not in the palette" in msg, msg)
-    check("test 1: and writes nothing", not (tmp / "badpal" / "walk.png").exists())
+    check("atlas: frames whose colours are not in the palette are refused", msg is not None and "not in the palette" in msg, msg)
+    check("atlas: an off-palette refusal writes nothing", not (tmp / "badpal" / "walk.png").exists())
 
     anchor = figure64(); ap = tmp / "anchors4" / "a.png"; ap.parent.mkdir(); Image.fromarray(anchor).save(ap)
     for h in (0, -5):
         msg = raises(register.build_profile, anchor, ap, h, "magenta")
-        check(f"test 2: target height {h} is refused", msg is not None and "above 0" in msg, msg)
+        check(f"profile: target height {h} is refused", msg is not None and "above 0" in msg, msg)
 
     clip = synthetic_clip(tmp / "clip4"); anc = tmp / "anchors4" / "start.png"
     Image.open(clip / "f_0.png").save(anc)
@@ -502,7 +502,7 @@ def test_test_findings(tmp):
     r = cli("run", clip, first, "--anchor", anc, "--target-height", 144, "--kcentroid", 8, "--frames", 6)
     r2 = cli("run", clip, tmp / "run4b", "--profile", first / "profile.json", "--anchor", anc, "--target-height", 144,
              "--kcentroid", 8, "--frames", 6)
-    check("test 3: run refuses --profile together with --anchor", r.returncode == 0 and r2.returncode != 0
+    check("run: --profile together with --anchor is refused", r.returncode == 0 and r2.returncode != 0
           and "not both" in r2.stderr and not (tmp / "run4b").exists(), r2.stderr.strip())
 
     real = cliptools.qc.absent_colours
@@ -514,7 +514,7 @@ def test_test_findings(tmp):
                              "--kcentroid", "8", "--frames", "6"])
     finally:
         cliptools.qc.absent_colours = real
-    check("test 4: a refusal while measuring leaves no output folder", rc != 0 and not (tmp / "run4c").exists(), rc)
+    check("run: a refusal while measuring leaves no output folder", rc != 0 and not (tmp / "run4c").exists(), rc)
 
 
 def test_cli(tmp):
