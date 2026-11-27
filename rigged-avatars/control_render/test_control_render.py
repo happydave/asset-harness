@@ -83,6 +83,29 @@ def test_vendor():
     check("vendor: coco18.py keeps the MIT copyright notice", "Copyright (c) 2026 themessie" in src and "MIT License" in src)
 
 
+def test_imports():
+    """Invariant: no pose estimator and no third-party drawing code. Every module imports only the standard library,
+    NumPy, Pillow (checks only), Blender's own modules and this folder's; the drawing is passes.py's."""
+    import ast
+    local = {q.stem for q in HERE.glob("*.py")} | {"vendor"}
+    allowed = set(sys.stdlib_module_names) | {"numpy", "PIL", "bpy", "bpy_extras", "mathutils"} | local
+    seen, files = set(), 0
+    for path in sorted(HERE.rglob("*.py")):
+        if ".venv" in path.parts:
+            continue
+        files += 1
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.Import):
+                seen |= {(a.name.split(".")[0], path.name) for a in node.names}
+            elif isinstance(node, ast.ImportFrom) and node.level == 0:
+                seen.add((node.module.split(".")[0], path.name))
+    roots = {m for m, _ in seen}
+    check("invariant: the import scan read the tool's files and found bpy and NumPy", files >= 12 and {"bpy", "numpy"} <= roots,
+          (files, sorted(roots)))
+    bad = sorted((m, f) for m, f in seen if m not in allowed)
+    check("invariant: no import outside stdlib, NumPy, Pillow, Blender's modules and the tool", not bad, bad)
+
+
 def test_table():
     t = keypoints.load_table(ROBOT_TABLE)
     keypoints.check_bones(t, ROBOT_BONES)
@@ -364,6 +387,19 @@ def integration(tmp, pin):
     ts = rep["source_times"]
     check("render 2: source times 1.0, 2.5, 4.0, wrapping to 1.0 at k = 16", ts[:3] == [1.0, 2.5, 4.0] and ts[16] == 1.0, ts[:4])
 
+    idle = tmp / "idle"                                       # invariant: one framing per character, whatever the clip
+    ri = subprocess.run([sys.executable, "-B", str(HERE / "control_render.py"), "--rig", str(ROBOT_GLB), "--table", str(ROBOT_TABLE),
+                         "--clip", "idle", "--out", str(idle), "--pin", pin, "--directions", "down,left,up", "--frames", "1"],
+                        capture_output=True, text=True)
+    if ri.returncode == 0:
+        rep_i = json.loads((idle / "report.json").read_text())
+        same = (rep_i["framing"] == rep["framing"]
+                and all(rep_i["directions"][d]["camera"] == rep["directions"][d]["camera"] for d in ("down", "left", "up")))
+        check("invariant: walk and idle share one framing (target, box height, camera scale)", same,
+              (rep["framing"]["box_height"], rep_i["framing"]["box_height"]))
+    else:
+        check("invariant: the idle clip renders", False, ri.stderr.strip()[-200:])
+
     kp = {d: json.loads((out / d / "keypoints.json").read_text())["frames"] for d in ("down", "left", "up")}
     f0 = {d: kp[d][0]["points"] for d in kp}
     check("cameras 2: in down, the right shoulder is left of the left shoulder", f0["down"][2]["x"] < f0["down"][5]["x"],
@@ -556,7 +592,7 @@ def main():
     a = ap.parse_args()
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
-        test_vendor(); test_table(); test_armature(); test_custom_draw(); test_cameras(); test_visibility()
+        test_vendor(); test_imports(); test_table(); test_armature(); test_custom_draw(); test_cameras(); test_visibility()
         test_depth_and_normals(); test_timing(); test_skeleton_draw(); test_png(tmp); test_safety(tmp)
         test_runner_refusals(tmp); test_remote_death(tmp); test_funcontrol_graph()
         if a.integration:
