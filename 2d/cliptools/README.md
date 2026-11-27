@@ -35,8 +35,8 @@ python3 -m venv 2d/cliptools/.venv
   either. A step that writes one named file (`profile`, `palette`) refuses that file inside a folder it reads.
 - **`--target-height`** is the figure's height in working pixels.
 - **Profile:** the first `run` writes `OUT/profile.json`, which records the scale, the foot and head pivots, the key, the
-  working size, and the anchor's path and sha256. Pass it to every later clip of the character with `--profile`, so they
-  share one scale. `run` refuses a profile whose anchor has changed.
+  working size, and the anchor's path and sha256. Pass it to every later clip of the character with `--profile`, in place of
+  `--anchor` and `--target-height` (giving both is refused), so they share one scale. `run` refuses a profile whose anchor has changed.
 - **Downscale:** `--kcentroid F` gives pixel art (the working size must divide by F); `--smooth WxH` gives smooth sprites.
 - **`--view`:** `side` picks by leg spread and registers by the feet; `front` and `back` pick by foot lift and register by
   the head (`--mode` overrides).
@@ -45,11 +45,13 @@ python3 -m venv 2d/cliptools/.venv
 
 `OUT` gets `frames/` (the finished frames in pick order, named `<pick>_<source frame>`), `<name>.png` and `<name>.json`
 (the atlas), `<name>_indexed.png` and `<name>_palette.png`, `palette.json`, `profile.json`, and `report.json`, which holds
-every parameter and each step's report.
+every parameter and each step's report. `run` writes nothing until every step, QC included, has passed, so a refusal leaves
+no output folder.
 
 Each step is also a subcommand: `matte`, `cycle`, `profile`, `register`, `finish`, `palette`, `atlas` and `qc`.
 `cliptools.py <step> -h` lists the options. `cycle`, `register` and `qc` take matted folders (the output of `matte`).
 `atlas` names each row after its folder, so give `--names` for folders that share a name, such as several runs' `frames/`.
+`atlas --palette` refuses frames with a colour outside that palette; finish them with it first.
 
 ## Matting
 
