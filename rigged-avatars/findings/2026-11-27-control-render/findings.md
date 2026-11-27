@@ -68,7 +68,7 @@ normals and a key-colour mannequin, in Clamor's eight dimetric directions (WI 27
 ## Repeatability
 
 - Deterministic: re-running the `down` walk of step 1 (16 frames) gave the same near and far, the same keypoints, and
-  pixel-identical PNGs in all four passes (Code Review, 2026-11-27). Cycles renders with one sample for depth and normals,
+  pixel-identical PNGs in all four passes (re-run 2026-11-27). Cycles renders with one sample for depth and normals,
   and 16 for the mannequin.
 
 ## Next

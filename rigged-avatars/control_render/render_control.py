@@ -189,7 +189,7 @@ def setup_render(scene, width, height, engine, threads):
     if engine == "cycles":
         scene.render.engine = "CYCLES"
         scene.cycles.device = "CPU"
-        scene.cycles.use_denoising = False          # this build has no OpenImageDenoise (knowledge/tools/blender.md)
+        scene.cycles.use_denoising = False          # this build has no OpenImageDenoise
         scene.render.threads_mode = "FIXED"; scene.render.threads = threads
     else:
         scene.render.engine = "BLENDER_EEVEE"
@@ -305,7 +305,7 @@ def render_frame(scene, cam, arm, table, mats, near, far, outdir, stem, key, wid
     nc, _ = unpremultiply(n)
     nv = nc * 2.0 - 1.0
     # The shader's camera space is the engine's own (Cycles: +Z into the scene). Seen surfaces face the camera, so
-    # their median z sets the sign that gives the plan's convention, +Z toward the camera.
+    # their median z sets the sign that gives this tool's convention, +Z toward the camera.
     z_sign = 1.0 if not figure.any() or np.median(nv[..., 2][figure]) >= 0 else -1.0
     nv[..., 2] *= z_sign
     pngio.write_png(outdir / "normal" / f"{stem}.png", passes.encode_normal(nv, figure))
