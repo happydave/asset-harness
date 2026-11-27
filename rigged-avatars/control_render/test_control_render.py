@@ -337,6 +337,24 @@ def test_remote_death(tmp):
     check("runner: and the runner still removes exactly its mktemp folder", calls[-1] == f"rm -rf -- {good}", calls[-1:])
     check("runner: a removal that fails names the folder left", f"could not remove {good}" in err.getvalue(), err.getvalue())
 
+    bad_calls = []                                           # mktemp printing something else: nothing is removed
+
+    def bad_ssh(host, cmd, **kw):
+        bad_calls.append(cmd)
+        if cmd == "mktemp -d":
+            return subprocess.CompletedProcess(cmd, 0, "/tmp\n", "")
+        return subprocess.CompletedProcess(cmd, 0, "CONTROL_RENDER_DONE\n", "")
+
+    control_render.ssh = bad_ssh
+    control_render.subprocess = types.SimpleNamespace(run=lambda *x, **k: subprocess.CompletedProcess(x, 0, "", ""))
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            refusal(control_render.run, a, exc=control_render.Refusal)
+    finally:
+        control_render.ssh, control_render.subprocess = saved
+    check("runner: a mktemp output that is not a whole temporary path is never removed",
+          bad_calls[:1] == ["mktemp -d"] and not any(c.startswith("rm ") for c in bad_calls), bad_calls)
+
 
 def test_funcontrol_graph():
     g = funcontrol_check.graph()
