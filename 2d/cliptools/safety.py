@@ -11,12 +11,12 @@ def _resolve(path):
         return None, f"{path} cannot be resolved ({e})"
 
 
-def may_write(out, protected):
+def may_write(out, protected, reads=()):
     """(allowed, reason). Refuses an output path that is, is inside, or contains any protected folder (the input clip
     folders and the anchor's folder), after resolving symlinks. `out` is the output folder, or the file itself for a
-    command that writes one named file. Also refuses a path that cannot be resolved (a symlink loop) and an existing file
-    with more than one hard link: writing it would rewrite the file under its other names too. Reads the file system only
-    to resolve and stat paths."""
+    command that writes one named file. Also refuses a path that cannot be resolved (a symlink loop), an existing file
+    with more than one hard link (writing it would rewrite the file under its other names too), and an `out` that one of
+    `reads`, the files the command read, resolves to. Reads the file system only to resolve and stat paths."""
     o, err = _resolve(out)
     if err:
         return False, err
@@ -38,13 +38,13 @@ def may_write(out, protected):
         return False, f"{out} cannot be read ({e})"
     if stat.S_ISREG(st.st_mode) and st.st_nlink > 1:
         return False, f"{out} is a file with {st.st_nlink} hard links"
-    return True, "ok"
+    return spares_reads([out], reads)
 
 
-def may_write_under(out, targets, protected):
+def may_write_under(out, targets, protected, reads=()):
     """(allowed, reason) for writing each of `targets` under the output folder `out`. Refuses when `out` is refused, and
     when any target, resolved, is not strictly inside the resolved `out` (a link leading out, a `..` or absolute name) or
-    is refused by `may_write` (it reaches a protected folder, is hard-linked, or loops)."""
+    is refused by `may_write` (it reaches a protected folder, is hard-linked, or loops), or is a file in `reads`."""
     ok, reason = may_write(out, protected)
     if not ok:
         return ok, reason
@@ -58,4 +58,22 @@ def may_write_under(out, targets, protected):
         ok, reason = may_write(t, protected)
         if not ok:
             return ok, reason
+    return spares_reads(targets, reads)
+
+
+def spares_reads(targets, reads):
+    """(allowed, reason). Refuses when any of `targets`, resolved, is the resolved path of a file in `reads`: the write
+    would replace a file the command read, which may be that file's only copy."""
+    read = {}
+    for p in reads:
+        q, err = _resolve(p)
+        if err:
+            return False, err
+        read.setdefault(q, p)
+    for t in targets:
+        r, err = _resolve(t)
+        if err:
+            return False, err
+        if r in read:
+            return False, f"{t} is the file {read[r]} it reads"
     return True, "ok"

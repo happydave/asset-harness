@@ -52,8 +52,8 @@ def _down(a):
     return {"mode": "smooth", "f": None, "size": (w, h), "step": 1}
 
 
-def _guard(out, protected, targets=None):
-    ok, reason = may_write(out, protected) if targets is None else may_write_under(out, targets, protected)
+def _guard(out, protected, targets=None, reads=()):
+    ok, reason = may_write(out, protected, reads) if targets is None else may_write_under(out, targets, protected, reads)
     if not ok:
         raise ClipError(f"refusing to write: {reason}")
 
@@ -82,7 +82,7 @@ def cmd_matte(a):
     _guard(a.out, [a.clip])
     paths, frames = load_clip(a.clip)
     out = matte.matte_clip(frames, a.key, a.loose, a.tight, a.despill, [p.name for p in paths])
-    _guard(a.out, [a.clip], [Path(a.out) / p.name for p in paths])
+    _guard(a.out, [a.clip], [Path(a.out) / p.name for p in paths], paths)
     save_frames(out, a.out, [p.name for p in paths])
     return {"frames": len(out), "key": a.key, "loose": a.loose, "tight": a.tight, "despill": a.despill, "out": a.out}
 
@@ -93,7 +93,7 @@ def cmd_cycle(a):
 
 
 def cmd_profile(a):
-    _guard(a.out, [Path(a.anchor).parent])
+    _guard(a.out, [Path(a.anchor).parent], reads=[a.anchor])
     prof = register.build_profile(_anchor_matted(a.anchor, a), a.anchor, a.target_height, a.key)
     register.save_profile(prof, a.out)
     return prof
@@ -107,7 +107,8 @@ def cmd_register(a):
     for p, f in zip(paths, frames):
         r, rep = register.register(f, prof, a.mode, a.step, p.name)
         out.append(r); shifts.append(rep)
-    _guard(a.out, [a.clip, Path(prof["anchor"]).parent], [Path(a.out) / p.name for p in paths])
+    _guard(a.out, [a.clip, Path(prof["anchor"]).parent], [Path(a.out) / p.name for p in paths],
+           [*paths, a.profile, prof["anchor"]])
     save_frames(out, a.out, [p.name for p in paths])
     return {"profile": a.profile, "mode": a.mode, "step": a.step, "frames": shifts}
 
@@ -120,7 +121,7 @@ def cmd_finish(a):
            for p, f in zip(paths, frames)]
     if a.palette:
         out = finish.assign(out, palettes.load(a.palette), a.hold)
-    _guard(a.out, [a.clip], [Path(a.out) / p.name for p in paths])
+    _guard(a.out, [a.clip], [Path(a.out) / p.name for p in paths], [*paths, *([a.palette] if a.palette else [])])
     save_frames(out, a.out, [p.name for p in paths])
     return {"frames": len(out), "downscale": {k: v for k, v in d.items() if k != "step"}, "erode": a.erode,
             "palette": a.palette, "hold": a.hold}
@@ -128,17 +129,21 @@ def cmd_finish(a):
 
 def cmd_palette(a):
     _guard(a.out, a.clips)
-    pal = finish.build_palette([load_clip(c)[1] for c in a.clips], a.colors, a.merge)
+    clips = [load_clip(c) for c in a.clips]
+    pal = finish.build_palette([frames for _, frames in clips], a.colors, a.merge)
+    _guard(a.out, a.clips, reads=[p for paths, _ in clips for p in paths])
     palettes.save(pal, a.out)
     return {"colours": len(pal), "out": a.out}
 
 
 def cmd_atlas(a):
     _guard(a.out, a.clips)
-    rows = [load_clip(c)[1] for c in a.clips]
+    clips = [load_clip(c) for c in a.clips]
+    rows = [frames for _, frames in clips]
     names = a.names.split(",") if a.names else [Path(c).name for c in a.clips]
     pal = palettes.load(a.palette) if a.palette else None
-    _guard(a.out, a.clips, atlas.outputs(a.out, a.name, pal is not None))
+    reads = [p for paths, _ in clips for p in paths] + ([a.palette] if a.palette else [])
+    _guard(a.out, a.clips, atlas.outputs(a.out, a.name, pal is not None), reads)
     atlas.build(rows, names, a.out, a.name, a.fps, pal)
     return {"rows": len(rows), "out": a.out}
 
@@ -211,7 +216,8 @@ def cmd_run(a):
     targets = ([] if a.palette else [Path(pal_path)]) + ([] if a.profile else [out / "profile.json"])
     targets += [out / "frames", *(out / "frames" / n for n in frame_names), *atlas.outputs(out, name, True),
                 out / "report.json"]
-    _guard(out, [a.clip, anchor_path.parent], targets)
+    reads = [*paths, anchor_path, *([a.profile] if a.profile else []), *([a.palette] if a.palette else [])]
+    _guard(out, [a.clip, anchor_path.parent], targets, reads)
     # Everything above can refuse; nothing is written until it has all passed.
     out.mkdir(parents=True, exist_ok=True)
     if not a.palette:

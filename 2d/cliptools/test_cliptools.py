@@ -26,7 +26,7 @@ import matte  # noqa: E402
 import qc  # noqa: E402
 import register  # noqa: E402
 from clipio import ClipError, load_clip, save_frames  # noqa: E402
-from safety import may_write, may_write_under  # noqa: E402
+from safety import may_write, may_write_under, spares_reads  # noqa: E402
 from vendor.comfy_sprite_lab import palette as palettes  # noqa: E402
 
 MAGENTA = (255, 0, 255)
@@ -509,6 +509,54 @@ def test_write_paths(tmp):
         check("paths 10: a named file on a symlink loop is refused", False, f"raised {type(e).__name__}: {e}")
 
 
+def test_read_paths(tmp):
+    """A path about to be written that a file the command read resolves to is refused."""
+    tmp = tmp / "reads"; tmp.mkdir()
+    clip = tmp / "clip"; clip.mkdir(); anc = tmp / "anchors"; anc.mkdir(); else_ = tmp / "elsewhere"; else_.mkdir()
+    prot = [clip, anc]
+
+    def refused(name, out, targets, reads, needle):
+        ok, reason = may_write_under(out, targets, prot, reads)
+        check(name, not ok and needle in reason, reason)
+
+    o1 = tmp / "o1"; o1.mkdir(); (o1 / "f_0.png").write_bytes(b"only copy"); (clip / "f_0.png").symlink_to(o1 / "f_0.png")
+    refused("reads 1: a frame linked to a path written is refused", o1, [o1 / "f_0.png"], [clip / "f_0.png"],
+            "f_0.png it reads")
+    c2 = tmp / "c2"; c2.mkdir(); o2 = tmp / "o2"; o2.mkdir(); (o2 / "f_1.png").write_bytes(b"only copy")
+    (c2 / "f_0.png").symlink_to(o2 / "f_1.png"); (c2 / "f_1.png").write_bytes(b"frame")
+    refused("reads 2: a frame linked to another name written is refused", o2, [o2 / "f_0.png", o2 / "f_1.png"],
+            [c2 / "f_0.png", c2 / "f_1.png"], "f_1.png is the file")
+    o3 = tmp / "o3"; (o3 / "real").mkdir(parents=True); (o3 / "real" / "f_0.png").write_bytes(b"frame")
+    (o3 / "f_0.png").symlink_to(o3 / "real" / "f_0.png")
+    refused("reads 3: a target linked to a file read, inside the folder, is refused", o3, [o3 / "f_0.png"],
+            [o3 / "real" / "f_0.png"], "it reads")
+    o3x = tmp / "o3x"; o3x.mkdir(); (else_ / "f_0.png").write_bytes(b"frame"); (o3x / "f_0.png").symlink_to(else_ / "f_0.png")
+    refused("reads 3: a target linked to a file read outside the folder is refused as outside", o3x, [o3x / "f_0.png"],
+            [else_ / "f_0.png"], "outside the output folder")
+    c4 = tmp / "c4"; c4.mkdir(); o4 = tmp / "o4"; o4.mkdir(); (o4 / "old.png").write_bytes(b"old")
+    (c4 / "f_0.png").symlink_to(o4 / "old.png"); (c4 / "f_1.png").write_bytes(b"frame")
+    ok, reason = may_write_under(o4, [o4 / "f_0.png", o4 / "f_1.png", o4 / "new.json"], prot, [c4 / "f_0.png", c4 / "f_1.png"])
+    check("reads 4: reads that resolve into the folder but to no target are allowed", ok, reason)
+    c5 = tmp / "c5"; c5.mkdir(); (c5 / "a").symlink_to(c5 / "b"); (c5 / "b").symlink_to(c5 / "a")
+    o5 = tmp / "o5"
+    try:
+        ok, reason = may_write_under(o5, [o5 / "x.png"], prot, [c5 / "a"])
+        check("reads 5: a read on a symlink loop is refused, not raised", not ok and "cannot be resolved" in reason, reason)
+    except Exception as e:  # noqa: BLE001
+        check("reads 5: a read on a symlink loop is refused, not raised", False, f"raised {type(e).__name__}: {e}")
+    try:
+        ok, reason = spares_reads([c5 / "a"], [])
+        check("reads 5: a target on a symlink loop is refused, not raised", not ok and "cannot be resolved" in reason, reason)
+    except Exception as e:  # noqa: BLE001
+        check("reads 5: a target on a symlink loop is refused, not raised", False, f"raised {type(e).__name__}: {e}")
+    a6 = tmp / "a6"; a6.mkdir(); (tmp / "p6.json").write_bytes(b"anchor"); (a6 / "start.png").symlink_to(tmp / "p6.json")
+    ok, reason = may_write(tmp / "p6.json", [a6], [a6 / "start.png"])
+    check("reads 6: a named file an input links to is refused", not ok and "it reads" in reason, reason)
+    a6b = tmp / "a6b"; a6b.mkdir(); (a6b / "start.png").write_bytes(b"anchor")
+    ok, reason = may_write(tmp / "p6b.json", [a6b], [a6b / "start.png"])
+    check("reads 6: a named file no input links to is allowed", ok, reason)
+
+
 def synthetic_clip(folder, n=12, size=(128, 192), head_top=24):
     """A walk in place on magenta, period 6. The figure spans rows head_top to 167 (144 rows at the default)."""
     w, h = size
@@ -701,9 +749,9 @@ def test_write_paths_cli(tmp):
     real = cliptools.may_write_under
     def written_were_checked(name, argv, out):
         seen = []
-        def record(o, targets, protected):
+        def record(o, targets, protected, reads=()):
             targets = list(targets); seen.extend(Path(t) for t in targets)
-            return real(o, targets, protected)
+            return real(o, targets, protected, reads)
         cliptools.may_write_under = record
         try:
             rc = cliptools.main([str(v) for v in argv])
@@ -718,6 +766,133 @@ def test_write_paths_cli(tmp):
     written_were_checked("paths 16: every path atlas writes with a palette was checked",
                          ("atlas", tmp / "o16p", "sheet", tmp / "o16" / "frames", "--palette", tmp / "o16" / "palette.json"),
                          tmp / "o16p")
+
+
+def test_read_paths_cli(tmp):
+    """Each subcommand refuses to write a path that a file it reads links to, and the linked file is unchanged."""
+    import builtins
+    import os
+    import shutil
+    import cliptools
+    tmp = tmp / "readscli"; tmp.mkdir()
+    base = synthetic_clip(tmp / "base")
+    anc = tmp / "anchors"; anc.mkdir(); Image.open(base / "f_0.png").save(anc / "start.png")
+    down = ("--kcentroid", 8, "--erode", 0)
+    run_args = ("--target-height", 144, *down, "--frames", 6)
+
+    def refused_kept(name, args, linked, read_name):
+        before = tree_state(linked.parent)
+        r = cli(*args)
+        check(name, r.returncode != 0 and "refusing to write" in r.stderr and read_name in r.stderr
+              and tree_state(linked.parent) == before, r.stderr.strip()[-200:])
+
+    def own(name):
+        """A clip of its own, so a write let through under a break reaches only this check's files."""
+        return synthetic_clip(tmp / name)
+
+    c = own("c8"); o = tmp / "o8"; o.mkdir(); (c / "f_0.png").rename(o / "f_0.png"); (c / "f_0.png").symlink_to(o / "f_0.png")
+    refused_kept("reads 8: matte with a frame linked to the frame it writes is refused", ("matte", c, o), o / "f_0.png",
+                 "f_0.png it reads")
+
+    ref = tmp / "ref"
+    r = cli("run", base, ref, "--anchor", anc / "start.png", *run_args)
+    check("reads: a reference run succeeds", r.returncode == 0, r.stderr.strip()[-200:])
+    m = tmp / "m"; cli("matte", base, m)
+
+    o = tmp / "o9r"; o.mkdir(); shutil.copy(ref / "profile.json", o / "f_0.png"); pl = tmp / "p9r"; pl.mkdir()
+    (pl / "profile.json").symlink_to(o / "f_0.png"); mr = tmp / "m9r"; shutil.copytree(m, mr)
+    refused_kept("reads 9: register with --profile linked to a frame it writes is refused",
+                 ("register", mr, o, "--profile", pl / "profile.json"), o / "f_0.png", "profile.json")
+    o = tmp / "o9f"; o.mkdir(); shutil.copy(ref / "palette.json", o / "f_0.png"); pl = tmp / "p9f"; pl.mkdir()
+    (pl / "pal.json").symlink_to(o / "f_0.png"); mf = tmp / "m9f"; shutil.copytree(m, mf)
+    refused_kept("reads 9: finish with --palette linked to a frame it writes is refused",
+                 ("finish", mf, o, *down, "--palette", pl / "pal.json"), o / "f_0.png", "pal.json")
+    pdir = tmp / "p9p"; pdir.mkdir(); shutil.copy(anc / "start.png", pdir / "profile.json")
+    a = tmp / "a9p"; a.mkdir(); (a / "start.png").symlink_to(pdir / "profile.json")
+    refused_kept("reads 9: profile with the anchor linked to the profile file is refused",
+                 ("profile", a / "start.png", pdir / "profile.json", "--target-height", 144), pdir / "profile.json", "start.png")
+    fin = tmp / "fin"; cli("finish", m, fin, *down)
+    f9 = tmp / "f9pal"; shutil.copytree(fin, f9); pdir = tmp / "p9pal"; pdir.mkdir()
+    (f9 / "f_0.png").rename(pdir / "pal.json"); (f9 / "f_0.png").symlink_to(pdir / "pal.json")
+    refused_kept("reads 9: palette with a frame linked to the palette file is refused", ("palette", pdir / "pal.json", f9),
+                 pdir / "pal.json", "f_0.png")
+    f9 = tmp / "f9a"; shutil.copytree(fin, f9); o = tmp / "o9a"; o.mkdir()
+    (f9 / "f_0.png").rename(o / "sheet.json"); (f9 / "f_0.png").symlink_to(o / "sheet.json")
+    refused_kept("reads 9: atlas with a frame linked to the descriptor it writes is refused", ("atlas", o, "sheet", f9),
+                 o / "sheet.json", "f_0.png")
+    o = tmp / "o9ap"; o.mkdir(); shutil.copy(ref / "palette.json", o / "sheet.png"); pl = tmp / "p9ap"; pl.mkdir()
+    (pl / "pal.json").symlink_to(o / "sheet.png")
+    refused_kept("reads 9: atlas with --palette linked to the sheet it writes is refused",
+                 ("atlas", o, "sheet", ref / "frames", "--palette", pl / "pal.json"), o / "sheet.png", "pal.json")
+    c = own("c9ra"); o = tmp / "o9ra"; o.mkdir(); a = tmp / "a9ra"; a.mkdir()
+    Image.open(c / "f_0.png").save(o / "c9ra.png"); (a / "start.png").symlink_to(o / "c9ra.png")
+    refused_kept("reads 9: run with the anchor linked to the atlas it writes is refused",
+                 ("run", c, o, "--anchor", a / "start.png", *run_args), o / "c9ra.png", "start.png")
+    c = own("c9rp"); o = tmp / "o9rp"; o.mkdir(); pl = tmp / "p9rp"; pl.mkdir()
+    shutil.copy(ref / "profile.json", o / "report.json"); (pl / "profile.json").symlink_to(o / "report.json")
+    refused_kept("reads 9: run with --profile linked to the report it writes is refused",
+                 ("run", c, o, "--profile", pl / "profile.json", *down, "--frames", 6), o / "report.json", "profile.json")
+    c = own("c9rl"); o = tmp / "o9rl"; o.mkdir(); pl = tmp / "p9rl"; pl.mkdir()
+    shutil.copy(ref / "palette.json", o / "report.json"); (pl / "pal.json").symlink_to(o / "report.json")
+    refused_kept("reads 9: run with --palette linked to the report it writes is refused",
+                 ("run", c, o, "--anchor", anc / "start.png", *run_args, "--palette", pl / "pal.json"), o / "report.json",
+                 "pal.json")
+
+    c = own("c10"); o = tmp / "o10"; o2 = tmp / "o10b"
+    rs = [cli("run", c, o, "--anchor", anc / "start.png", *run_args), cli("run", c, o, "--anchor", anc / "start.png", *run_args)]
+    prof_pal = ("--profile", o / "profile.json", "--palette", o / "palette.json", *down, "--frames", 6)
+    rs += [cli("run", c, o2, *prof_pal), cli("run", c, o, *prof_pal)]
+    check("reads 10: re-runs, and runs reading an earlier run's profile and palette, succeed",
+          all(r.returncode == 0 for r in rs), [r.returncode for r in rs] + [r.stderr.strip()[-160:] for r in rs if r.returncode])
+
+    real_w, real_u = cliptools.may_write, cliptools.may_write_under
+    real_open, real_img, real_rt, real_rb = builtins.open, Image.open, Path.read_text, Path.read_bytes
+
+    def reads_were_checked(name, argv):
+        checked, opened = set(), set()
+        def rec_w(o, protected, reads=()):
+            reads = list(reads); checked.update(Path(p).resolve() for p in reads)
+            return real_w(o, protected, reads)
+        def rec_u(o, targets, protected, reads=()):
+            reads = list(reads); checked.update(Path(p).resolve() for p in reads)
+            return real_u(o, targets, protected, reads)
+        def rec_open(file, mode="r", *a, **k):
+            if isinstance(file, (str, os.PathLike)) and not set(mode) & set("wax+"):
+                opened.add(Path(file).resolve())
+            return real_open(file, mode, *a, **k)
+        def rec_img(fp, *a, **k):
+            if isinstance(fp, (str, os.PathLike)):
+                opened.add(Path(fp).resolve())
+            return real_img(fp, *a, **k)
+        def rec_rt(self, *a, **k):
+            opened.add(self.resolve()); return real_rt(self, *a, **k)
+        def rec_rb(self):
+            opened.add(self.resolve()); return real_rb(self)
+        cliptools.may_write, cliptools.may_write_under = rec_w, rec_u
+        builtins.open, Image.open, Path.read_text, Path.read_bytes = rec_open, rec_img, rec_rt, rec_rb
+        try:
+            rc = cliptools.main([str(v) for v in argv])
+        finally:
+            cliptools.may_write, cliptools.may_write_under = real_w, real_u
+            builtins.open, Image.open, Path.read_text, Path.read_bytes = real_open, real_img, real_rt, real_rb
+        missing = sorted(str(p) for p in opened - checked)
+        check(name, rc == 0 and opened and not missing, (rc, len(opened), missing[:4]))
+
+    reads_were_checked("reads 11: every file run opens is checked",
+                       ("run", base, tmp / "o11", "--profile", ref / "profile.json", "--palette", ref / "palette.json",
+                        *down, "--frames", 6))
+    reads_were_checked("reads 11: every file run with --anchor opens is checked",
+                       ("run", base, tmp / "o11a", "--anchor", anc / "start.png", *run_args))
+    reads_were_checked("reads 11: every file matte opens is checked", ("matte", base, tmp / "o11m"))
+    reads_were_checked("reads 11: every file finish opens is checked",
+                       ("finish", m, tmp / "o11f", *down, "--palette", ref / "palette.json"))
+    reads_were_checked("reads 11: every file register opens is checked",
+                       ("register", m, tmp / "o11r", "--profile", ref / "profile.json"))
+    reads_were_checked("reads 11: every file atlas opens is checked",
+                       ("atlas", tmp / "o11t", "sheet", ref / "frames", "--palette", ref / "palette.json"))
+    reads_were_checked("reads 11: every file palette opens is checked", ("palette", tmp / "o11p.json", fin))
+    reads_were_checked("reads 11: every file profile opens is checked",
+                       ("profile", anc / "start.png", tmp / "o11.json", "--target-height", 144))
 
 
 def main():
@@ -736,6 +911,8 @@ def main():
         test_cli(tmp)
         test_test_findings(tmp)
         test_write_paths_cli(tmp)
+        test_read_paths(tmp)
+        test_read_paths_cli(tmp)
     failed = _results.count(False)
     print(f"\n{len(_results) - failed}/{len(_results)} checks passed")
     return 1 if failed else 0
