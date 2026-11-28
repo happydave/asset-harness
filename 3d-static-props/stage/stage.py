@@ -121,6 +121,18 @@ def run_blender(t, cfg_path, log_path):
     return r.returncode, round(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024)
 
 
+def empty_step(bl):
+    """The first step of Blender's rebuild that left no faces, read from its log's counts."""
+    ladder = bl.get("voxel_ladder")
+    if ladder and ladder[-1].get("tris") == 0:
+        return "the remesh"
+    if bl.get("faces_after_collapse") == 0:
+        return "the collapse"
+    if bl.get("faces_after_debris") == 0:
+        return "the debris rule"
+    return "the rebuild"
+
+
 def attempt(arm, a, ctx, t):
     """One arm: geometry, Blender's rebuild and bake, LODs, collision, measurements, gate rows."""
     d = os.path.join(a.out, "arms", arm)
@@ -156,6 +168,9 @@ def attempt(arm, a, ctx, t):
         return rec
     bl = json.load(open(os.path.join(d, "blender.json")))
     rec["blender"] = {k: v for k, v in bl.items() if k != "renders"}
+    if bl.get("empty_rebuild"):
+        rec["failed"] = f"empty rebuild: no faces left after {empty_step(bl)}"
+        return rec
     rec["renders"] = bl["renders"]
     lod0_path = bl["lod0"]
     rec["lods"] = finish.lods(lod0_path, d, ctx["stem"])

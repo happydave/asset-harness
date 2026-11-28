@@ -237,6 +237,18 @@ check("`../x` beside it is not", not STAGE.removable(os.path.join(outdir, "..", 
 check("an absolute path elsewhere is not", not STAGE.removable("/etc/passwd", outdir))
 check("a sibling sharing its name's prefix is not", not STAGE.removable(outdir + "-other/f", outdir))
 
+print("an empty rebuild's step")
+full = {"voxel_ladder": [{"divisor": 40, "pieces": 2, "tris": 5000}], "faces_after_collapse": 300, "faces_after_debris": 280}
+for label, want, log in (
+        ("the last remesh of the ladder left no faces", "the remesh",
+         {**full, "voxel_ladder": [{"divisor": 96, "pieces": 3, "tris": 9000}, {"divisor": 72, "pieces": 0, "tris": 0}]}),
+        ("the collapse left none", "the collapse", {**full, "faces_after_collapse": 0, "faces_after_debris": 0}),
+        ("the debris rule left none", "the debris rule", {**full, "faces_after_debris": 0}),
+        ("every count above 0 (the planar merge)", "the rebuild", full),
+        ("no counts (the box or a given mesh)", "the rebuild", {})):
+    got = STAGE.empty_step(log)
+    check(f"{label}: named {want}", got == want, got)
+
 print("a missing tool")
 toolsrc = os.path.join(TMP, "tool.glb")
 export_yup(cube(), toolsrc)
@@ -405,6 +417,26 @@ if not FAST:
     check("a speck under 1 % of the area is debris: the generic arm drops it and is accepted",
           r.returncode == 0 and side.get("accepted_arm") == "generic" and gen.get("blender", {}).get("debris_islands_dropped", 0) >= 1,
           (r.stdout + r.stderr)[-300:])
+
+    # 1,000 separate cubes: the collapse leaves 1,000 islands, none over 0.13 % of the area, so the debris rule
+    # (under 0.5 %) drops them all and the rebuild has no faces
+    grid = os.path.join(TMP, "grid.glb")
+    export_yup(trimesh.util.concatenate([cube(0.05, (i * 0.1, j * 0.1, k * 0.1 + 0.025))
+                                         for i in range(10) for j in range(10) for k in range(10)]), grid)
+    json.dump(lane, open(grid + ".lane.json", "w"))
+    out = os.path.join(TMP, "grid_out")
+    r = subprocess.run([sys.executable, os.path.join(HERE, "stage.py"), grid, "--category", "lump", "--table",
+                        os.path.join(TMP, "lump.json"), "--rig", rig, "--out", out], capture_output=True, text=True)
+    f = os.path.join(out, "grid.stage.json")
+    side = json.load(open(f)) if os.path.exists(f) else {}
+    tried = side.get("arms_tried", [])
+    gen = next((t for t in tried if t["arm"] == "generic"), None)
+    check("an arm whose rebuild is left with no faces is refused as an empty rebuild, not a Blender exit",
+          gen is not None and r.returncode == 1 and [t["arm"] for t in tried] == ["generic", "parts"]
+          and gen.get("failed") == "empty rebuild: no faces left after the debris rule"
+          and gen["blender"].get("faces_after_debris") == 0 and gen["blender"].get("faces_after_collapse", 0) > 0
+          and not any((t.get("failed") or "").startswith("Blender exited") for t in tried),
+          f"exit {r.returncode} {[(t['arm'], t.get('failed')) for t in tried]} {(r.stdout + r.stderr)[-300:]}")
 
     side = json.load(open(os.path.join(TMP, "ball_out", "ball.stage.json")))
     check("each arm records Blender's peak memory", all(t.get("blender_peak_mb", 0) > 0 for t in side["arms_tried"]),

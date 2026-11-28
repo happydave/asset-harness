@@ -75,7 +75,9 @@ recorded with its failing rows.
 
 Every arm unwraps its rebuild and bakes the source's base colour onto it with Cycles (the source's
 material flattened to metallic 0 and roughness 1). LOD1 and LOD2 come from meshoptimizer at about a
-half and a quarter. The arms for the Blender work are in `blender_rebuild.py`; the lathe and parts
+half and a quarter. An arm whose rebuild is left with no faces is refused as an empty rebuild, naming
+the step that emptied it: the remesh, the collapse, the debris rule, or the rebuild where its counts
+name none of those. The arms for the Blender work are in `blender_rebuild.py`; the lathe and parts
 geometry is built in `parts.py`.
 
 A source's **parts** are its welded components merged where they lie within 1 % of the size of each

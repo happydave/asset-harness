@@ -142,6 +142,7 @@ else:
     dec.ratio = min(1.0, tris / max(1, tri_count(low)))
     dec.use_collapse_triangulate = True
     apply(low, dec)
+    log["faces_after_collapse"] = len(low.data.polygons)
     # the collapse leaves crumbs of a face or two where the remesh had thin bits: islands under 0.5 % of
     # the rebuild's area are dropped as debris, and their count recorded
     bm = bmesh.new()
@@ -166,6 +167,7 @@ else:
     bm.to_mesh(low.data)
     bm.free()
     log["debris_islands_dropped"] = len(crumbs)
+    log["faces_after_debris"] = len(low.data.polygons)
     if mode == "planar":
         pl = low.modifiers.new("planar", "DECIMATE")
         pl.decimate_type = "DISSOLVE"
@@ -175,6 +177,14 @@ low.name = "low"
 tri = low.modifiers.new("tri", "TRIANGULATE")
 apply(low, tri)
 log["low_tris"] = len(low.data.polygons)
+if not low.data.polygons:
+    # a rebuild with no faces is refused by the stage, which names the step from these counts, not by a crash
+    # below. Faces are counted, not vertices: loose vertices can outlast the faces
+    log["empty_rebuild"] = True
+    log["t_total"] = round(time.time() - t0, 1)
+    json.dump(log, open(os.path.join(out, "blender.json"), "w"), indent=1)
+    print("REBUILD EMPTY", json.dumps(log))
+    sys.exit(0)
 foot = min(v.co.z for v in low.data.vertices)
 low.data.transform(mathutils.Matrix.Translation((0, 0, -foot)))
 log["foot_lifted"] = round(-foot, 5)
