@@ -26,7 +26,7 @@ import matte  # noqa: E402
 import qc  # noqa: E402
 import register  # noqa: E402
 from clipio import ClipError, load_clip, save_frames  # noqa: E402
-from safety import may_write  # noqa: E402
+from safety import may_write, may_write_under  # noqa: E402
 from vendor.comfy_sprite_lab import palette as palettes  # noqa: E402
 
 MAGENTA = (255, 0, 255)
@@ -454,6 +454,61 @@ def test_safety(tmp):
     check("safety 1: a named file in the input's parent is allowed", may_write(tmp / "palette.json", prot)[0])
 
 
+def test_write_paths(tmp):
+    """Each path written under the output folder is checked, so a link left there cannot lead a write out of it."""
+    import os
+    tmp = tmp / "paths"; tmp.mkdir()
+    clip = tmp / "clip"; clip.mkdir(); (clip / "f_0.png").write_bytes(b"frame")
+    anc = tmp / "anchors"; anc.mkdir(); else_ = tmp / "elsewhere"; else_.mkdir()
+    prot = [clip, anc]
+
+    def refused(name, out, targets, needle):
+        ok, reason = may_write_under(out, targets, prot)
+        check(name, not ok and needle in reason, reason)
+
+    o1 = tmp / "o1"; o1.mkdir(); (o1 / "frames").symlink_to(clip)
+    refused("paths 1: a folder link into the input is refused", o1, [o1 / "frames"], "frames")
+    refused("paths 1: a file under a folder link into the input is refused", o1, [o1 / "frames" / "00_f_1.png"],
+            "00_f_1.png")
+    o2 = tmp / "o2"; o2.mkdir(); (o2 / "f_0.png").symlink_to(clip / "f_0.png")
+    refused("paths 2: a file link into the input is refused", o2, [o2 / "f_0.png"], "f_0.png")
+    o3 = tmp / "o3"; o3.mkdir(); (o3 / "frames").symlink_to(else_)
+    refused("paths 3: a link out to an unprotected folder is refused as outside", o3, [o3 / "frames" / "a.png"],
+            "outside the output folder")
+    o4 = tmp / "o4"; o4.mkdir(); (o4 / "frames").symlink_to(else_ / "missing")
+    refused("paths 4: a dangling link out is refused", o4, [o4 / "frames"], "outside the output folder")
+    o5 = tmp / "o5"
+    refused("paths 5: a name with .. into the input is refused", o5, [o5 / ".." / "clip" / "x.png"], "x.png")
+    refused("paths 5: a name with .. into an unprotected folder is refused", o5, [o5 / ".." / "elsewhere" / "x.png"],
+            "outside the output folder")
+    o6 = tmp / "o6"; o6.mkdir(); os.link(clip / "f_0.png", o6 / "f_0.png")
+    refused("paths 6: a hard link to an input frame is refused", o6, [o6 / "f_0.png"], "hard links")
+    o6b = tmp / "o6b"; o6b.mkdir(); os.link(clip / "f_0.png", o6b / "q.png"); (o6b / "p.png").symlink_to(o6b / "q.png")
+    refused("paths 6b: a symlink to a hard-linked file is refused", o6b, [o6b / "p.png"], "hard links")
+    o7 = tmp / "o7"; o7.mkdir(); (o7 / "a").symlink_to(o7 / "b"); (o7 / "b").symlink_to(o7 / "a")
+    try:
+        ok, reason = may_write_under(o7, [o7 / "a" / "x.png"], prot)
+        check("paths 7: a symlink loop is refused, not raised", not ok and "cannot be resolved" in reason, reason)
+    except Exception as e:  # noqa: BLE001
+        check("paths 7: a symlink loop is refused, not raised", False, f"raised {type(e).__name__}: {e}")
+    o8 = tmp / "o8"; (o8 / "frames").mkdir(parents=True); (o8 / "frames" / "00_f_1.png").write_bytes(b"old")
+    (o8 / "inner").symlink_to(o8 / "frames")
+    ok, reason = may_write_under(o8, [o8 / "frames", o8 / "frames" / "00_f_1.png", o8 / "new.json", o8 / "inner" / "x.png"],
+                                 prot)
+    check("paths 8: new paths, an existing subfolder and file, and a link inside the folder are allowed", ok, reason)
+    refused("paths 9: an output folder that is the input is refused", clip, [clip / "x.png"], "is the protected folder")
+    refused("paths 10b: an absolute name is refused as outside", o8, [o8 / str(else_ / "x.png")], "outside the output folder")
+    (o8 / "self").symlink_to(o8)
+    refused("paths: a link to the output folder itself is refused", o8, [o8 / "self"], "outside the output folder")
+    os.link(clip / "f_0.png", tmp / "p.json")
+    check("paths 10: a named file hard-linked to an input frame is refused", not may_write(tmp / "p.json", prot)[0])
+    try:
+        ok, reason = may_write(o7 / "a", prot)
+        check("paths 10: a named file on a symlink loop is refused", not ok and "cannot be resolved" in reason, reason)
+    except Exception as e:  # noqa: BLE001
+        check("paths 10: a named file on a symlink loop is refused", False, f"raised {type(e).__name__}: {e}")
+
+
 def synthetic_clip(folder, n=12, size=(128, 192), head_top=24):
     """A walk in place on magenta, period 6. The figure spans rows head_top to 167 (144 rows at the default)."""
     w, h = size
@@ -595,6 +650,76 @@ def test_cli(tmp):
         check(f"cli: `{sub} -h` works", r.returncode == 0)
 
 
+def test_write_paths_cli(tmp):
+    """The CLI refuses a write a link under its output folder would lead out, leaving the input and output unchanged."""
+    import os
+    import shutil
+    import cliptools
+    tmp = tmp / "pathscli"; tmp.mkdir()
+    clip = synthetic_clip(tmp / "clip")
+    anchor = tmp / "anchors" / "start.png"; anchor.parent.mkdir(); Image.open(clip / "f_0.png").save(anchor)
+    run_args = ("--anchor", anchor, "--target-height", 144, "--kcentroid", 8, "--frames", 6, "--erode", 0)
+
+    clip11 = synthetic_clip(tmp / "clip11")
+    out = tmp / "out11"; out.mkdir(); (out / "frames").symlink_to(clip11)
+    before_out = tree_state(out)
+    refused_unchanged("paths 11: run with OUT/frames linked to the clip is refused", ("run", clip11, out, *run_args), clip11)
+    check("paths 11: run's output folder is unchanged", tree_state(out) == before_out)
+
+    clip12 = synthetic_clip(tmp / "clip12")
+    out = tmp / "out12"; out.mkdir(); (out / "f_0.png").symlink_to(clip12 / "f_0.png")
+    refused_unchanged("paths 12: matte through a file link into the clip is refused", ("matte", clip12, out), clip12)
+
+    fin = tmp / "fin"
+    r1 = cli("matte", clip, tmp / "m"); r2 = cli("finish", tmp / "m", fin, "--kcentroid", 8, "--erode", 0)
+    check("paths: matte and finish make an input for atlas and palette", r1.returncode == 0 and r2.returncode == 0,
+          (r1.stderr + r2.stderr).strip()[-200:])
+    side = tmp / "side13"; side.mkdir(); (side / "keep.txt").write_text("keep")
+    refused_unchanged("paths 13: atlas with a name that leaves its folder is refused",
+                      ("atlas", tmp / "a13", "../side13/x", fin), side)
+    fin14 = tmp / "fin14"; shutil.copytree(fin, fin14); os.link(fin14 / "f_0.png", tmp / "p14.json")
+    refused_unchanged("paths 14: palette onto a hard link to a frame it reads is refused",
+                      ("palette", tmp / "p14.json", fin14), fin14)
+
+    f = rgba(8, 8); f[2:6, 2:6] = (200, 30, 30, 255)
+    msg = raises(atlas.build, [[f]], ["walk"], tmp / "new12b", "walk", 10, np.array([[30, 30, 200]], np.uint8))
+    check("paths 12b: a refused atlas creates no folder", msg is not None and not (tmp / "new12b").exists(), msg)
+
+    out = tmp / "out15"
+    r1 = cli("run", clip, out, *run_args); r2 = cli("run", clip, out, *run_args)
+    check("paths 15: run twice into the same output folder succeeds", r1.returncode == 0 and r2.returncode == 0,
+          (r1.stderr + r2.stderr).strip()[-200:])
+    m = tmp / "m15"; shutil.copytree(tmp / "m", m)
+    out = tmp / "out15r"; out.mkdir(); (out / "f_0.png").symlink_to(m / "f_0.png")
+    refused_unchanged("paths: register through a file link into its input is refused",
+                      ("register", m, out, "--profile", tmp / "out15" / "profile.json"), m)
+    m = tmp / "m15f"; shutil.copytree(tmp / "m", m)
+    out = tmp / "out15f"; out.mkdir(); (out / "f_0.png").symlink_to(m / "f_0.png")
+    refused_unchanged("paths: finish through a file link into its input is refused",
+                      ("finish", m, out, "--kcentroid", 8, "--erode", 0), m)
+
+    real = cliptools.may_write_under
+    def written_were_checked(name, argv, out):
+        seen = []
+        def record(o, targets, protected):
+            targets = list(targets); seen.extend(Path(t) for t in targets)
+            return real(o, targets, protected)
+        cliptools.may_write_under = record
+        try:
+            rc = cliptools.main([str(v) for v in argv])
+        finally:
+            cliptools.may_write_under = real
+        written = {p for p in out.rglob("*")}
+        missing = sorted(str(p.relative_to(out)) for p in written - set(seen))
+        check(name, rc == 0 and seen and written and not missing, (rc, len(seen), missing))
+    written_were_checked("paths 16: every path run writes was checked", ("run", clip, tmp / "o16", *run_args), tmp / "o16")
+    written_were_checked("paths 16: every path matte writes was checked", ("matte", clip, tmp / "o16m"), tmp / "o16m")
+    written_were_checked("paths 16: every path atlas writes was checked", ("atlas", tmp / "o16a", "sheet", fin), tmp / "o16a")
+    written_were_checked("paths 16: every path atlas writes with a palette was checked",
+                         ("atlas", tmp / "o16p", "sheet", tmp / "o16" / "frames", "--palette", tmp / "o16" / "palette.json"),
+                         tmp / "o16p")
+
+
 def main():
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
@@ -607,8 +732,10 @@ def main():
         test_atlas(tmp)
         test_qc(tmp)
         test_safety(tmp)
+        test_write_paths(tmp)
         test_cli(tmp)
         test_test_findings(tmp)
+        test_write_paths_cli(tmp)
     failed = _results.count(False)
     print(f"\n{len(_results) - failed}/{len(_results)} checks passed")
     return 1 if failed else 0

@@ -1,18 +1,61 @@
 """The decision whether the tool may write under an output folder: a pure predicate, separate from any write."""
+import os
+import stat
 from pathlib import Path
+
+
+def _resolve(path):
+    try:
+        return Path(path).resolve(), None
+    except (RuntimeError, OSError) as e:
+        return None, f"{path} cannot be resolved ({e})"
 
 
 def may_write(out, protected):
     """(allowed, reason). Refuses an output path that is, is inside, or contains any protected folder (the input clip
     folders and the anchor's folder), after resolving symlinks. `out` is the output folder, or the file itself for a
-    command that writes one named file. Reads the file system only to resolve paths."""
-    o = Path(out).resolve()
+    command that writes one named file. Also refuses a path that cannot be resolved (a symlink loop) and an existing file
+    with more than one hard link: writing it would rewrite the file under its other names too. Reads the file system only
+    to resolve and stat paths."""
+    o, err = _resolve(out)
+    if err:
+        return False, err
     for p in protected:
-        q = Path(p).resolve()
+        q, err = _resolve(p)
+        if err:
+            return False, err
         if o == q:
             return False, f"output {out} is the protected folder {p}"
         if q in o.parents:
             return False, f"output {out} is inside the protected folder {p}"
         if o in q.parents:
             return False, f"output {out} contains the protected folder {p}"
+    try:
+        st = os.stat(o)
+    except FileNotFoundError:
+        return True, "ok"
+    except OSError as e:
+        return False, f"{out} cannot be read ({e})"
+    if stat.S_ISREG(st.st_mode) and st.st_nlink > 1:
+        return False, f"{out} is a file with {st.st_nlink} hard links"
+    return True, "ok"
+
+
+def may_write_under(out, targets, protected):
+    """(allowed, reason) for writing each of `targets` under the output folder `out`. Refuses when `out` is refused, and
+    when any target, resolved, is not strictly inside the resolved `out` (a link leading out, a `..` or absolute name) or
+    is refused by `may_write` (it reaches a protected folder, is hard-linked, or loops)."""
+    ok, reason = may_write(out, protected)
+    if not ok:
+        return ok, reason
+    o, _ = _resolve(out)
+    for t in targets:
+        r, err = _resolve(t)
+        if err:
+            return False, err
+        if o not in r.parents:
+            return False, f"{t} resolves to {r}, outside the output folder {out}"
+        ok, reason = may_write(t, protected)
+        if not ok:
+            return ok, reason
     return True, "ok"

@@ -32,7 +32,10 @@ python3 -m venv 2d/cliptools/.venv
 - **`CLIP`** is a folder of PNG frames, natural-sorted (`f_2` before `f_10`), all one size.
 - **The anchor** is the character's reference frame at the clip's size. It is usually a start frame, kept in a folder of its
   own: the tool refuses an output folder that is the clip's folder or the anchor's folder, lies inside either, or contains
-  either. A step that writes one named file (`profile`, `palette`) refuses that file inside a folder it reads.
+  either. A step that writes one named file (`profile`, `palette`) refuses that file inside a folder it reads. Every path a
+  step writes is checked too, before anything is written: a link under the output folder that leads out of it (or into the
+  clip or anchor folder), a file with more than one hard link, and an atlas name that leaves the folder (`..`, an absolute
+  path) are refused.
 - **`--target-height`** is the figure's height in working pixels.
 - **Profile:** the first `run` writes `OUT/profile.json`, which records the scale, the foot and head pivots, the key, the
   working size, and the anchor's path and sha256. Pass it to every later clip of the character with `--profile`, in place of

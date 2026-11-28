@@ -27,7 +27,7 @@ import matte
 import qc
 import register
 from clipio import ClipError, is_matted, load_clip, save_frames
-from safety import may_write
+from safety import may_write, may_write_under
 from vendor.comfy_sprite_lab import palette as palettes
 
 
@@ -52,8 +52,9 @@ def _down(a):
     return {"mode": "smooth", "f": None, "size": (w, h), "step": 1}
 
 
-def _guard(out, protected):
-    ok, reason = may_write(out, protected)
+def _guard(out, protected, targets=None):
+    """Refuses unless the predicate allows `out`, and, when given, every path about to be written under it."""
+    ok, reason = may_write(out, protected) if targets is None else may_write_under(out, targets, protected)
     if not ok:
         raise ClipError(f"refusing to write: {reason}")
 
@@ -82,6 +83,7 @@ def cmd_matte(a):
     _guard(a.out, [a.clip])
     paths, frames = load_clip(a.clip)
     out = matte.matte_clip(frames, a.key, a.loose, a.tight, a.despill, [p.name for p in paths])
+    _guard(a.out, [a.clip], [Path(a.out) / p.name for p in paths])
     save_frames(out, a.out, [p.name for p in paths])
     return {"frames": len(out), "key": a.key, "loose": a.loose, "tight": a.tight, "despill": a.despill, "out": a.out}
 
@@ -106,6 +108,7 @@ def cmd_register(a):
     for p, f in zip(paths, frames):
         r, rep = register.register(f, prof, a.mode, a.step, p.name)
         out.append(r); shifts.append(rep)
+    _guard(a.out, [a.clip, Path(prof["anchor"]).parent], [Path(a.out) / p.name for p in paths])
     save_frames(out, a.out, [p.name for p in paths])
     return {"profile": a.profile, "mode": a.mode, "step": a.step, "frames": shifts}
 
@@ -118,6 +121,7 @@ def cmd_finish(a):
            for p, f in zip(paths, frames)]
     if a.palette:
         out = finish.assign(out, palettes.load(a.palette), a.hold)
+    _guard(a.out, [a.clip], [Path(a.out) / p.name for p in paths])
     save_frames(out, a.out, [p.name for p in paths])
     return {"frames": len(out), "downscale": {k: v for k, v in d.items() if k != "step"}, "erode": a.erode,
             "palette": a.palette, "hold": a.hold}
@@ -135,6 +139,7 @@ def cmd_atlas(a):
     rows = [load_clip(c)[1] for c in a.clips]
     names = a.names.split(",") if a.names else [Path(c).name for c in a.clips]
     pal = palettes.load(a.palette) if a.palette else None
+    _guard(a.out, a.clips, atlas.outputs(a.out, a.name, pal is not None))
     atlas.build(rows, names, a.out, a.name, a.fps, pal)
     return {"rows": len(rows), "out": a.out}
 
@@ -202,14 +207,19 @@ def cmd_run(a):
             "flicker": {"stage": "finished, palette-assigned frames", **qc.flicker(final, not a.one_shot)},
         },
     }
+    name = a.name or Path(a.clip).name
+    frame_names = [f"{k:02d}_{names[i]}" for k, i in enumerate(cyc["picks"])]
+    targets = ([] if a.palette else [Path(pal_path)]) + ([] if a.profile else [out / "profile.json"])
+    targets += [out / "frames", *(out / "frames" / n for n in frame_names), *atlas.outputs(out, name, True),
+                out / "report.json"]
+    _guard(out, [a.clip, anchor_path.parent], targets)
     # Everything above can refuse; nothing is written until it has all passed.
     out.mkdir(parents=True, exist_ok=True)
     if not a.palette:
         palettes.save(pal, pal_path)
     if not a.profile:
         register.save_profile(prof, out / "profile.json")
-    save_frames(final, out / "frames", [f"{k:02d}_{names[i]}" for k, i in enumerate(cyc["picks"])])
-    name = a.name or Path(a.clip).name
+    save_frames(final, out / "frames", frame_names)
     atlas.build([final], [name], out, name, a.fps, pal)
     (out / "report.json").write_text(json.dumps(report, indent=1))
     return report
