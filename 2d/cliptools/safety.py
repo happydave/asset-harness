@@ -43,8 +43,9 @@ def may_write(out, protected, reads=()):
 
 def may_write_under(out, targets, protected, reads=()):
     """(allowed, reason) for writing each of `targets` under the output folder `out`. Refuses when `out` is refused, and
-    when any target, resolved, is not strictly inside the resolved `out` (a link leading out, a `..` or absolute name) or
-    is refused by `may_write` (it reaches a protected folder, is hard-linked, or loops), or is a file in `reads`."""
+    when any target, resolved, is not strictly inside the resolved `out` (a link leading out, a `..` or absolute name),
+    is refused by `may_write` (it reaches a protected folder, is hard-linked, or loops), or resolves to a file in
+    `reads`."""
     ok, reason = may_write(out, protected)
     if not ok:
         return ok, reason
