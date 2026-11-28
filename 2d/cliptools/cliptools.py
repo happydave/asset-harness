@@ -52,8 +52,9 @@ def _down(a):
     return {"mode": "smooth", "f": None, "size": (w, h), "step": 1}
 
 
-def _guard(out, protected, targets=None, reads=()):
-    ok, reason = may_write(out, protected, reads) if targets is None else may_write_under(out, targets, protected, reads)
+def _guard(out, protected, targets=None, reads=(), makes=()):
+    ok, reason = (may_write(out, protected, reads) if targets is None
+                  else may_write_under(out, targets, protected, reads, makes))
     if not ok:
         raise ClipError(f"refusing to write: {reason}")
 
@@ -217,7 +218,7 @@ def cmd_run(a):
     targets += [out / "frames", *(out / "frames" / n for n in frame_names), *atlas.outputs(out, name, True),
                 out / "report.json"]
     reads = [*paths, anchor_path, *([a.profile] if a.profile else []), *([a.palette] if a.palette else [])]
-    _guard(out, [a.clip, anchor_path.parent], targets, reads)
+    _guard(out, [a.clip, anchor_path.parent], targets, reads, [out / "frames"])
     # Everything above can refuse; nothing is written until it has all passed.
     out.mkdir(parents=True, exist_ok=True)
     if not a.palette:

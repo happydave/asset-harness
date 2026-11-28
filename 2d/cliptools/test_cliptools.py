@@ -26,7 +26,7 @@ import matte  # noqa: E402
 import qc  # noqa: E402
 import register  # noqa: E402
 from clipio import ClipError, load_clip, save_frames  # noqa: E402
-from safety import may_write, may_write_under, spares_reads  # noqa: E402
+from safety import distinct, folders_exist, may_write, may_write_under, spares_reads  # noqa: E402
 from vendor.comfy_sprite_lab import palette as palettes  # noqa: E402
 
 MAGENTA = (255, 0, 255)
@@ -722,6 +722,8 @@ def test_write_paths_cli(tmp):
     r1 = cli("matte", clip, tmp / "m"); r2 = cli("finish", tmp / "m", fin, "--kcentroid", 8, "--erode", 0)
     check("paths: matte and finish make an input for atlas and palette", r1.returncode == 0 and r2.returncode == 0,
           (r1.stderr + r2.stderr).strip()[-200:])
+    if r1.returncode or r2.returncode:
+        return
     side = tmp / "side13"; side.mkdir(); (side / "keep.txt").write_text("keep")
     refused_unchanged("paths 13: atlas with a name that leaves its folder is refused",
                       ("atlas", tmp / "a13", "../side13/x", fin), side)
@@ -749,9 +751,9 @@ def test_write_paths_cli(tmp):
     real = cliptools.may_write_under
     def written_were_checked(name, argv, out):
         seen = []
-        def record(o, targets, protected, reads=()):
+        def record(o, targets, protected, reads=(), makes=()):
             targets = list(targets); seen.extend(Path(t) for t in targets)
-            return real(o, targets, protected, reads)
+            return real(o, targets, protected, reads, makes)
         cliptools.may_write_under = record
         try:
             rc = cliptools.main([str(v) for v in argv])
@@ -797,6 +799,8 @@ def test_read_paths_cli(tmp):
     ref = tmp / "ref"
     r = cli("run", base, ref, "--anchor", anc / "start.png", *run_args)
     check("reads: a reference run succeeds", r.returncode == 0, r.stderr.strip()[-200:])
+    if r.returncode != 0:
+        return
     m = tmp / "m"; cli("matte", base, m)
 
     o = tmp / "o9r"; o.mkdir(); shutil.copy(ref / "profile.json", o / "f_0.png"); pl = tmp / "p9r"; pl.mkdir()
@@ -853,9 +857,9 @@ def test_read_paths_cli(tmp):
         def rec_w(o, protected, reads=()):
             reads = list(reads); checked.update(Path(p).resolve() for p in reads)
             return real_w(o, protected, reads)
-        def rec_u(o, targets, protected, reads=()):
+        def rec_u(o, targets, protected, reads=(), makes=()):
             reads = list(reads); checked.update(Path(p).resolve() for p in reads)
-            return real_u(o, targets, protected, reads)
+            return real_u(o, targets, protected, reads, makes)
         def rec_open(file, mode="r", *a, **k):
             if isinstance(file, (str, os.PathLike)) and not set(mode) & set("wax+"):
                 opened.add(Path(file).resolve())
@@ -895,6 +899,110 @@ def test_read_paths_cli(tmp):
                        ("profile", anc / "start.png", tmp / "o11.json", "--target-height", 144))
 
 
+def test_name_paths(tmp):
+    """Two targets that are one file, and a target whose folder will not exist, are refused."""
+    tmp = tmp / "names"; tmp.mkdir()
+    clip = tmp / "clip"; clip.mkdir(); prot = [clip]
+
+    def refused(name, out, targets, needle, makes=()):
+        ok, reason = may_write_under(out, targets, prot, makes=makes)
+        check(name, not ok and needle in reason, reason)
+
+    def allowed(name, out, targets, makes=()):
+        ok, reason = may_write_under(out, targets, prot, makes=makes)
+        check(name, ok, reason)
+
+    o = tmp / "o1"
+    refused("names 1: a target listed twice is refused", o, [o / "palette.json", o / "palette.json"], "palette.json would be written twice")
+    o = tmp / "o2"; o.mkdir(); (o / "b.json").write_text("{}"); (o / "a.json").symlink_to(o / "b.json")
+    refused("names 2: two targets linked to one file are refused", o, [o / "a.json", o / "b.json"], "written twice (also as")
+    o = tmp / "o3"; o.mkdir()
+    refused("names 3: a target in a missing folder is refused", o, [o / "sub" / "x.png"], "sub, which is not a folder")
+    o = tmp / "o4"; o.mkdir()
+    allowed("names 4: a target in a folder the command makes is allowed", o, [o / "frames", o / "frames" / "a.png"],
+            [o / "frames"])
+    o = tmp / "o5"; (o / "sub").mkdir(parents=True)
+    allowed("names 5: a target in an existing subfolder is allowed", o, [o / "sub" / "x.png"])
+    o = tmp / "o6"
+    allowed("names 6: a target in an output folder not yet made is allowed", o, [o / "x.png"])
+    o = tmp / "o7"; o.mkdir(); (o / "f.png").write_bytes(b"file")
+    ok, reason = folders_exist(o, [o / "f.png" / "x.png"])
+    check("names 7: a target under a file is refused", not ok and "f.png, which is not a folder" in reason, reason)
+    (o / "x.png").symlink_to(o / "f.png" / "y.png")
+    ok, reason = folders_exist(o, [o / "x.png"])
+    check("names 7e: a target linked under a file is refused", not ok and "f.png, which is not a folder" in reason, reason)
+    o = tmp / "o7b"; o.mkdir(); (o / "x.png").symlink_to(o / "missing" / "y.png")
+    refused("names 7b: a target linked into a missing folder is refused", o, [o / "x.png"], "missing, which is not a folder")
+    o = tmp / "o7c"; o.mkdir(); (o / "frames").symlink_to(o / "real")
+    refused("names 7c: a made folder that is a dangling link is refused", o, [o / "frames" / "a.png"], "is not a folder",
+            [o / "frames"])
+    o = tmp / "o7d"; o.mkdir()
+    refused("names 7d: a target whose name passes through a missing folder is refused", o, [o / "sub" / ".." / "x.png"],
+            "sub/.., which is not a folder")
+    o = tmp / "o8"
+    refused("names 8: a target under another file target is refused", o, [o / "report.json", o / "report.json" / "x.png"],
+            "report.json, which is not a folder")
+    o = tmp / "o9"
+    allowed("names 9: run's own target list is allowed",
+            o, [o / "palette.json", o / "profile.json", o / "frames", o / "frames" / "00_f_0.png", o / "frames" / "01_f_3.png",
+                *atlas.outputs(o, "walk", True), o / "report.json"], [o / "frames"])
+    ok, reason = distinct([tmp / "d" / "a", tmp / "d" / "b"])
+    check("names: distinct targets are allowed", ok, reason)
+
+
+def test_name_paths_cli(tmp):
+    """run and atlas refuse an atlas name that is another of their outputs or needs a missing folder, writing nothing."""
+    import shutil
+    tmp = tmp / "namescli"; tmp.mkdir()
+    clip = synthetic_clip(tmp / "clip")
+    anc = tmp / "anchors"; anc.mkdir(); Image.open(clip / "f_0.png").save(anc / "start.png")
+    down = ("--kcentroid", 8, "--erode", 0, "--frames", 6)
+    run_args = ("--anchor", anc / "start.png", "--target-height", 144, *down)
+
+    def refused_nothing(name, args, out):
+        """Refused with a message, and `out` as it was: absent, or unchanged."""
+        before = tree_state(out) if out.exists() else None
+        r = cli(*args)
+        after = tree_state(out) if out.exists() else None
+        check(name, r.returncode != 0 and "refusing to write" in r.stderr and "Traceback" not in r.stderr
+              and after == before, r.stderr.strip()[-200:])
+
+    for n in ("palette", "profile", "report"):
+        refused_nothing(f"names 10: run --name {n} is refused", ("run", clip, tmp / f"o10{n}", *run_args, "--name", n),
+                        tmp / f"o10{n}")
+    c11 = tmp / "profile"; shutil.copytree(clip, c11)
+    refused_nothing("names 11: run on a clip folder named profile is refused", ("run", c11, tmp / "o11", *run_args),
+                    tmp / "o11")
+    ref = tmp / "ref"
+    r = cli("run", clip, ref, *run_args)
+    check("names: a reference run succeeds", r.returncode == 0, r.stderr.strip()[-200:])
+    if r.returncode != 0:
+        return
+    first = sorted(p.stem for p in (ref / "frames").iterdir())[0]
+    refused_nothing("names 12: run --name frames/<a picked frame> is refused",
+                    ("run", clip, tmp / "o12", *run_args, "--name", f"frames/{first}"), tmp / "o12")
+    refused_nothing("names 13: run --name sub/x is refused", ("run", clip, tmp / "o13", *run_args, "--name", "sub/x"),
+                    tmp / "o13")
+    refused_nothing("names 13c: run --name sub/../x is refused", ("run", clip, tmp / "o13c", *run_args, "--name", "sub/../x"),
+                    tmp / "o13c")
+    o = tmp / "o13b"; o.mkdir(); (o / "report.json").symlink_to(o / "gone" / "r.json")
+    refused_nothing("names 13b: run with report.json linked into a missing folder is refused", ("run", clip, o, *run_args), o)
+    frames = tmp / "frames14"; shutil.copytree(ref / "frames", frames)
+    refused_nothing("names 14: atlas with a name in a missing folder is refused", ("atlas", tmp / "o14", "sub/x", frames),
+                    tmp / "o14")
+    o = tmp / "o15"; (o / "sub").mkdir(parents=True)
+    r = cli("atlas", o, "sub/x", frames)
+    check("names 15: atlas with a name in an existing folder succeeds", r.returncode == 0 and (o / "sub" / "x.png").is_file(),
+          r.stderr.strip()[-200:])
+    r = cli("run", clip, tmp / "o15w", *run_args, "--name", "walk")
+    check("names 15: run --name walk succeeds", r.returncode == 0 and (tmp / "o15w" / "walk.json").is_file(),
+          r.stderr.strip()[-200:])
+    o = tmp / "o15p"
+    r = cli("run", clip, o, "--profile", ref / "profile.json", "--palette", ref / "palette.json", *down, "--name", "palette")
+    check("names 15: run --name palette with --palette and --profile given succeeds",
+          r.returncode == 0 and "frames" in json.loads((o / "palette.json").read_text()), r.stderr.strip()[-200:])
+
+
 def main():
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
@@ -913,6 +1021,8 @@ def main():
         test_write_paths_cli(tmp)
         test_read_paths(tmp)
         test_read_paths_cli(tmp)
+        test_name_paths(tmp)
+        test_name_paths_cli(tmp)
     failed = _results.count(False)
     print(f"\n{len(_results) - failed}/{len(_results)} checks passed")
     return 1 if failed else 0

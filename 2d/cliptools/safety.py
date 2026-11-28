@@ -41,11 +41,12 @@ def may_write(out, protected, reads=()):
     return spares_reads([out], reads)
 
 
-def may_write_under(out, targets, protected, reads=()):
+def may_write_under(out, targets, protected, reads=(), makes=()):
     """(allowed, reason) for writing each of `targets` under the output folder `out`. Refuses when `out` is refused, and
     when any target, resolved, is not strictly inside the resolved `out` (a link leading out, a `..` or absolute name),
     is refused by `may_write` (it reaches a protected folder, is hard-linked, or loops), or resolves to a file in
-    `reads`."""
+    `reads`. Also refuses two targets that are one file, and a target whose folder neither exists nor is `out` or one of
+    `makes`, the folders the command creates."""
     ok, reason = may_write(out, protected)
     if not ok:
         return ok, reason
@@ -59,7 +60,54 @@ def may_write_under(out, targets, protected, reads=()):
         ok, reason = may_write(t, protected)
         if not ok:
             return ok, reason
+    ok, reason = distinct(targets)
+    if not ok:
+        return ok, reason
+    ok, reason = folders_exist(out, targets, makes)
+    if not ok:
+        return ok, reason
     return spares_reads(targets, reads)
+
+
+def distinct(targets):
+    """(allowed, reason). Refuses two targets that resolve to one path: the second write would replace the first."""
+    seen = {}
+    for t in targets:
+        r, err = _resolve(t)
+        if err:
+            return False, err
+        if r in seen:
+            also = "" if Path(t) == Path(seen[r]) else f" (also as {seen[r]})"
+            return False, f"{t} would be written twice{also}"
+        seen[r] = t
+    return True, "ok"
+
+
+def folders_exist(out, targets, makes=()):
+    """(allowed, reason). Refuses a target whose folder is not `out`, not a folder in `makes` that `mkdir` can create or
+    keep (absent, or already a folder), and not an existing folder. Both the parent of the resolved path and the parent
+    of the path as given are checked: resolving folds `sub/..` away, but the write still walks `sub`."""
+    o, err = _resolve(out)
+    if err:
+        return False, err
+    made, named = {o}, {Path(out)}
+    for m in makes:
+        if os.path.lexists(m) and not os.path.isdir(m):
+            continue
+        q, err = _resolve(m)
+        if err:
+            return False, err
+        made.add(q); named.add(Path(m))
+    for t in targets:
+        r, err = _resolve(t)
+        if err:
+            return False, err
+        if r.parent not in made and not os.path.isdir(r.parent):
+            return False, f"{t} needs the folder {r.parent}, which is not a folder that exists or is made"
+        p = Path(t).parent
+        if p not in named and not os.path.isdir(p):
+            return False, f"{t} needs the folder {p}, which is not a folder that exists or is made"
+    return True, "ok"
 
 
 def spares_reads(targets, reads):

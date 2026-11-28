@@ -36,7 +36,9 @@ python3 -m venv 2d/cliptools/.venv
   step writes is checked too, before anything is written: a link under the output folder that leads out of it (or into the
   clip or anchor folder), a file with more than one hard link, and an atlas name that leaves the folder (`..`, an absolute
   path) are refused. So is a write onto a file the step reads: an input frame, the anchor, a profile or a palette that is
-  a link to a path the step writes.
+  a link to a path the step writes. `run` refuses an atlas name whose files would be another of its outputs (`--name
+  palette`, `profile` or `report`, or a frame under `frames/`), and an atlas name with a folder part (`sub/x`) needs that
+  folder to exist.
 - **`--target-height`** is the figure's height in working pixels.
 - **Profile:** the first `run` writes `OUT/profile.json`, which records the scale, the foot and head pivots, the key, the
   working size, and the anchor's path and sha256. Pass it to every later clip of the character with `--profile`, in place of
