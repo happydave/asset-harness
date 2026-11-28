@@ -11,7 +11,7 @@ from vendor.comfy_sprite_lab import palette as palettes
 
 
 def outputs(out_dir, name, with_palette):
-    """The paths `build` writes: <name>.png, <name>.json and, with a palette, <name>_indexed.png and <name>_palette.png."""
+    """The paths `build` writes, so a caller can check them first."""
     out_dir = Path(out_dir)
     paths = [out_dir / f"{name}.png", out_dir / f"{name}.json"]
     if with_palette:

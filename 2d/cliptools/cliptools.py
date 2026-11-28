@@ -53,7 +53,6 @@ def _down(a):
 
 
 def _guard(out, protected, targets=None):
-    """Refuses unless the predicate allows `out`, and, when given, every path about to be written under it."""
     ok, reason = may_write(out, protected) if targets is None else may_write_under(out, targets, protected)
     if not ok:
         raise ClipError(f"refusing to write: {reason}")
