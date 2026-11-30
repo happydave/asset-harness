@@ -1,0 +1,38 @@
+{
+  "kits": {
+    "asset-harness-keyed": {
+      "publisher": "asset-harness",
+      "title": "Keyed tables authored in this repository (clips/keyed/)",
+      "version": "repository",
+      "tier": "n/a",
+      "page": "rigged-avatars/clips/keyed/",
+      "downloaded": null,
+      "zip_sha256": null,
+      "licence": "LicenseRef-asset-harness-original",
+      "licence_files": [],
+      "standalone_redistribution": true,
+      "credit_required": false,
+      "credit_text": "",
+      "reading": "Authored here; no third-party material."
+    },
+    "mpfb2-game_engine": {
+      "publisher": "MakeHuman Community (MPFB 2)",
+      "title": "MPFB 2 rig file rig.game_engine.json",
+      "version": "makehumancommunity/mpfb2 d9648f3257a0b9712281d466245f30d656250154",
+      "tier": "n/a",
+      "page": "https://github.com/makehumancommunity/mpfb2",
+      "downloaded": "2026-11-29",
+      "zip_sha256": null,
+      "file_sha256": "b324ddb4b707721c19630bfadb87c3e3b38eed3b6e4590bb3cead43ea918f799",
+      "licence": "CC0-1.0",
+      "licence_files": [
+        {"path": "licences/mpfb2-d9648f3-2026-11-29-LICENSE.md", "sha256": "5cefb60680cb9efd4550a2e65d719021cfbec9dad3658481d11d48ae863ce04d"},
+        {"path": "licences/mpfb2-d9648f3-2026-11-29-LICENSE.ASSETS.md", "sha256": "f6089cba01cb570a24712b41ab8a586ccd3cc5ef53dc266ca50b95c288956d2c"}
+      ],
+      "standalone_redistribution": true,
+      "credit_required": false,
+      "credit_text": "",
+      "reading": "2026-11-29: LICENSE.md section C lists 'Rigs, poses and expressions' among the assets released under CC0 1.0 Universal; LICENSE.ASSETS.md is the CC0 1.0 text; section D disclaims any claim on output. Read in full."
+    }
+  }
+}
