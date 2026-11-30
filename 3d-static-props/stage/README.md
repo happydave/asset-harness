@@ -64,6 +64,8 @@ recorded with its failing rows.
   source's surface samples, never shortening the governing axis by more than 2.5 %, and the trim with
   the best two-way fit is taken. A box on the extremes stands off the body by its latches and caps.
 - **planar:** a coarse remesh, a collapse, and near-flat faces merged.
+- **The remesh** (generic and planar) counts as empty when it returns its input unchanged: in every case
+  WI 2816 measured where 4.2.22's voxel remesh came out empty, 5.2.3's did so, as on WI 2120's thin, open rug.
 - **lathe:** a surface of revolution about the most circular axis. The axis runs through circles fitted
   to the body's cross-sections, not the bounding box's centre, which a handle or a cradle pulls aside.
   Its closed profile runs along the bottom surface, up the outer side and across the top, revolved with

@@ -256,6 +256,13 @@ check("a loose vertex below the faces does not set the foot", got == 0.2, str(go
 got = foot([0.4, 0.3, 0.5, 0.6, 0.1, 0.8], [[0, 1, 2], [2, 3, 4], [3, 5, 0]])
 check("the lowest vertex of any face sets it", got == 0.1, str(got))
 
+print("a remesh that returned its input")
+from remeshed import passed_through  # noqa: E402
+six = [0.1, 0.2, 0.3, 1.0, 1.5, 2.0]
+check("the same coordinates in order are an unchanged remesh", passed_through(six, list(six)))
+check("one coordinate moved by 1e-6 is a remesh", not passed_through(six, six[:4] + [1.5 + 1e-6, 2.0]))
+check("a different vertex count is a remesh", not passed_through(six, six + [3.0, 3.1, 3.2]))
+
 print("an empty collision mesh")
 cpath = os.path.join(TMP, "empty.collision.json")
 try:
@@ -490,6 +497,34 @@ if not FAST:
           and par.get("failed") == "no geometry: no part fits the budget"
           and "Traceback" not in r.stdout + r.stderr,
           f"exit {r.returncode} {[(t['arm'], t.get('failed'), t.get('collision')) for t in tried]} {(r.stdout + r.stderr)[-300:]}")
+
+    # 2,000 open triangles, each far smaller than a voxel at 1/40: Blender 4.2.22's remesh leaves nothing and
+    # 5.2.3's returns the input; both are an empty remesh
+    rnd = np.random.default_rng(5)
+    xyz = np.column_stack([rnd.uniform(-1.25, 1.25, 2000), rnd.uniform(-0.8, 0.8, 2000), rnd.uniform(0, 0.04, 2000)])
+    tri = np.stack([xyz, xyz + [0.005, 0, 0], xyz + [0, 0.005, 0]], axis=1).reshape(-1, 3)
+    specks = os.path.join(TMP, "specks.glb")
+    export_yup(trimesh.Trimesh(tri, np.arange(6000).reshape(-1, 3), process=False), specks)
+    json.dump(lane, open(specks + ".lane.json", "w"))
+    json.dump({"categories": {"mat": {"class": "flat", "governing": "horizontal", "size": 2.5, "budget": 300, "texture": 256}}},
+              open(os.path.join(TMP, "mat.json"), "w"))
+    out = os.path.join(TMP, "specks_out")
+    r = subprocess.run([sys.executable, os.path.join(HERE, "stage.py"), specks, "--category", "mat", "--table",
+                        os.path.join(TMP, "mat.json"), "--rig", rig, "--out", out], capture_output=True, text=True)
+    f = os.path.join(out, "specks.stage.json")
+    side = json.load(open(f)) if os.path.exists(f) else {}
+    tried = side.get("arms_tried", [])
+    pla = next((t for t in tried if t["arm"] == "planar"), None)
+    gen = next((t for t in tried if t["arm"] == "generic"), None)
+    pl = (pla or {}).get("blender", {})
+    gl = (gen or {}).get("blender", {}).get("voxel_ladder") or [{}]
+    check("a remesh that leaves nothing or returns its input is an empty remesh, on either build",
+          pla is not None and r.returncode == 1 and [t["arm"] for t in tried] == ["planar", "generic"]
+          and pla.get("failed") == "empty rebuild: no faces left after the remesh"
+          and pl.get("voxel_ladder", [{}])[-1].get("tris") == 0 and pl.get("faces_after_collapse") == 0
+          and gl[-1].get("tris", 0) > 0 and "unchanged" not in gl[-1],
+          f"exit {r.returncode} {[(t['arm'], t.get('failed')) for t in tried]} {pl.get('voxel_ladder')} "
+          f"{pl.get('faces_after_collapse')} {gl} {(r.stdout + r.stderr)[-200:]}")
 
     side = json.load(open(os.path.join(TMP, "ball_out", "ball.stage.json")))
     check("each arm records Blender's peak memory", all(t.get("blender_peak_mb", 0) > 0 for t in side["arms_tried"]),

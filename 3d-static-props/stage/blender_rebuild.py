@@ -21,6 +21,7 @@ import mathutils
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from footing import foot as face_foot  # noqa: E402
+from remeshed import passed_through  # noqa: E402
 
 cfg = json.load(open(sys.argv[sys.argv.index("--") + 1]))
 out, stem, mode = cfg["outdir"], cfg["stem"], cfg["mode"]
@@ -53,6 +54,12 @@ def join_imported():
     bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     return obj
+
+
+def coords(obj):
+    flat = [0.0] * (3 * len(obj.data.vertices))
+    obj.data.vertices.foreach_get("co", flat)
+    return flat
 
 
 def islands(obj):
@@ -123,6 +130,7 @@ else:
     ladder = [40] if mode == "planar" else [96, 72, 56, 48]
     tried = []
     low = None
+    source_co = coords(high)
     for div in ladder:
         cand = high.copy()
         cand.data = high.data.copy()
@@ -132,8 +140,13 @@ else:
         rm.mode = "VOXEL"
         rm.voxel_size = size / div
         apply(cand, rm)
+        step = {"divisor": div}
+        # an unchanged remesh is an empty one: the collapse must not see a mesh the remesh did not build
+        if passed_through(source_co, coords(cand)):
+            cand.data.clear_geometry()
+            step["unchanged"] = True
         n = islands(cand)
-        tried.append({"divisor": div, "pieces": n, "tris": tri_count(cand)})
+        tried.append({**step, "pieces": n, "tris": tri_count(cand)})
         if low is not None:
             bpy.data.objects.remove(low, do_unlink=True)
         low = cand
