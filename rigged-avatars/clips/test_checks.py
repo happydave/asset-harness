@@ -82,14 +82,19 @@ class Checks(unittest.TestCase):
         self.assertEqual(res["hygiene"]["faults"][0], {"bone": "head", "key": 7, "fault": "not a unit quaternion"})
 
     def test_hygiene_hemisphere_flip(self):
+        # one key 120 degrees off its neighbours; on the head, whose own position does not move with it
+        res = self.run_checks(self.clip("flip", lambda ch: _rot(ch, "head", 7, (0, 1, 0), 120)))
+        self.refused_by(res, "hygiene")
+        self.assertEqual(res["hygiene"]["faults"][0]["fault"], "hemisphere flip")
+
+    def test_hygiene_a_sign_flip_alone_is_the_same_rotation(self):
         def m(ch):
             times, values = ch["head"]["rotation"]
             values = list(values)
             values[7] = tuple(-c for c in values[7])
             ch["head"]["rotation"] = (times, values)
-        res = self.run_checks(self.clip("flip", m))
-        self.refused_by(res, "hygiene")
-        self.assertEqual(res["hygiene"]["faults"][0]["fault"], "hemisphere flip")
+        res = self.run_checks(self.clip("signflip", m))
+        self.assertEqual(res["hygiene"]["status"], "pass")
 
     def test_duration_record_two_frames_long(self):
         res = self.run_checks(self.clip("long", record_mutate=lambda r: r.update(frame_end=32)))

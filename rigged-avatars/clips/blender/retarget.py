@@ -156,6 +156,23 @@ def two_bone(hip, knee, ankle, goal):
     return hip + axis * a + bend * h, hip + axis * d
 
 
+def stance_speed(rt, poses, fps, forward):
+    """An in-place clip's move speed from its unlocked pose: the mean backward speed of each ball on
+    frames where it is low and moving backward, averaged over the feet (0 without stance)."""
+    per_foot = []
+    for leg in FEET:
+        ball = leg[3]
+        speeds = []
+        for k in range(1, len(poses) - 1):
+            p = poses[k]["heads"][ball]
+            v = (poses[k + 1]["heads"][ball] - poses[k - 1]["heads"][ball]) * (fps / 2)
+            if p.z - rt.ground_z() < CONTACT_HEIGHT_M and v.dot(forward) < 0:
+                speeds.append(-v.dot(forward))
+        if speeds:
+            per_foot.append(sum(speeds) / len(speeds))
+    return sum(per_foot) / len(per_foot) if per_foot else 0.0
+
+
 def foot_lock(rt, poses, fps, move_speed, forward):
     """Hold each stance ball at its mean position (in the ground's frame for in-place clips) and solve
     thigh and calf to reach it; the foot keeps its world rotation."""
@@ -225,7 +242,8 @@ def main():
         travel_last = removed.copy()
     travel = travel_last - travel_first
     forward = Vector((0.0, -1.0, 0.0))
-    move_speed = float(a.get("move-speed", 0.0))
+    move_speed = float(a["move-speed"]) if "move-speed" in a else (
+        stance_speed(rt, poses, fps, forward) if root_mode == "in_place" else 0.0)
     locked = foot_lock(rt, poses, fps, move_speed, forward) if str(a.get("foot-lock", "0")) == "1" else None
     frames = list(range(0, f1 - f0 + 1))
     rots = {n: [] for n in rt.order if rt.entries[n]["policy"] in ("map", "aim", "rest")}
@@ -242,7 +260,7 @@ def main():
     report = {"source_frames": [f0, f1], "fps": fps, "hip_ratio": rt.ratio,
               "root_track": {"travel_m": round(travel.length, 6), "dx_m": round(travel.x, 6),
                              "dy_m": round(travel.y, 6)},
-              "foot_lock": {"ran": locked is not None, "frames_locked": locked or 0},
+              "foot_lock": {"ran": locked is not None, "frames_locked": locked or 0, "move_speed_mps": move_speed},
               "mapped": sorted(rots)}
     if a.get("report"):
         common.write_json(a["report"], report)

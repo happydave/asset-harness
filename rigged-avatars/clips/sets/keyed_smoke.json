@@ -1,0 +1,11 @@
+{
+ "name": "keyed_smoke",
+ "comment": "The keyed part of the first set, run end to end before the library clips exist.",
+ "jerk_limit": null,
+ "clips": [
+  {"name": "attack_two_hand", "pack_id": 18, "source": {"kit": "asset-harness-keyed", "table": "keyed/attack_two_hand.json"},
+   "loop": false, "one_shot": true, "root_mode": "in_place", "grounded": true, "locomotion": false, "events": "hit"},
+  {"name": "sit_ground_loop", "pack_id": 97, "source": {"kit": "asset-harness-keyed", "table": "keyed/sit_ground_loop.json"},
+   "loop": true, "one_shot": false, "root_mode": "in_place", "grounded": true, "locomotion": false, "events": null}
+ ]
+}

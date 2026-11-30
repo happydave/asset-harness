@@ -1,0 +1,231 @@
+{
+ "name": "sit_ground_loop",
+ "comment": "Sitting on the ground, legs out in front, leaning back on the hands, breathing. World terms: +Z up, the character faces -Y, its left is +X.",
+ "fps": 30,
+ "frame_end": 60,
+ "loop": true,
+ "keys": [
+  {
+   "frame": 0,
+   "pelvis_offset": [
+    0,
+    0,
+    -0.8
+   ],
+   "bones": {
+    "thigh_l": {
+     "aim": [
+      0.08,
+      -1,
+      0.0
+     ]
+    },
+    "thigh_r": {
+     "aim": [
+      -0.08,
+      -1,
+      0.0
+     ]
+    },
+    "calf_l": {
+     "aim": [
+      0.03,
+      -1,
+      -0.05
+     ]
+    },
+    "calf_r": {
+     "aim": [
+      -0.03,
+      -1,
+      -0.05
+     ]
+    },
+    "spine_01": {
+     "rotate": [
+      1,
+      0,
+      0,
+      -12
+     ]
+    },
+    "upperarm_l": {
+     "aim": [
+      0.35,
+      0.45,
+      -0.8
+     ]
+    },
+    "upperarm_r": {
+     "aim": [
+      -0.35,
+      0.45,
+      -0.8
+     ]
+    },
+    "lowerarm_l": {
+     "aim": [
+      0.15,
+      0.3,
+      -1.0
+     ]
+    },
+    "lowerarm_r": {
+     "aim": [
+      -0.15,
+      0.3,
+      -1.0
+     ]
+    }
+   }
+  },
+  {
+   "frame": 30,
+   "pelvis_offset": [
+    0,
+    0,
+    -0.8
+   ],
+   "bones": {
+    "thigh_l": {
+     "aim": [
+      0.08,
+      -1,
+      0.0
+     ]
+    },
+    "thigh_r": {
+     "aim": [
+      -0.08,
+      -1,
+      0.0
+     ]
+    },
+    "calf_l": {
+     "aim": [
+      0.03,
+      -1,
+      -0.05
+     ]
+    },
+    "calf_r": {
+     "aim": [
+      -0.03,
+      -1,
+      -0.05
+     ]
+    },
+    "spine_01": {
+     "rotate": [
+      1,
+      0,
+      0,
+      -10
+     ]
+    },
+    "upperarm_l": {
+     "aim": [
+      0.35,
+      0.45,
+      -0.8
+     ]
+    },
+    "upperarm_r": {
+     "aim": [
+      -0.35,
+      0.45,
+      -0.8
+     ]
+    },
+    "lowerarm_l": {
+     "aim": [
+      0.15,
+      0.3,
+      -1.0
+     ]
+    },
+    "lowerarm_r": {
+     "aim": [
+      -0.15,
+      0.3,
+      -1.0
+     ]
+    }
+   }
+  },
+  {
+   "frame": 60,
+   "pelvis_offset": [
+    0,
+    0,
+    -0.8
+   ],
+   "bones": {
+    "thigh_l": {
+     "aim": [
+      0.08,
+      -1,
+      0.0
+     ]
+    },
+    "thigh_r": {
+     "aim": [
+      -0.08,
+      -1,
+      0.0
+     ]
+    },
+    "calf_l": {
+     "aim": [
+      0.03,
+      -1,
+      -0.05
+     ]
+    },
+    "calf_r": {
+     "aim": [
+      -0.03,
+      -1,
+      -0.05
+     ]
+    },
+    "spine_01": {
+     "rotate": [
+      1,
+      0,
+      0,
+      -12
+     ]
+    },
+    "upperarm_l": {
+     "aim": [
+      0.35,
+      0.45,
+      -0.8
+     ]
+    },
+    "upperarm_r": {
+     "aim": [
+      -0.35,
+      0.45,
+      -0.8
+     ]
+    },
+    "lowerarm_l": {
+     "aim": [
+      0.15,
+      0.3,
+      -1.0
+     ]
+    },
+    "lowerarm_r": {
+     "aim": [
+      -0.15,
+      0.3,
+      -1.0
+     ]
+    }
+   }
+  }
+ ]
+}

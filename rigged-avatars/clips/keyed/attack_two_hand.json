@@ -1,0 +1,222 @@
+{
+ "name": "attack_two_hand",
+ "comment": "A two-handed overhead strike: ready, wind up over the head, strike down in front, recover. World terms: +Z up, the character faces -Y, its left is +X.",
+ "fps": 30,
+ "frame_end": 36,
+ "loop": false,
+ "keys": [
+  {
+   "frame": 0,
+   "bones": {
+    "upperarm_l": {
+     "aim": [
+      -0.25,
+      -0.55,
+      -0.8
+     ]
+    },
+    "upperarm_r": {
+     "aim": [
+      0.25,
+      -0.55,
+      -0.8
+     ]
+    },
+    "lowerarm_l": {
+     "aim": [
+      -0.55,
+      -0.8,
+      -0.1
+     ]
+    },
+    "lowerarm_r": {
+     "aim": [
+      0.55,
+      -0.8,
+      -0.1
+     ]
+    }
+   }
+  },
+  {
+   "frame": 8,
+   "bones": {
+    "spine_02": {
+     "rotate": [
+      1,
+      0,
+      0,
+      -4
+     ]
+    },
+    "spine_03": {
+     "rotate": [
+      1,
+      0,
+      0,
+      -4
+     ]
+    },
+    "upperarm_l": {
+     "aim": [
+      -0.2,
+      -0.95,
+      0.25
+     ]
+    },
+    "upperarm_r": {
+     "aim": [
+      0.2,
+      -0.95,
+      0.25
+     ]
+    },
+    "lowerarm_l": {
+     "aim": [
+      -0.4,
+      -0.6,
+      0.7
+     ]
+    },
+    "lowerarm_r": {
+     "aim": [
+      0.4,
+      -0.6,
+      0.7
+     ]
+    }
+   }
+  },
+  {
+   "frame": 16,
+   "bones": {
+    "spine_02": {
+     "rotate": [
+      1,
+      0,
+      0,
+      -8
+     ]
+    },
+    "spine_03": {
+     "rotate": [
+      1,
+      0,
+      0,
+      -8
+     ]
+    },
+    "upperarm_l": {
+     "aim": [
+      -0.15,
+      0.1,
+      1.0
+     ]
+    },
+    "upperarm_r": {
+     "aim": [
+      0.15,
+      0.1,
+      1.0
+     ]
+    },
+    "lowerarm_l": {
+     "aim": [
+      -0.35,
+      0.5,
+      0.8
+     ]
+    },
+    "lowerarm_r": {
+     "aim": [
+      0.35,
+      0.5,
+      0.8
+     ]
+    }
+   }
+  },
+  {
+   "frame": 22,
+   "bones": {
+    "spine_02": {
+     "rotate": [
+      1,
+      0,
+      0,
+      12
+     ]
+    },
+    "spine_03": {
+     "rotate": [
+      1,
+      0,
+      0,
+      10
+     ]
+    },
+    "upperarm_l": {
+     "aim": [
+      -0.2,
+      -0.9,
+      -0.45
+     ]
+    },
+    "upperarm_r": {
+     "aim": [
+      0.2,
+      -0.9,
+      -0.45
+     ]
+    },
+    "lowerarm_l": {
+     "aim": [
+      -0.45,
+      -0.75,
+      -0.5
+     ]
+    },
+    "lowerarm_r": {
+     "aim": [
+      0.45,
+      -0.75,
+      -0.5
+     ]
+    }
+   }
+  },
+  {
+   "frame": 36,
+   "bones": {
+    "upperarm_l": {
+     "aim": [
+      -0.25,
+      -0.55,
+      -0.8
+     ]
+    },
+    "upperarm_r": {
+     "aim": [
+      0.25,
+      -0.55,
+      -0.8
+     ]
+    },
+    "lowerarm_l": {
+     "aim": [
+      -0.55,
+      -0.8,
+      -0.1
+     ]
+    },
+    "lowerarm_r": {
+     "aim": [
+      0.55,
+      -0.8,
+      -0.1
+     ]
+    }
+   }
+  }
+ ]
+}

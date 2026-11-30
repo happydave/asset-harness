@@ -114,15 +114,15 @@ def walk_record(path):
             "events": motion.contact_events(clip), "source": {"kit": "asset-harness-keyed"}}
 
 
-def build_walk(path, mutate=None, record_mutate=None):
+def build_walk(path, mutate=None, record_mutate=None, name="walk_loop"):
     """Build the walk with its measured record in `extras`; `mutate(channels)` and
     `record_mutate(record)` inject a defect for a negative control."""
     ch = walk_channels()
     if mutate:
         mutate(ch)
-    build(path, ch, name="walk_loop")
+    build(path, ch, name=name)
     rec = walk_record(path)
     if record_mutate:
         record_mutate(rec)
-    build(path, ch, extras=rec, name="walk_loop")
+    build(path, ch, extras=rec, name=name)
     return rec

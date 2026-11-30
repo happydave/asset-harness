@@ -232,7 +232,8 @@ class Retarget(unittest.TestCase):
         build_source(WORK / "slide.src.glb", animate)
         spans = {}
         for lock in (False, True):
-            proc, out, report = retarget("slide", foot_lock=lock)
+            # root motion: the ground stands still, so a sliding stance foot is a skate to remove
+            proc, out, report = retarget("slide", root_mode="root_motion", foot_lock=lock)
             self.assertRan(proc)
             balls = [positions(out, f, "ball_l")[0] for f in range(FRAMES + 1)]
             spans[lock] = max(math.hypot(p[0] - q[0], p[2] - q[2]) for p in balls for q in balls)
@@ -240,6 +241,25 @@ class Retarget(unittest.TestCase):
             self.assertEqual(ran["ran"], lock)
         self.assertGreater(spans[False], 0.10, spans)
         self.assertLess(spans[True], 0.01, spans)
+
+    def test_in_place_foot_lock_holds_the_foot_on_the_moving_ground(self):
+        # the same backward-sliding stance foot, in place: it is the walk's ground moving under it, so the
+        # lock holds it still in the ground's frame, at the move speed the retarget measures
+        def animate(obj):
+            pb = obj.pose.bones["LThigh"]
+            for f, deg in ((0, -10.0), (FRAMES, 10.0)):
+                pb.rotation_quaternion = Quaternion(Vector((1, 0, 0)), math.radians(deg))
+                pb.keyframe_insert("rotation_quaternion", frame=f)
+
+        build_source(WORK / "slide_ip.src.glb", animate)
+        proc, out, report = retarget("slide_ip", root_mode="in_place", foot_lock=True)
+        self.assertRan(proc)
+        speed = json.loads(report.read_text())["foot_lock"]["move_speed_mps"]
+        self.assertGreater(speed, 0.3)
+        ground = [positions(out, f, "ball_l")[0] for f in range(FRAMES + 1)]
+        ground = [(p[0], p[2] + speed * f / 30.0) for f, p in enumerate(ground)]
+        span = max(math.dist(p, q) for p in ground for q in ground)
+        self.assertLess(span, 0.02, (speed, span))
 
     def test_target_is_mpfbs_rig_and_survives_export(self):
         rig = common.load_json(RIG)

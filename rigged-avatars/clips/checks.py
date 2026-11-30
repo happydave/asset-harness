@@ -23,7 +23,7 @@ VALIDATOR = Path(os.environ.get("CLIPS_GLTF_VALIDATOR")
 # Starting thresholds (plan, checks table). Changes are entered in plan.md as dated amendments.
 LIMITS = {
     "unit_quaternion_tol": 1e-3,
-    "flip_dot": 0.0,              # adjacent keys with a negative dot are more than 180 degrees apart in 4D
+    "adjacent_key_deg": 90.0,     # adjacent keys further apart than this are a hemisphere flip
     "loop_duplicate_deg": 0.5,    # under this first-to-last, the last frame duplicates the first
     "loop_rotation_deg": 3.0,
     "loop_pelvis_m": 0.01,
@@ -77,7 +77,7 @@ def check_hygiene(clip):
             elif path == "rotation":
                 if abs(math.sqrt(sum(c * c for c in v)) - 1) > LIMITS["unit_quaternion_tol"]:
                     bad.append({"bone": name, "key": k, "fault": "not a unit quaternion"})
-                elif k and sum(a * b for a, b in zip(v, values[k - 1])) < LIMITS["flip_dot"]:
+                elif k and gltf.qangle_deg(v, values[k - 1]) > LIMITS["adjacent_key_deg"]:
                     bad.append({"bone": name, "key": k, "fault": "hemisphere flip"})
         if not all(math.isfinite(t) for t in times):
             bad.append({"bone": name, "path": path, "fault": "time not finite"})

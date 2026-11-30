@@ -1,0 +1,129 @@
+"""The set command's stages that run on `ai`: the licence gate, measuring and checking, refusing a set,
+assembling, the outputs predicate's routing, the pack sidecar and the contract. Clip glbs come from
+fixtures.py, standing in for Blender's output."""
+import json
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import checks
+import clipset
+import fixtures
+import gltf
+import math
+import records
+
+KEYED = "asset-harness-keyed"
+
+
+def entry(name, pack_id, **kw):
+    e = {"name": name, "pack_id": pack_id, "source": {"kit": KEYED, "table": f"keyed/{name}.json"},
+         "loop": True, "one_shot": False, "root_mode": "in_place", "grounded": True, "locomotion": True,
+         "events": "contacts"}
+    e.update(kw)
+    return e
+
+
+def report():
+    return {"mapped": sorted(fixtures.target.BONES), "root_track": {"travel_m": 0.0},
+            "foot_lock": {"ran": False, "frames_locked": 0}}
+
+
+class SetCommand(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.work = self.dir / "work"
+        self.work.mkdir()
+        self.spec = {"name": "t", "jerk_limit": 50.0,
+                     "clips": [entry("walk_loop", 4), entry("run_loop", 5)]}
+        for c in self.spec["clips"]:
+            self.add(c["name"])
+        self.kits = records.load_sources()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def add(self, name, mutate=None, record_mutate=None):
+        fixtures.build_walk(self.work / f"{name}.glb", mutate, record_mutate, name=name)
+        (self.work / f"{name}.report.json").write_text(json.dumps(report()))
+
+    def test_a_passing_set_writes_every_output(self):
+        def slow(ch):  # run_loop at half speed: two seconds, so its samplers differ from walk_loop's
+            for bone in ch.values():
+                for path, (times, values) in list(bone.items()):
+                    bone[path] = ([t * 2 for t in times], values)
+        self.add("run_loop", slow, lambda r: r.update(fps=15.0))
+        out = clipset.finish(self.spec, self.work, self.kits, self.dir / "out")
+        doc, binary = gltf.read_glb(out / "t.glb")
+        self.assertEqual([a["name"] for a in doc["animations"]], ["walk_loop", "run_loop"])
+        self.assertEqual([round(gltf.Animation(doc, binary, i).duration(), 6) for i in (0, 1)], [1.0, 2.0])
+        self.assertEqual(checks.check_structure(out / "t.glb")["status"], "pass")
+        side = json.loads((out / "t_clips.json").read_text())
+        self.assertEqual(sorted(side["clips"]), ["run_loop", "walk_loop"])
+        # the sidecar's record is the animation's extras
+        self.assertEqual(doc["animations"][0]["extras"], side["clips"]["walk_loop"])
+        pack = json.loads((out / "t_pack.json").read_text())
+        self.assertEqual([(s["index"], s["id"]) for s in pack["sequences"]], [(0, 4), (1, 5)])
+        self.assertAlmostEqual(pack["sequences"][0]["move_speed"], 0.4 / 0.6, places=3)
+        self.assertAlmostEqual(pack["sequences"][1]["move_speed"], 0.4 / 1.2, places=3)
+        self.assertEqual([s["duration"] for s in pack["sequences"]], [1000, 2000])
+        self.assertIn("`run_loop`, `walk_loop`", (out / "CREDITS.md").read_text())
+
+    def test_one_failing_clip_refuses_the_set_and_writes_nothing(self):
+        def drift(ch):
+            times, values = ch["pelvis"]["translation"]
+            n = len(times) - 1
+            ch["pelvis"]["translation"] = (times, [(v[0], v[1], v[2] + 0.2 * math.sin(math.pi * k / n))
+                                                   for k, v in enumerate(values)])
+        self.add("run_loop", drift)
+        with self.assertRaises(clipset.Refused) as cm:
+            clipset.finish(self.spec, self.work, self.kits, self.dir / "out")
+        self.assertIn("run_loop", str(cm.exception))
+        self.assertIn("in_place_drift", str(cm.exception))
+        self.assertFalse((self.dir / "out").exists())
+
+    def test_the_licence_gate_runs_before_anything_is_copied(self):
+        spec = dict(self.spec, clips=[entry("walk_loop", 4, source={"kit": "unrecorded", "table": "x"})])
+        with mock.patch.object(clipset, "build_remote", side_effect=AssertionError("ran")) as build:
+            with self.assertRaises(clipset.Refused):
+                clipset.licence_gate(spec, self.kits)
+            build.assert_not_called()
+
+    def test_main_refuses_an_unrecorded_kit_without_running_blender(self):
+        path = self.dir / "s.json"
+        path.write_text(json.dumps(dict(self.spec, clips=[entry("walk_loop", 4, source={"kit": "unrecorded", "table": "x"})])))
+        with mock.patch.object(clipset, "build_remote", side_effect=AssertionError("ran")):
+            self.assertEqual(clipset.main([str(path)]), 1)
+
+    def test_outputs_go_to_the_repository_only_when_every_clip_may_be_redistributed(self):
+        repo, data = self.dir / "repo", self.dir / "data"
+        with mock.patch.object(clipset, "REPO_OUT", repo), mock.patch.object(clipset, "DATA_AREA", data):
+            self.assertEqual(clipset.finish(self.spec, self.work, self.kits), repo / "t")
+            kits = json.loads(json.dumps(self.kits))
+            kits[KEYED]["standalone_redistribution"] = False
+            self.assertEqual(clipset.finish(self.spec, self.work, kits), data / "t")
+
+    def test_a_record_that_breaks_the_contract_is_refused(self):
+        real = clipset.measure
+
+        def bad_fps(*a, **kw):
+            rec = real(*a, **kw)
+            rec["fps"] = "30"
+            return rec
+        with mock.patch.object(clipset, "measure", bad_fps):
+            with self.assertRaises(clipset.Refused) as cm:
+                clipset.finish(self.spec, self.work, self.kits, self.dir / "out")
+        self.assertIn("contract", str(cm.exception))
+
+    def test_assemble_refuses_clips_on_different_skeletons(self):
+        other = self.dir / "other.glb"
+        fixtures.build(other, fixtures.walk_channels(), name="x", extra_nodes=["stray"])
+        with self.assertRaises(clipset.Refused):
+            clipset.assemble([self.work / "walk_loop.glb", other], self.dir / "set.glb")
+
+
+if __name__ == "__main__":
+    unittest.main()
