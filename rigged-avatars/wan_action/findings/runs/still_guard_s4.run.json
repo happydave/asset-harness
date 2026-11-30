@@ -1,0 +1,151 @@
+{
+ "tag": "still_guard_s4",
+ "prompt_id": "00cc63bc-f753-49ba-b7e6-79aff2eb00a0",
+ "seconds": 10.1,
+ "status": {
+  "status_str": "success",
+  "completed": true,
+  "messages": [
+   [
+    "execution_start",
+    {
+     "prompt_id": "00cc63bc-f753-49ba-b7e6-79aff2eb00a0",
+     "timestamp": 1796038668668
+    }
+   ],
+   [
+    "execution_cached",
+    {
+     "nodes": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+     ],
+     "prompt_id": "00cc63bc-f753-49ba-b7e6-79aff2eb00a0",
+     "timestamp": 1796038668669
+    }
+   ],
+   [
+    "execution_success",
+    {
+     "prompt_id": "00cc63bc-f753-49ba-b7e6-79aff2eb00a0",
+     "timestamp": 1796038677173
+    }
+   ]
+  ]
+ },
+ "files": 1,
+ "graph": {
+  "1": {
+   "class_type": "UNETLoader",
+   "inputs": {
+    "unet_name": "z_image_turbo_bf16.safetensors",
+    "weight_dtype": "default"
+   }
+  },
+  "2": {
+   "class_type": "CLIPLoader",
+   "inputs": {
+    "clip_name": "qwen_3_4b.safetensors",
+    "type": "lumina2"
+   }
+  },
+  "3": {
+   "class_type": "VAELoader",
+   "inputs": {
+    "vae_name": "ae.safetensors"
+   }
+  },
+  "4": {
+   "class_type": "ModelSamplingAuraFlow",
+   "inputs": {
+    "model": [
+     "1",
+     0
+    ],
+    "shift": 3.0
+   }
+  },
+  "5": {
+   "class_type": "CLIPTextEncode",
+   "inputs": {
+    "clip": [
+     "2",
+     0
+    ],
+    "text": "Full body photograph of one adult person seen in an exact side profile view facing left, standing in a boxing guard stance: feet planted shoulder-width apart with the left foot forward, knees slightly bent, both fists raised in front of the face, elbows tucked in, both feet flat on the floor, the whole body visible from the top of the head to the soles of the shoes, centred with a small margin. The person wears a skin-tight matte motion-capture suit with a different bright solid colour on each body segment: orange torso, red upper arms, yellow forearms, purple gloves, blue thighs, cyan shins, white shoes, a black hood covering the hair tightly, the face visible. No loose cloth, no accessories, no armour, no hair outside the hood. Plain flat pure green background, even flat studio lighting, no shadow on the background, sharp focus."
+   }
+  },
+  "6": {
+   "class_type": "ConditioningZeroOut",
+   "inputs": {
+    "conditioning": [
+     "5",
+     0
+    ]
+   }
+  },
+  "7": {
+   "class_type": "EmptySD3LatentImage",
+   "inputs": {
+    "width": 768,
+    "height": 1344,
+    "batch_size": 1
+   }
+  },
+  "8": {
+   "class_type": "KSampler",
+   "inputs": {
+    "model": [
+     "4",
+     0
+    ],
+    "positive": [
+     "5",
+     0
+    ],
+    "negative": [
+     "6",
+     0
+    ],
+    "latent_image": [
+     "7",
+     0
+    ],
+    "seed": 4,
+    "steps": 8,
+    "cfg": 1.0,
+    "sampler_name": "res_multistep",
+    "scheduler": "simple",
+    "denoise": 1.0
+   }
+  },
+  "9": {
+   "class_type": "VAEDecode",
+   "inputs": {
+    "samples": [
+     "8",
+     0
+    ],
+    "vae": [
+     "3",
+     0
+    ]
+   }
+  },
+  "10": {
+   "class_type": "SaveImage",
+   "inputs": {
+    "images": [
+     "9",
+     0
+    ],
+    "filename_prefix": "wi2839/still_guard"
+   }
+  }
+ }
+}

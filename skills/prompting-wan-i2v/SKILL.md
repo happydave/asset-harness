@@ -61,8 +61,8 @@ Keep links at 97 f unless a measurement says otherwise.
   slower on the 4-step recipe, spills to lowvram, ~69 GB host RAM.
 - **`--no-lora`** — the licence lane's recipe: no LoRA at all (the 4-step recipe and the three-sampler
   split both load one). The flag sets 20 steps (split 10/10) and cfg 3.5; everything else is the recipe's. Negatives
-  act on every step. Measured on `ai2` at 832×480: 17 f ~2 min, 49 f ~7 min, peak VRAM ~21 GiB;
-  81 f and 1280×720 not measured.
+  act on every step. Measured on `ai2` at 832×480 or 480×832: 17 f ~2 min, 49 f ~7 min, 81 f ~16 min, peak VRAM
+  ~21 GiB; 1280×720 not measured. For body motion, see Motion on the licence lane.
   ```bash
   python generate_clip.py --no-lora --width 832 --height 480 --frames 49 --image still.png --out clip_name --seed 302 --prompt "..."
   ```
@@ -86,6 +86,20 @@ Keep links at 97 f unless a measurement says otherwise.
   words; describe what changes, not the scene already in the image.
 - Start image is opaque RGB. Alpha makes Wan invent a background and hallucinate title text.
 - A clip is an accent: most shots are Ken Burns stills. Never place a clip next to its own source still.
+
+## Motion on the licence lane
+
+A figure's motion on the `--no-lora` recipe, side-on, on a key colour:
+
+- **Set-up:** the stock negative, 81 f, first frame only, high-noise expert on steps 0–7 of 20 (Wan's 0.9 boundary;
+  `generate_clip.py` splits 10/10, `rigged-avatars/wan_action/drive.py` builds 8/12). 49 f pinned to the start still
+  gives a march in place; 40 steps added nothing over 20 in the two cells tried.
+- **Walk:** "walks on the spot …" or "walks to the left … the camera tracks alongside, keeping the person centred"
+  both give a walk in place. Pinning the last frame to a mid-stride start keeps it.
+- **Run:** write it travelling with the tracking camera; "runs on the spot" gives a walk. Never pin a run.
+- **Attack:** start from a posed stance. The strike repeats through 81 f whatever the beat count, so cut one beat.
+  Kicks smear and drift.
+- **Hit reaction:** not usable; it breaks down after ~15 frames. Use a motion source.
 
 ## Negatives
 
@@ -124,4 +138,5 @@ Subject motion, which shots earn a clip, seed, and frame count within the limits
 and three-sampler corrections from WI 1591 round 5 (tickets
 `docs/projects/asset-harness/research/web-research-wan-camera-scenes.md`); code
 `../../music-video/prototypes/generate_clip.py`, `chain_clip.py`; hygiene `../../music-video/license-lane.md`;
-the LoRA-free runs, tickets WI 2834 `code.md`.
+the LoRA-free runs, tickets WI 2834 `code.md`; motion on the licence lane, tickets WI 2839 `spike.md` and
+`../../rigged-avatars/wan_action/findings/`.

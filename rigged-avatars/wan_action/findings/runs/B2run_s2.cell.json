@@ -1,0 +1,14 @@
+{
+ "cell": "B2run",
+ "seed": 2,
+ "steps": 20,
+ "high_steps": 8,
+ "image": "/home/notdave/wi2839/inputs/midstride_A2s2_f9.png",
+ "prompt": "run_tracked",
+ "negative": "tracked",
+ "frames": 81,
+ "split": "boundary",
+ "pin": false,
+ "prompt_text": "The person runs fast to the left, both feet leaving the ground on each stride, arms pumping. The camera tracks alongside at the same speed, keeping the person centred in frame and full body visible. Side view, plain flat green background, even lighting.",
+ "negative_text": "色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走, zoom, cut, scene change, extra person, background change, shadow, floor texture"
+}

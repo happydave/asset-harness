@@ -1,0 +1,14 @@
+{
+ "cell": "A0",
+ "seed": 2,
+ "steps": 20,
+ "high_steps": 10,
+ "image": "/home/notdave/wi2839/inputs/side_s1_768x1344.png",
+ "prompt": "walk_2789",
+ "negative": "wi2789",
+ "frames": 49,
+ "split": "half",
+ "pin": true,
+ "prompt_text": "The person walks in place with a natural relaxed walking cycle, legs stepping and arms swinging in opposition, staying on the same spot. Side view, the camera is completely static and locked off, plain flat green background, even lighting.",
+ "negative_text": "camera movement, camera pan, zoom, cut, scene change, extra limbs, extra person, deformed body, morphing, blurry, text, watermark, background change, shadow, floor texture"
+}

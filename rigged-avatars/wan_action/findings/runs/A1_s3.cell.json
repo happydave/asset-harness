@@ -1,0 +1,14 @@
+{
+ "cell": "A1",
+ "seed": 3,
+ "steps": 20,
+ "high_steps": 10,
+ "image": "/home/notdave/wi2839/inputs/side_s1_768x1344.png",
+ "prompt": "walk_2789",
+ "negative": "full",
+ "frames": 49,
+ "split": "half",
+ "pin": true,
+ "prompt_text": "The person walks in place with a natural relaxed walking cycle, legs stepping and arms swinging in opposition, staying on the same spot. Side view, the camera is completely static and locked off, plain flat green background, even lighting.",
+ "negative_text": "色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走, camera movement, camera pan, zoom, cut, scene change, extra person, background change, shadow, floor texture"
+}
