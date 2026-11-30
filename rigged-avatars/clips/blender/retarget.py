@@ -157,26 +157,30 @@ def two_bone(hip, knee, ankle, goal):
 
 
 def stance_speed(rt, poses, fps, forward):
-    """An in-place clip's move speed from its unlocked pose: the mean backward speed of each ball on
-    frames where it is low and moving backward, averaged over the feet (0 without stance)."""
+    """An in-place clip's move speed from its unlocked pose: the mean backward speed of each ball over
+    frame pairs where it is low on both and moving backward, averaged over the feet (0 without stance)."""
     per_foot = []
     for leg in FEET:
         ball = leg[3]
         speeds = []
-        for k in range(1, len(poses) - 1):
-            p = poses[k]["heads"][ball]
-            v = (poses[k + 1]["heads"][ball] - poses[k - 1]["heads"][ball]) * (fps / 2)
-            if p.z - rt.ground_z() < CONTACT_HEIGHT_M and v.dot(forward) < 0:
+        for k in range(len(poses) - 1):
+            p, q = poses[k]["heads"][ball], poses[k + 1]["heads"][ball]
+            v = (q - p) * fps
+            low = p.z - rt.ground_z() < CONTACT_HEIGHT_M and q.z - rt.ground_z() < CONTACT_HEIGHT_M
+            if low and v.dot(forward) < 0:
                 speeds.append(-v.dot(forward))
         if speeds:
             per_foot.append(sum(speeds) / len(speeds))
     return sum(per_foot) / len(per_foot) if per_foot else 0.0
 
 
-def foot_lock(rt, poses, fps, move_speed, forward):
-    """Hold each stance ball at its mean position (in the ground's frame for in-place clips) and solve
-    thigh and calf to reach it; the foot keeps its world rotation."""
+def foot_lock(rt, poses, fps, move_speed, forward, loop=False):
+    """Hold each stance ball still on the ground (the moving ground, for in-place clips) at its rest
+    clearance, and solve thigh and calf to reach it; the foot keeps its world rotation. In a looping clip
+    a stance that crosses the seam is one stance, its time unwrapped across the seam."""
     n = len(poses)
+    period = n - 1  # a loop's last frame repeats its first
+    clearance = rt.rest["ball_l"].translation.z - rt.ground_z()
     locked = 0
     for leg in FEET:
         thigh, calf, foot, ball = leg
@@ -186,17 +190,21 @@ def foot_lock(rt, poses, fps, move_speed, forward):
         stance = [k for k in range(n) if low[k] and ((k + 1 < n and low[k + 1]) or (k > 0 and low[k - 1]))]
         runs = []
         for k in stance:
-            if runs and k == runs[-1][-1] + 1:
-                runs[-1].append(k)
+            if runs and k == runs[-1][-1][0] + 1:
+                runs[-1].append((k, k))
             else:
-                runs.append([k])
+                runs.append([(k, k)])
+        if loop and len(runs) > 1 and runs[0][0][0] == 0 and runs[-1][-1][0] == n - 1:
+            # the stance runs on across the seam: the first run's frames come after the last run's
+            runs[-1] += [(k, t + period) for k, t in runs.pop(0)]
         for run in runs:
-            ground = [poses[k]["heads"][ball] + forward * (move_speed * k / fps) for k in run]
+            ground = [poses[k]["heads"][ball] + forward * (move_speed * t / fps) for k, t in run]
             mean = sum(ground, Vector()) / len(ground)
-            for k in run:
+            mean.z = rt.ground_z() + clearance
+            for k, t in run:
                 world, heads = poses[k]["world"], poses[k]["heads"]
                 # the ball is the contact the checks judge; the ankle goal keeps the foot's own rotation
-                goal = mean - forward * (move_speed * k / fps) - (heads[ball] - heads[foot])
+                goal = mean - forward * (move_speed * t / fps) - (heads[ball] - heads[foot])
                 knee_new, ankle_new = two_bone(heads[thigh], heads[calf], heads[foot], goal)
                 d_thigh = min_rotation(heads[calf] - heads[thigh], knee_new - heads[thigh])
                 world[thigh] = d_thigh @ world[thigh]
@@ -205,6 +213,17 @@ def foot_lock(rt, poses, fps, move_speed, forward):
                 poses[k]["heads"] = rt.heads(world, poses[k]["offset"])
                 locked += 1
     return locked
+
+
+def source_loop_closes(rt, f0, f1, limit_deg=0.5):
+    """True when every mapped source bone's pose at the last frame is within `limit_deg` of the first."""
+    def pose(frame):
+        bpy.context.scene.frame_set(frame)
+        ev = rt.src.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        return {e["source"]: ev.pose.bones[e["source"]].matrix.to_quaternion()
+                for e in rt.entries.values() if e["policy"] in ("map", "aim")}
+    first, last = pose(f0), pose(f1)
+    return all(math.degrees(first[b].rotation_difference(last[b]).angle) < limit_deg for b in first)
 
 
 def main():
@@ -244,7 +263,14 @@ def main():
     forward = Vector((0.0, -1.0, 0.0))
     move_speed = float(a["move-speed"]) if "move-speed" in a else (
         stance_speed(rt, poses, fps, forward) if root_mode == "in_place" else 0.0)
-    locked = foot_lock(rt, poses, fps, move_speed, forward) if str(a.get("foot-lock", "0")) == "1" else None
+    locked = (foot_lock(rt, poses, fps, move_speed, forward, loop=str(a.get("loop", "0")) == "1")
+              if str(a.get("foot-lock", "0")) == "1" else None)
+    seam_copied = False
+    if str(a.get("loop", "0")) == "1" and source_loop_closes(rt, f0, f1):
+        # the source's last frame repeats its first; the lock can leave them apart, so the copy is exact
+        poses[-1] = {"world": dict(poses[0]["world"]), "offset": poses[0]["offset"].copy(),
+                     "heads": poses[0]["heads"]}
+        seam_copied = True
     frames = list(range(0, f1 - f0 + 1))
     rots = {n: [] for n in rt.order if rt.entries[n]["policy"] in ("map", "aim", "rest")}
     pelvis_locs = []
@@ -260,6 +286,7 @@ def main():
     report = {"source_frames": [f0, f1], "fps": fps, "hip_ratio": rt.ratio,
               "root_track": {"travel_m": round(travel.length, 6), "dx_m": round(travel.x, 6),
                              "dy_m": round(travel.y, 6)},
+              "loop_seam_copied": seam_copied,
               "foot_lock": {"ran": locked is not None, "frames_locked": locked or 0, "move_speed_mps": move_speed},
               "mapped": sorted(rots)}
     if a.get("report"):

@@ -153,6 +153,61 @@ class Checks(unittest.TestCase):
         self.assertIn(worst["bone"], ("ball_l", "ball_r"))
         self.assertIsInstance(worst["frame"], int)
 
+    def test_skate_mid_stance_slide_is_not_exempt(self):
+        # standing at rest; the left thigh swings 15 degrees over the clip, so the planted left ball slides
+        # forward at about 0.22 m/s while rising only a millimetre or two a frame: no pair is toe-off
+        def m(ch):
+            times = ch["pelvis"]["rotation"][0]
+            n = len(times)
+            h = fixtures.heads()
+            rest = tuple(a - c for a, c in zip(h["pelvis"], h["Root"]))
+            ch["pelvis"]["translation"] = (times, [rest] * n)
+            for bone in ("calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"):
+                ch[bone]["rotation"] = (times, [(0.0, 0.0, 0.0, 1.0)] * n)
+            ch["thigh_l"]["rotation"] = (times, [gltf.qaxis((1, 0, 0), -15.0 * k / (n - 1)) for k in range(n)])
+        spec = dict(fixtures.WALK_SPEC, locomotion=False, loop=False, events=None)
+        path = self.clip("midslide", m, record_mutate=lambda r: (r.pop("move_speed_mps"), r.update(events=[])))
+        res = self.run_checks(path, spec)
+        self.assertEqual(res["foot_skate"]["status"], "fail", res["foot_skate"])
+        self.assertEqual(res["foot_skate"]["edge_pairs_exempt"], 0)
+
+    def test_skate_toe_off_pair_is_exempt(self):
+        # standing at rest; from frame 20 the left thigh swings forward and the foot flexes up fast, so the
+        # pair (20, 21) is still under the contact height but rising and moving: a toe-off, not a skate
+        def m(ch):
+            times = ch["pelvis"]["rotation"][0]
+            n = len(times)
+            h = fixtures.heads()
+            rest = tuple(a - c for a, c in zip(h["pelvis"], h["Root"]))
+            ch["pelvis"]["translation"] = (times, [rest] * n)
+            for bone in ("calf_l", "thigh_r", "calf_r", "foot_r"):
+                ch[bone]["rotation"] = (times, [(0.0, 0.0, 0.0, 1.0)] * n)
+            ch["thigh_l"]["rotation"] = (times, [gltf.qaxis((1, 0, 0), -3.0 * max(0, k - 20)) for k in range(n)])
+            ch["foot_l"]["rotation"] = (times, [gltf.qaxis((1, 0, 0), -12.0 * max(0, k - 20)) for k in range(n)])
+        spec = dict(fixtures.WALK_SPEC, locomotion=False, loop=False, events=None)
+        path = self.clip("toeoff", m, record_mutate=lambda r: (r.pop("move_speed_mps"), r.update(events=[])))
+        res = self.run_checks(path, spec)
+        self.assertGreaterEqual(res["foot_skate"]["edge_pairs_exempt"], 1, res["foot_skate"])
+        self.assertNotIn(20, [f["frame"] for f in res["foot_skate"]["faults"] if f["bone"] == "ball_l"])
+
+    def test_skate_touch_down_pair_is_exempt(self):
+        # the toe-off clip run backwards: the left ball comes down fast and lands at frame 10
+        def m(ch):
+            times = ch["pelvis"]["rotation"][0]
+            n = len(times)
+            h = fixtures.heads()
+            rest = tuple(a - c for a, c in zip(h["pelvis"], h["Root"]))
+            ch["pelvis"]["translation"] = (times, [rest] * n)
+            for bone in ("calf_l", "thigh_r", "calf_r", "foot_r"):
+                ch[bone]["rotation"] = (times, [(0.0, 0.0, 0.0, 1.0)] * n)
+            ch["thigh_l"]["rotation"] = (times, [gltf.qaxis((1, 0, 0), -3.0 * max(0, (n - 1 - k) - 20)) for k in range(n)])
+            ch["foot_l"]["rotation"] = (times, [gltf.qaxis((1, 0, 0), -12.0 * max(0, (n - 1 - k) - 20)) for k in range(n)])
+        spec = dict(fixtures.WALK_SPEC, locomotion=False, loop=False, events=None)
+        path = self.clip("touchdown", m, record_mutate=lambda r: (r.pop("move_speed_mps"), r.update(events=[])))
+        res = self.run_checks(path, spec)
+        self.assertGreaterEqual(res["foot_skate"]["edge_pairs_exempt"], 1, res["foot_skate"])
+        self.assertEqual([f for f in res["foot_skate"]["faults"] if f["bone"] == "ball_l"], [])
+
     def test_skate_non_vacuous(self):
         def m(ch):
             times, values = ch["pelvis"]["translation"]
@@ -173,6 +228,14 @@ class Checks(unittest.TestCase):
     def test_jerk_spike(self):
         res = self.run_checks(self.clip("spike", lambda ch: _rot(ch, "spine_01", 15, (1, 0, 0), 10)))
         self.refused_by(res, "jerk")
+
+    def test_jerk_is_held_to_its_source(self):
+        path = self.clip("sourced")
+        own = checks.run(path, dict(fixtures.WALK_SPEC), target.BONES, None, structure=False)["jerk"]["p95"]
+        res = checks.run(path, dict(fixtures.WALK_SPEC), target.BONES, None, structure=False, jerk_source=own)
+        self.assertEqual(res["jerk"]["status"], "pass")
+        res = checks.run(path, dict(fixtures.WALK_SPEC), target.BONES, 1e9, structure=False, jerk_source=own / 2)
+        self.assertEqual(res["jerk"]["status"], "fail")
 
     def test_jerk_without_a_limit_fails(self):
         path = self.clip("nolimit")

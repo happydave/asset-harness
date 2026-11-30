@@ -34,6 +34,8 @@ LIMITS = {
     "skate_ratio": 0.10,
     "penetration_m": 0.02,
     "float_m": 0.03,
+    "edge_lift_m": 0.005,         # a stance's last pair rising, or first pair falling, this much is toe-off or touch-down
+    "jerk_source_ratio": 1.25,    # a retargeted clip's jerk p95 against its source's (amendment 2026-11-29)
 }
 
 
@@ -151,18 +153,26 @@ def check_drift(clip, spec):
 
 
 def check_speed(clip, spec, rec):
+    """A locomotion clip declares a speed; the stance feet (grounded clips) and the root-motion twin
+    (where there is one) must each agree with it."""
     if not spec.get("locomotion"):
         return na("not a locomotion clip")
-    measured = motion.stance_speed(clip)
-    if measured is None:
-        return result("fail", reason="no stance frames to measure a speed from")
     declared = rec.get("move_speed_mps")
-    agree = declared is not None and abs(declared - measured) <= LIMITS["speed_agreement"] * measured
-    values = {"stance_mps": round(measured, 4), "declared_mps": declared}
+    if not declared:
+        return result("fail", reason="a locomotion clip without a declared move speed")
+    values, agree = {"declared_mps": declared}, True
+    if spec.get("grounded"):
+        measured = motion.stance_speed(clip)
+        if measured is None:
+            return result("fail", reason="no stance frames to measure a speed from", declared_mps=declared)
+        values["stance_mps"] = round(measured, 4)
+        agree = abs(declared - measured) <= LIMITS["speed_agreement"] * declared
     twin = rec.get("root_travel_mps")
     if twin is not None:
         values["root_travel_mps"] = twin
-        agree = agree and abs(twin - measured) <= LIMITS["speed_agreement"] * twin
+        agree = agree and abs(twin - declared) <= LIMITS["speed_agreement"] * declared
+    elif not spec.get("grounded"):
+        return result("fail", reason="neither stance feet nor a root-motion twin to check the speed by", **values)
     return ok(agree, **values)
 
 
@@ -171,11 +181,23 @@ def check_skate(clip, spec, rec):
         return na("not a grounded clip")
     pos = clip.positions()
     v_move = (rec.get("move_speed_mps") or 0.0) if spec.get("root_mode") == "in_place" else 0.0
-    total, skating, worst = 0, [], {}
+    total, skating, exempt = 0, [], 0
     for foot, frames in motion.contacts(clip).items():
         ball = target.FEET[foot][1]
+        track = pos[ball]
+        edges = set()
+        for first, last in motion.intervals(frames):
+            # toe-off and touch-down: the ball leaving or meeting the ground moves by design (amendment 2026-11-29)
+            if motion.height(track[last + 1]) - motion.height(track[last]) >= LIMITS["edge_lift_m"]:
+                edges.add(last)
+            if motion.height(track[first]) - motion.height(track[first + 1]) >= LIMITS["edge_lift_m"]:
+                edges.add(first)
         for k in frames:
-            v = motion.ground_velocity(motion.velocity(pos[ball], clip.fps, k), v_move)
+            if k in edges:
+                exempt += 1
+                continue
+            # contact is a pair of frames (k, k + 1), so its speed is the step between them
+            v = motion.ground_velocity(motion.step_velocity(track, clip.fps, k), v_move)
             s = math.hypot(v[0], v[2])
             total += 1
             if s > LIMITS["skate_speed_mps"]:
@@ -185,7 +207,7 @@ def check_skate(clip, spec, rec):
             return result("fail", reason="a grounded locomotion clip with no contact frames")
         return na("no contact frames")
     ratio = len(skating) / total
-    return ok(ratio < LIMITS["skate_ratio"], ratio=round(ratio, 4), contact_frames=total,
+    return ok(ratio < LIMITS["skate_ratio"], ratio=round(ratio, 4), contact_frames=total, edge_pairs_exempt=exempt,
               faults=sorted(skating, key=lambda f: -f["mps"])[:10])
 
 
@@ -202,8 +224,12 @@ def check_ground(clip, spec):
               lowest_m=round(lowest[worst], 4), frame=worst, floating_frames=floating[:10])
 
 
-def check_jerk(clip, limit):
+def check_jerk(clip, limit, source_p95=None):
+    """A retargeted clip is held to its source's jerk; a keyed clip, which has none, to the set's limit."""
     value = motion.jerk_p95(clip)
+    if source_p95 is not None:
+        bound = LIMITS["jerk_source_ratio"] * source_p95
+        return ok(value <= bound, p95=round(value, 2), source_p95=round(source_p95, 2), limit=round(bound, 2))
     if limit is None:
         return result("fail", reason="no jerk limit set for the set", p95=round(value, 2))
     return ok(value <= limit, p95=round(value, 2), limit=limit)
@@ -239,7 +265,7 @@ def check_licence(rec, kits, root):
     return ok(reason is None, reason=reason)
 
 
-def run(path, spec, required_bones, jerk_limit, kits=None, root=records.HERE, structure=True):
+def run(path, spec, required_bones, jerk_limit, kits=None, root=records.HERE, structure=True, jerk_source=None):
     """Every check on the clip at `path`. `spec` is the clip's set entry; the record is the
     animation's `extras`."""
     clip = motion.Clip(path)
@@ -256,7 +282,7 @@ def run(path, spec, required_bones, jerk_limit, kits=None, root=records.HERE, st
         "move_speed": check_speed(clip, spec, rec),
         "foot_skate": check_skate(clip, spec, rec),
         "penetration_float": check_ground(clip, spec),
-        "jerk": check_jerk(clip, jerk_limit),
+        "jerk": check_jerk(clip, jerk_limit, jerk_source),
         "events": check_events(clip, spec, rec),
         "licence": check_licence(rec, kits, root),
     }

@@ -1,0 +1,235 @@
+{
+ "name": "pack12",
+ "comment": "The sandbox-classic-pack client's 12 animation ids (client/pack/src/anim.rs) on MPFB 2's game_engine armature. pack_anim names the pack::anim constant each clip stands for. Travel is kept as root motion for the death and the attacks (WI 1588 6: irregular travel), read from the kit's _RM export. The jump is UAL 2's NinjaJump_Start: UAL 1's Jump_Start puts its right foot 7.4 cm below its own ground.",
+ "jerk_limit": null,
+ "clips": [
+  {
+   "name": "stand_loop",
+   "pack_id": 0,
+   "pack_anim": "STAND",
+   "source": {
+    "kit": "quaternius-ual1",
+    "file": "Unreal-Godot/UAL1_Standard.glb",
+    "action": "Idle_Loop",
+    "map": "maps/ual_to_game_engine.json",
+    "fps": 30
+   },
+   "loop": true,
+   "one_shot": false,
+   "root_mode": "in_place",
+   "grounded": true,
+   "locomotion": false,
+   "events": null,
+   "foot_lock": true
+  },
+  {
+   "name": "death",
+   "pack_id": 1,
+   "pack_anim": "DEATH",
+   "source": {
+    "kit": "quaternius-ual1",
+    "file": "Unreal-Godot/UAL1_Standard_RM.glb",
+    "action": "Death01",
+    "map": "maps/ual_to_game_engine.json",
+    "fps": 30
+   },
+   "loop": false,
+   "one_shot": true,
+   "root_mode": "root_motion",
+   "grounded": true,
+   "locomotion": false,
+   "events": null,
+   "foot_lock": true
+  },
+  {
+   "name": "walk_loop",
+   "pack_id": 4,
+   "pack_anim": "WALK",
+   "source": {
+    "kit": "quaternius-ual1",
+    "file": "Unreal-Godot/UAL1_Standard.glb",
+    "action": "Walk_Loop",
+    "map": "maps/ual_to_game_engine.json",
+    "fps": 30,
+    "twin_file": "Unreal-Godot/UAL1_Standard_RM.glb",
+    "twin_action": "Walk_Loop"
+   },
+   "loop": true,
+   "one_shot": false,
+   "root_mode": "in_place",
+   "grounded": true,
+   "locomotion": true,
+   "events": "contacts",
+   "foot_lock": true
+  },
+  {
+   "name": "run_loop",
+   "pack_id": 5,
+   "pack_anim": "RUN",
+   "source": {
+    "kit": "quaternius-ual1",
+    "file": "Unreal-Godot/UAL1_Standard.glb",
+    "action": "Sprint_Loop",
+    "map": "maps/ual_to_game_engine.json",
+    "fps": 30,
+    "twin_file": "Unreal-Godot/UAL1_Standard_RM.glb",
+    "twin_action": "Sprint_Loop"
+   },
+   "loop": true,
+   "one_shot": false,
+   "root_mode": "in_place",
+   "grounded": true,
+   "locomotion": true,
+   "events": "contacts",
+   "foot_lock": true
+  },
+  {
+   "name": "attack_unarmed",
+   "pack_id": 16,
+   "pack_anim": "ATTACK_UNARMED",
+   "source": {
+    "kit": "quaternius-ual1",
+    "file": "Unreal-Godot/UAL1_Standard_RM.glb",
+    "action": "Punch_Jab",
+    "map": "maps/ual_to_game_engine.json",
+    "fps": 30
+   },
+   "loop": false,
+   "one_shot": true,
+   "root_mode": "root_motion",
+   "grounded": true,
+   "locomotion": false,
+   "events": "hit",
+   "foot_lock": true
+  },
+  {
+   "name": "attack_one_hand",
+   "pack_id": 17,
+   "pack_anim": "ATTACK_ONE_HAND",
+   "source": {
+    "kit": "quaternius-ual1",
+    "file": "Unreal-Godot/UAL1_Standard_RM.glb",
+    "action": "Sword_Attack",
+    "map": "maps/ual_to_game_engine.json",
+    "fps": 30
+   },
+   "loop": false,
+   "one_shot": true,
+   "root_mode": "root_motion",
+   "grounded": true,
+   "locomotion": false,
+   "events": "hit",
+   "foot_lock": true
+  },
+  {
+   "name": "attack_two_hand",
+   "pack_id": 18,
+   "pack_anim": "ATTACK_TWO_HAND",
+   "source": {
+    "kit": "asset-harness-keyed",
+    "table": "keyed/attack_two_hand.json"
+   },
+   "loop": false,
+   "one_shot": true,
+   "root_mode": "in_place",
+   "grounded": true,
+   "locomotion": false,
+   "events": "hit",
+   "foot_lock": false
+  },
+  {
+   "name": "jump",
+   "pack_id": 38,
+   "pack_anim": "JUMP",
+   "source": {
+    "kit": "quaternius-ual2",
+    "file": "Unreal-Godot/UAL2_Standard.glb",
+    "action": "NinjaJump_Start",
+    "map": "maps/ual_to_game_engine.json",
+    "fps": 30
+   },
+   "loop": false,
+   "one_shot": true,
+   "root_mode": "root_motion",
+   "grounded": true,
+   "locomotion": false,
+   "events": null,
+   "foot_lock": true
+  },
+  {
+   "name": "fall_loop",
+   "pack_id": 40,
+   "pack_anim": "FALL",
+   "source": {
+    "kit": "quaternius-ual1",
+    "file": "Unreal-Godot/UAL1_Standard.glb",
+    "action": "Jump_Loop",
+    "map": "maps/ual_to_game_engine.json",
+    "fps": 30
+   },
+   "loop": true,
+   "one_shot": false,
+   "root_mode": "in_place",
+   "grounded": false,
+   "locomotion": false,
+   "events": null,
+   "foot_lock": false
+  },
+  {
+   "name": "swim_idle_loop",
+   "pack_id": 41,
+   "pack_anim": "SWIM_IDLE",
+   "source": {
+    "kit": "quaternius-ual1",
+    "file": "Unreal-Godot/UAL1_Standard.glb",
+    "action": "Swim_Idle_Loop",
+    "map": "maps/ual_to_game_engine.json",
+    "fps": 30
+   },
+   "loop": true,
+   "one_shot": false,
+   "root_mode": "in_place",
+   "grounded": false,
+   "locomotion": false,
+   "events": null,
+   "foot_lock": false
+  },
+  {
+   "name": "swim_loop",
+   "pack_id": 42,
+   "pack_anim": "SWIM",
+   "source": {
+    "kit": "quaternius-ual1",
+    "file": "Unreal-Godot/UAL1_Standard.glb",
+    "action": "Swim_Fwd_Loop",
+    "map": "maps/ual_to_game_engine.json",
+    "fps": 30,
+    "twin_file": "Unreal-Godot/UAL1_Standard_RM.glb",
+    "twin_action": "Swim_Fwd_Loop"
+   },
+   "loop": true,
+   "one_shot": false,
+   "root_mode": "in_place",
+   "grounded": false,
+   "locomotion": true,
+   "events": null,
+   "foot_lock": false
+  },
+  {
+   "name": "sit_ground_loop",
+   "pack_id": 97,
+   "pack_anim": "SIT_GROUND",
+   "source": {
+    "kit": "asset-harness-keyed",
+    "table": "keyed/sit_ground_loop.json"
+   },
+   "loop": true,
+   "one_shot": false,
+   "root_mode": "in_place",
+   "grounded": true,
+   "locomotion": false,
+   "events": null,
+   "foot_lock": false
+  }
+ ]
+}

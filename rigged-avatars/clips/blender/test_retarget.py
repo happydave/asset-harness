@@ -63,7 +63,7 @@ def write_map(path):
                              "feet": {"foot_l": "LFoot", "ball_l": "LBall", "foot_r": "RFoot", "ball_r": "RBall"}})
 
 
-def build_source(path, animate, lift=0.0):
+def build_source(path, animate, lift=0.0, frames=FRAMES):
     """A source rig exported to `path`; `animate(obj)` keys it over FRAMES frames."""
     common.empty_scene()
     data = bpy.data.armatures.new("Src")
@@ -84,7 +84,7 @@ def build_source(path, animate, lift=0.0):
     obj.animation_data_create()
     obj.animation_data.action = action
     animate(obj)
-    bpy.context.scene.frame_start, bpy.context.scene.frame_end = 0, FRAMES
+    bpy.context.scene.frame_start, bpy.context.scene.frame_end = 0, frames
     bpy.context.scene.render.fps = 30
     obj.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True,
@@ -108,13 +108,13 @@ def source_world_dir(obj, bone, child, frame):
     return to_gltf(b - a)
 
 
-def retarget(name, root_mode="in_place", foot_lock=False):
+def retarget(name, root_mode="in_place", foot_lock=False, loop=False):
     out = WORK / f"{name}.clip.glb"
     report = WORK / f"{name}.report.json"
     cmd = [bpy.app.binary_path, "-b", "--python-exit-code", "1", "--python", str(HERE / "retarget.py"), "--",
            "--rig", RIG, "--map", str(WORK / "map.json"), "--source", str(WORK / f"{name}.src.glb"),
            "--action", "case", "--out", str(out), "--name", name, "--root-mode", root_mode, "--report", str(report),
-           "--foot-lock", "1" if foot_lock else "0"]
+           "--foot-lock", "1" if foot_lock else "0", "--loop", "1" if loop else "0"]
     proc = subprocess.run(cmd, capture_output=True, text=True)
     return proc, out, report
 
@@ -281,6 +281,44 @@ class Retarget(unittest.TestCase):
             want = to_gltf(spec["head"]["default_position"])
             got = gltf.position(world[idx[name]])
             self.assertLess(math.dist(want, got), 1e-4, name)
+
+    def test_lock_holds_stance_at_the_targets_ground_clearance(self):
+        # the source stands 1.5 cm into its ground (inside the 2 cm tolerance); locked balls sit at 9.5 mm
+        def animate(obj):
+            pb = obj.pose.bones["LThigh"]
+            for f, deg in ((0, -5.0), (FRAMES, 5.0)):
+                pb.rotation_quaternion = Quaternion(Vector((1, 0, 0)), math.radians(deg))
+                pb.keyframe_insert("rotation_quaternion", frame=f)
+
+        build_source(WORK / "sunk.src.glb", animate, lift=-0.015)
+        proc, out, _ = retarget("sunk", root_mode="root_motion", foot_lock=True)
+        self.assertRan(proc)
+        heights = [positions(out, f, "ball_l")[0][1] - (-0.8183) for f in range(FRAMES + 1)]
+        # 4 mm: where the straightened leg cannot quite reach the goal, the ball stays up to 3 mm high;
+        # without the clearance rule the balls sit about 14 mm off it
+        self.assertLess(max(abs(h - 0.0095) for h in heights), 0.004, heights)
+
+    def test_a_stance_across_a_loops_seam_is_held_as_one(self):
+        # 20 frames: the left foot planted for frames 16-20 and 0-4 (sliding with the thigh), swung up between
+        n = 20
+
+        def animate(obj):
+            thigh, calf = obj.pose.bones["LThigh"], obj.pose.bones["LCalf"]
+            for f, t_deg, c_deg in ((0, 0, 0), (4, 4, 0), (7, 0, 70), (13, -2, 70), (16, -4, 0), (20, 0, 0)):
+                thigh.rotation_quaternion = Quaternion(Vector((1, 0, 0)), math.radians(t_deg))
+                thigh.keyframe_insert("rotation_quaternion", frame=f)
+                calf.rotation_quaternion = Quaternion(Vector((1, 0, 0)), math.radians(c_deg))
+                calf.keyframe_insert("rotation_quaternion", frame=f)
+            for fc in obj.animation_data.action.layers[0].strips[0].channelbags[0].fcurves:
+                for kp in fc.keyframe_points:
+                    kp.interpolation = "LINEAR"
+
+        build_source(WORK / "seam.src.glb", animate, frames=n)
+        proc, out, report = retarget("seam", root_mode="root_motion", foot_lock=True, loop=True)
+        self.assertRan(proc)
+        stance = [positions(out, f, "ball_l")[0] for f in list(range(0, 5)) + list(range(16, n + 1))]
+        spread = max(math.hypot(p[0] - q[0], p[2] - q[2]) for p in stance for q in stance)
+        self.assertLess(spread, 0.005, spread)
 
     def test_source_off_its_ground_is_refused(self):
         _, proc, _, _ = self.run_case("lifted", lambda obj: None, lift=0.1)

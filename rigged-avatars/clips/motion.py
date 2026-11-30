@@ -63,9 +63,15 @@ def velocity(track, fps, k):
     return tuple((track[b][i] - track[a][i]) * fps / (b - a) for i in range(3))
 
 
+def step_velocity(track, fps, k):
+    """Forward difference from frame k to k + 1, metres per second: the speed over a contact pair."""
+    return tuple((track[k + 1][i] - track[k][i]) * fps for i in range(3))
+
+
 def stance_speed(clip):
-    """In-place move speed from the feet: the mean backward speed of each ball on frames where it is
-    under the contact height and moving backward, averaged over the two feet. None without stance."""
+    """In-place move speed from the feet: the mean backward speed of each ball over frame pairs where it
+    is under the contact height on both frames and moving backward, averaged over the two feet. None
+    without stance."""
     pos = clip.positions()
     per_foot = []
     for _, ball in target.FEET.values():
@@ -73,10 +79,9 @@ def stance_speed(clip):
         if not track:
             continue
         speeds = []
-        for k in range(len(track)):
-            v = velocity(track, clip.fps, k)
-            forward = sum(v[i] * target.FORWARD[i] for i in range(3))
-            if height(track[k]) < CONTACT_HEIGHT_M and forward < 0:
+        for k in range(len(track) - 1):
+            forward = sum(step_velocity(track, clip.fps, k)[i] * target.FORWARD[i] for i in range(3))
+            if height(track[k]) < CONTACT_HEIGHT_M and height(track[k + 1]) < CONTACT_HEIGHT_M and forward < 0:
                 speeds.append(-forward)
         if speeds:
             per_foot.append(sum(speeds) / len(speeds))

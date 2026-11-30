@@ -1,0 +1,101 @@
+{
+ "name": "pack12",
+ "sequences": [
+  {
+   "index": 0,
+   "id": 0,
+   "exported": true,
+   "duration": 2500,
+   "move_speed": 0.0,
+   "name": "stand_loop"
+  },
+  {
+   "index": 1,
+   "id": 1,
+   "exported": true,
+   "duration": 2400,
+   "move_speed": 0.0,
+   "name": "death"
+  },
+  {
+   "index": 2,
+   "id": 4,
+   "exported": true,
+   "duration": 1333,
+   "move_speed": 0.929884,
+   "name": "walk_loop"
+  },
+  {
+   "index": 3,
+   "id": 5,
+   "exported": true,
+   "duration": 667,
+   "move_speed": 7.868248,
+   "name": "run_loop"
+  },
+  {
+   "index": 4,
+   "id": 16,
+   "exported": true,
+   "duration": 867,
+   "move_speed": 0.0,
+   "name": "attack_unarmed"
+  },
+  {
+   "index": 5,
+   "id": 17,
+   "exported": true,
+   "duration": 1533,
+   "move_speed": 0.0,
+   "name": "attack_one_hand"
+  },
+  {
+   "index": 6,
+   "id": 18,
+   "exported": true,
+   "duration": 1200,
+   "move_speed": 0.0,
+   "name": "attack_two_hand"
+  },
+  {
+   "index": 7,
+   "id": 38,
+   "exported": true,
+   "duration": 967,
+   "move_speed": 0.0,
+   "name": "jump"
+  },
+  {
+   "index": 8,
+   "id": 40,
+   "exported": true,
+   "duration": 2500,
+   "move_speed": 0.0,
+   "name": "fall_loop"
+  },
+  {
+   "index": 9,
+   "id": 41,
+   "exported": true,
+   "duration": 3333,
+   "move_speed": 0.0,
+   "name": "swim_idle_loop"
+  },
+  {
+   "index": 10,
+   "id": 42,
+   "exported": true,
+   "duration": 1333,
+   "move_speed": 2.074356,
+   "name": "swim_loop"
+  },
+  {
+   "index": 11,
+   "id": 97,
+   "exported": true,
+   "duration": 2000,
+   "move_speed": 0.0,
+   "name": "sit_ground_loop"
+  }
+ ]
+}

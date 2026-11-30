@@ -96,21 +96,34 @@ def build_remote(spec, kits, out, host, keep=False):
                             out / f"{c['name']}.log")
                 continue
             common = ["--rig", "target/rig.game_engine.json", "--map", src["map"], "--fps", str(src.get("fps", 30))]
-            run_blender(host, remote, "retarget.py", common + [
-                "--source", f"{remote}/src/{src['file']}", "--action", src["action"], "--out", glb,
-                "--name", c["name"], "--root-mode", c["root_mode"], "--report", report,
-                "--foot-lock", "1" if c.get("foot_lock") else "0"],
-                out / f"{c['name']}.log")
+            # a clip that does not travel has a still ground, whatever its feet do
+            speed = [] if c.get("locomotion") else ["--move-speed", "0"]
             if "twin_file" in src:
+                # the root-motion twin first: its travel is the clip's move speed, which the foot lock uses
+                twin_report = out / f"{c['name']}.twin.report.json"
                 run_blender(host, remote, "retarget.py", common + [
                     "--source", f"{remote}/src/{src['twin_file']}", "--action", src["twin_action"],
                     "--out", f"{remote}/out/{c['name']}.twin.glb", "--name", c["name"] + "_twin",
                     "--root-mode", "in_place", "--report", f"{remote}/out/{c['name']}.twin.report.json"],
                     out / f"{c['name']}.twin.log")
+                subprocess.run(["scp", "-q", f"{host}:{remote}/out/{c['name']}.twin.report.json", str(twin_report)],
+                               check=True)
+                speed = ["--move-speed", str(twin_speed(json.loads(twin_report.read_text())))]
+            run_blender(host, remote, "retarget.py", common + speed + [
+                "--source", f"{remote}/src/{src['file']}", "--action", src["action"], "--out", glb,
+                "--name", c["name"], "--root-mode", c["root_mode"], "--report", report,
+                "--foot-lock", "1" if c.get("foot_lock") else "0", "--loop", "1" if c.get("loop") else "0"],
+                out / f"{c['name']}.log")
         subprocess.run(["scp", "-q", f"{host}:{remote}/out/*", str(out)], check=True)
     finally:
         if not keep:
             ssh(host, f"rm -rf {remote}")
+
+
+def twin_speed(twin_report):
+    """Metres per second the root-motion twin travels over its clip."""
+    frames = twin_report["source_frames"][1] - twin_report["source_frames"][0]
+    return round(twin_report["root_track"]["travel_m"] * twin_report["fps"] / frames, 6)
 
 
 def sha256(path):
@@ -136,12 +149,18 @@ def measure(clip_path, c, kits, report, twin_report):
            "blend_in_s": c.get("blend_in_s", 0.2), "blend_out_s": c.get("blend_out_s", 0.2),
            "foot_lock": report.get("foot_lock", {"ran": False})}
     if c.get("locomotion"):
-        speed = motion.stance_speed(clip)
-        rec["move_speed_mps"] = None if speed is None else round(speed, 6)
-        rec["speed_method"] = LOCOMOTION_SPEED_METHOD
         rec["cycle_s"] = rec["nominal_duration_s"]
+        stance = motion.stance_speed(clip) if c.get("grounded") else None
         if twin_report is not None:
-            rec["root_travel_mps"] = round(twin_report["root_track"]["travel_m"] / rec["cycle_s"], 6)
+            # root travel is the reference where the kit ships a root-motion twin
+            rec["root_travel_mps"] = twin_speed(twin_report)
+            rec["move_speed_mps"] = rec["root_travel_mps"]
+            rec["speed_method"] = "root_travel"
+        else:
+            rec["move_speed_mps"] = None if stance is None else round(stance, 6)
+            rec["speed_method"] = LOCOMOTION_SPEED_METHOD
+        if stance is not None:
+            rec["stance_mps"] = round(stance, 6)
     else:
         rec["move_speed_mps"] = 0.0
         rec["speed_method"] = "none"
@@ -181,10 +200,18 @@ def required_bones(report):
     return report.get("mapped", [])
 
 
-def check_clip(path, c, record, report, jerk_limit, kits):
+def source_jerk(c, kits):
+    """The jerk p95 of a retargeted clip's own source action, on the source rig; None for a keyed clip."""
+    src = c["source"]
+    if "action" not in src:
+        return None
+    return motion.jerk_p95(motion.Clip(Path(kits[src["kit"]]["extracted"]) / src["file"], src["action"]))
+
+
+def check_clip(path, c, record, report, jerk_limit, kits, jerk_source=None):
     rewrite_extras(path, record)
     spec = {k: c.get(k) for k in ("loop", "root_mode", "grounded", "locomotion", "events")}
-    res = checks.run(path, spec, required_bones(report), jerk_limit, kits=kits)
+    res = checks.run(path, spec, required_bones(report), jerk_limit, kits=kits, jerk_source=jerk_source)
     record["loop_endpoint"] = res["loop_closure"].get("loop_endpoint")
     record["qa"] = {"checks": res, "limits": dict(checks.LIMITS, jerk_p95=jerk_limit),
                     "validator": res["structure"].get("validator"), "blender": "5.2.3"}
@@ -237,6 +264,11 @@ def pack_sidecar(spec, clip_records):
 def finish(spec, work, kits, out_dir=None):
     """Measure, check and, when every clip passes, assemble and write the set. Returns the output folder."""
     clip_records, results, failed = {}, {}, []
+    sources = {c["name"]: source_jerk(c, kits) for c in spec["clips"]}
+    jerk_limit = spec.get("jerk_limit")
+    if jerk_limit is None and any(v is not None for v in sources.values()):
+        # a keyed clip may be no jerkier than the jerkiest library source in its set
+        jerk_limit = round(max(v for v in sources.values() if v is not None), 2)
     for c in spec["clips"]:
         path = work / f"{c['name']}.glb"
         report = json.loads((work / f"{c['name']}.report.json").read_text())
@@ -249,7 +281,7 @@ def finish(spec, work, kits, out_dir=None):
             results[c["name"]] = {"contract": {"status": "fail", "errors": errors[:10]}}
             failed.append((c["name"], ["contract"], results[c["name"]]))
             continue
-        res = check_clip(path, c, rec, report, spec.get("jerk_limit"), kits)
+        res = check_clip(path, c, rec, report, jerk_limit, kits, sources[c["name"]])
         results[c["name"]] = res
         bad = checks.failures(res)
         if bad:

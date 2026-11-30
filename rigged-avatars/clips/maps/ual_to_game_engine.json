@@ -1,0 +1,226 @@
+{
+ "bones": {
+  "Root": {
+   "policy": "root"
+  },
+  "ball_l": {
+   "policy": "map",
+   "source": "ball_l"
+  },
+  "ball_r": {
+   "policy": "map",
+   "source": "ball_r"
+  },
+  "calf_l": {
+   "policy": "map",
+   "source": "calf_l"
+  },
+  "calf_r": {
+   "policy": "map",
+   "source": "calf_r"
+  },
+  "clavicle_l": {
+   "policy": "map",
+   "source": "clavicle_l"
+  },
+  "clavicle_r": {
+   "policy": "map",
+   "source": "clavicle_r"
+  },
+  "foot_l": {
+   "policy": "map",
+   "source": "foot_l"
+  },
+  "foot_r": {
+   "policy": "map",
+   "source": "foot_r"
+  },
+  "hand_l": {
+   "policy": "map",
+   "source": "hand_l"
+  },
+  "hand_r": {
+   "policy": "map",
+   "source": "hand_r"
+  },
+  "head": {
+   "policy": "map",
+   "source": "Head"
+  },
+  "index_01_l": {
+   "policy": "map",
+   "source": "index_01_l"
+  },
+  "index_01_r": {
+   "policy": "map",
+   "source": "index_01_r"
+  },
+  "index_02_l": {
+   "policy": "map",
+   "source": "index_02_l"
+  },
+  "index_02_r": {
+   "policy": "map",
+   "source": "index_02_r"
+  },
+  "index_03_l": {
+   "policy": "map",
+   "source": "index_03_l"
+  },
+  "index_03_r": {
+   "policy": "map",
+   "source": "index_03_r"
+  },
+  "lowerarm_l": {
+   "policy": "map",
+   "source": "lowerarm_l"
+  },
+  "lowerarm_r": {
+   "policy": "map",
+   "source": "lowerarm_r"
+  },
+  "middle_01_l": {
+   "policy": "map",
+   "source": "middle_01_l"
+  },
+  "middle_01_r": {
+   "policy": "map",
+   "source": "middle_01_r"
+  },
+  "middle_02_l": {
+   "policy": "map",
+   "source": "middle_02_l"
+  },
+  "middle_02_r": {
+   "policy": "map",
+   "source": "middle_02_r"
+  },
+  "middle_03_l": {
+   "policy": "map",
+   "source": "middle_03_l"
+  },
+  "middle_03_r": {
+   "policy": "map",
+   "source": "middle_03_r"
+  },
+  "neck_01": {
+   "policy": "map",
+   "source": "neck_01"
+  },
+  "pelvis": {
+   "policy": "map",
+   "source": "pelvis"
+  },
+  "pinky_01_l": {
+   "policy": "map",
+   "source": "pinky_01_l"
+  },
+  "pinky_01_r": {
+   "policy": "map",
+   "source": "pinky_01_r"
+  },
+  "pinky_02_l": {
+   "policy": "map",
+   "source": "pinky_02_l"
+  },
+  "pinky_02_r": {
+   "policy": "map",
+   "source": "pinky_02_r"
+  },
+  "pinky_03_l": {
+   "policy": "map",
+   "source": "pinky_03_l"
+  },
+  "pinky_03_r": {
+   "policy": "map",
+   "source": "pinky_03_r"
+  },
+  "ring_01_l": {
+   "policy": "map",
+   "source": "ring_01_l"
+  },
+  "ring_01_r": {
+   "policy": "map",
+   "source": "ring_01_r"
+  },
+  "ring_02_l": {
+   "policy": "map",
+   "source": "ring_02_l"
+  },
+  "ring_02_r": {
+   "policy": "map",
+   "source": "ring_02_r"
+  },
+  "ring_03_l": {
+   "policy": "map",
+   "source": "ring_03_l"
+  },
+  "ring_03_r": {
+   "policy": "map",
+   "source": "ring_03_r"
+  },
+  "spine_01": {
+   "policy": "map",
+   "source": "spine_01"
+  },
+  "spine_02": {
+   "policy": "map",
+   "source": "spine_02"
+  },
+  "spine_03": {
+   "policy": "map",
+   "source": "spine_03"
+  },
+  "thigh_l": {
+   "policy": "map",
+   "source": "thigh_l"
+  },
+  "thigh_r": {
+   "policy": "map",
+   "source": "thigh_r"
+  },
+  "thumb_01_l": {
+   "policy": "map",
+   "source": "thumb_01_l"
+  },
+  "thumb_01_r": {
+   "policy": "map",
+   "source": "thumb_01_r"
+  },
+  "thumb_02_l": {
+   "policy": "map",
+   "source": "thumb_02_l"
+  },
+  "thumb_02_r": {
+   "policy": "map",
+   "source": "thumb_02_r"
+  },
+  "thumb_03_l": {
+   "policy": "map",
+   "source": "thumb_03_l"
+  },
+  "thumb_03_r": {
+   "policy": "map",
+   "source": "thumb_03_r"
+  },
+  "upperarm_l": {
+   "policy": "map",
+   "source": "upperarm_l"
+  },
+  "upperarm_r": {
+   "policy": "map",
+   "source": "upperarm_r"
+  }
+ },
+ "comment": "Written from findings/UAL1_Standard.findings.json bone by bone. Source leaf bones (*_leaf_*) and the source root are unmapped; the source root's motion reaches the target through the hips' world position.",
+ "feet": {
+  "ball_l": "ball_l",
+  "ball_r": "ball_r",
+  "foot_l": "foot_l",
+  "foot_r": "foot_r"
+ },
+ "hips": "pelvis",
+ "id": "ual_to_game_engine",
+ "source_rig": "Quaternius Universal Animation Library (UAL 1 v3.0 and UAL 2 v2.2 share it): 65 bones, T-pose, facing -Y, metres",
+ "source_yaw_deg": 0.0
+}
