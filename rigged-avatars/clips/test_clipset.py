@@ -152,6 +152,12 @@ class SetCommand(unittest.TestCase):
             clipset.licence_gate(self.spec, kits)
         clipset.licence_gate(self.spec, self.kits)
 
+    def test_only_a_folder_made_by_mktemp_may_be_removed(self):
+        self.assertTrue(clipset.remote_folder_ok("/tmp/clips.Ab12Cd"))
+        for path in ("/", "/tmp", "/tmp/clips.", "/tmp/clips.Ab12Cd/..", "/tmp/clips.Ab12Cd\n/home",
+                     "~", "/home/notdave/tmp/clips.Ab12Cd", "/tmp/clips.Ab12Cd /home"):
+            self.assertFalse(clipset.remote_folder_ok(path), path)
+
     def test_required_bones_come_from_the_map(self):
         c = {"source": {"map": "maps/ual_to_game_engine.json"}}
         bones = clipset.required_bones(c)

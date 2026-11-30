@@ -79,10 +79,15 @@ def run_blender(host, remote, script, args, log):
         raise Refused(f"{script} failed (exit {proc.returncode}); log {log}")
 
 
+def remote_folder_ok(path):
+    """Whether `path` is a folder this command made with mktemp, and so one it may remove."""
+    return bool(re.fullmatch(r"/tmp/clips\.[A-Za-z0-9]{6}", path))
+
+
 def build_remote(spec, kits, out, host, keep=False):
     """Run Blender for every clip of the set on `host`; clip glbs and reports land in `out`."""
     remote = ssh(host, "mktemp -d /tmp/clips.XXXXXX").stdout.strip()
-    if not re.fullmatch(r"/tmp/clips\.[A-Za-z0-9]{6}", remote):
+    if not remote_folder_ok(remote):
         raise Refused(f"could not make a folder on {host}")
     try:
         subprocess.run(["scp", "-q", "-r", str(HERE), f"{host}:{remote}/clips"], check=True)
@@ -127,7 +132,7 @@ def build_remote(spec, kits, out, host, keep=False):
                 out / f"{c['name']}.log")
         subprocess.run(["scp", "-q", f"{host}:{remote}/out/*", str(out)], check=True)
     finally:
-        if not keep:
+        if not keep and remote_folder_ok(remote):
             ssh(host, f"rm -rf {shlex.quote(remote)}")
 
 
