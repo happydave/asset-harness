@@ -17,7 +17,8 @@ Two regimes, both shipped in the blueprint. The defaults build the validated pro
 fp8_scaled checkpoints, 1280x720 x 33 frames @ 16 fps, ~127 s per clip.
 
   (default) 4-step lightx2v distillation LoRAs, 4 steps, cfg 1, fp8_scaled   (the recipe)
-  --no-lora plain checkpoints, 20 steps, cfg 3.5                              (slow; negatives act)
+  --no-lora no LoRA, 20 steps, cfg 3.5 (the licence lane; negatives act). On ai2 at 832x480: 17 f ~2 min,
+            49 f ~7 min; 1280x720 not measured
   --fp16    fp16 checkpoints: 3x slower, spills to lowvram; for precision-sensitive shots only
 
 LICENCE CHAIN (the repo rule is that an output's effective licence is the MOST RESTRICTIVE link, so
@@ -141,8 +142,8 @@ def main() -> None:
     ap.add_argument("--fps", type=int, default=16)
     ap.add_argument("--seed", type=int, default=901)
     ap.add_argument("--no-lora", dest="lora", action="store_false",
-                    help="skip the 4-step LoRAs: 20 steps, cfg 3.5, negatives act; ~1 h per clip. "
-                         "Only when you need cfg > 1.")
+                    help="skip the 4-step LoRAs: 20 steps, cfg 3.5, negatives act; the licence lane's recipe. "
+                         "On ai2 at 832x480: 17 f ~2 min, 49 f ~7 min; 1280x720 not measured.")
     ap.add_argument("--steps", type=int, default=None, help="default 4 with LoRA, 20 without")
     ap.add_argument("--cfg", type=float, default=None, help="default 1.0 with LoRA, 3.5 without")
     ap.add_argument("--fp16", action="store_true",

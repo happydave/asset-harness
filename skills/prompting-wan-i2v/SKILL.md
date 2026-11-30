@@ -15,7 +15,8 @@ motion, a low-noise expert carries detail. The still is frame 0, so the prompt d
 
 `generate_clip.py` builds this with no flags except the frame count: its default is still 33, so a
 shot with motion passes `--frames 81`. The 4-step LoRAs belong to the 4-step 2/2 split; mixing
-settings between recipes is how earlier runs failed.
+settings between recipes is how earlier runs failed. **Licence lane:** no LoRA, so use `--no-lora`
+(Alternatives).
 
 | Setting | Value |
 |---|---|
@@ -58,8 +59,16 @@ Keep links at 97 f unless a measurement says otherwise.
 
 - **`--fp16`** — precision-sensitive shots only (a close subject where softness would read). 3×
   slower, spills to lowvram, ~69 GB host RAM.
-- **`--no-lora`** — 20 steps, cfg 3.5–5; negatives act on every step; ~1 h per clip. The only
-  negatives-live path the scripts build today; the three-sampler split (Negatives) is the cheap one.
+- **`--no-lora`** — the licence lane's recipe: no LoRA at all (the 4-step recipe and the three-sampler
+  split both load one). The flag sets 20 steps (split 10/10) and cfg 3.5; everything else is the recipe's. Negatives
+  act on every step. Measured on `ai2` at 832×480: 17 f ~2 min, 49 f ~7 min, peak VRAM ~21 GB;
+  81 f and 1280×720 not measured.
+  ```bash
+  python generate_clip.py --no-lora --width 832 --height 480 --frames 49 --image still.png --out clip_name --seed 302 --prompt "..."
+  ```
+  A black clip ("invalid value encountered in cast") is not a property of this path: the same graph,
+  checkpoints and seed gave real frames on re-runs. Re-run once and look at the frames; report a
+  second black run.
 - **A camera variant** — `Wan2.2-Fun-A14B-Control-Camera` takes pan/zoom/rotate/static codes through
   `WanCameraEmbedding`, independent of the prompt, and works with the 4-step LoRA. Reported weak on
   illustration-style input; not run here.
@@ -114,4 +123,5 @@ Subject motion, which shots earn a clip, seed, and frame count within the limits
 `2026-08-25-wan-fp8-vs-fp16-and-the-mmap-flag.md`, `2026-08-25-clip-chaining.md`; the camera, frame-count
 and three-sampler corrections from WI 1591 round 5 (tickets
 `docs/projects/asset-harness/research/web-research-wan-camera-scenes.md`); code
-`../../music-video/prototypes/generate_clip.py`, `chain_clip.py`; hygiene `../../music-video/license-lane.md`.
+`../../music-video/prototypes/generate_clip.py`, `chain_clip.py`; hygiene `../../music-video/license-lane.md`;
+the LoRA-free runs, tickets WI 2834 `code.md`.
