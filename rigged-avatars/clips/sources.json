@@ -26,13 +26,61 @@
       "file_sha256": "b324ddb4b707721c19630bfadb87c3e3b38eed3b6e4590bb3cead43ea918f799",
       "licence": "CC0-1.0",
       "licence_files": [
-        {"path": "licences/mpfb2-d9648f3-2026-11-29-LICENSE.md", "sha256": "5cefb60680cb9efd4550a2e65d719021cfbec9dad3658481d11d48ae863ce04d"},
-        {"path": "licences/mpfb2-d9648f3-2026-11-29-LICENSE.ASSETS.md", "sha256": "f6089cba01cb570a24712b41ab8a586ccd3cc5ef53dc266ca50b95c288956d2c"}
+        {
+          "path": "licences/mpfb2-d9648f3-2026-11-29-LICENSE.md",
+          "sha256": "5cefb60680cb9efd4550a2e65d719021cfbec9dad3658481d11d48ae863ce04d"
+        },
+        {
+          "path": "licences/mpfb2-d9648f3-2026-11-29-LICENSE.ASSETS.md",
+          "sha256": "f6089cba01cb570a24712b41ab8a586ccd3cc5ef53dc266ca50b95c288956d2c"
+        }
       ],
       "standalone_redistribution": true,
       "credit_required": false,
       "credit_text": "",
       "reading": "2026-11-29: LICENSE.md section C lists 'Rigs, poses and expressions' among the assets released under CC0 1.0 Universal; LICENSE.ASSETS.md is the CC0 1.0 text; section D disclaims any claim on output. Read in full."
+    },
+    "quaternius-ual1": {
+      "publisher": "Quaternius",
+      "title": "Universal Animation Library (Standard)",
+      "version": "v3.0",
+      "tier": "Standard (free)",
+      "page": "https://quaternius.itch.io/universal-animation-library",
+      "downloaded": "2026-11-29",
+      "zip_sha256": "cc73fc4e495b82958207316596317a3f40b9fa38065bde1027937452da537724",
+      "extracted": "/srv/3rd/quaternius/ual1-standard",
+      "licence": "CC0-1.0",
+      "licence_files": [
+        {
+          "path": "licences/quaternius-ual1-v3.0-2026-11-29.txt",
+          "sha256": "6d01f55c6e4c49a2c9963e147e561945ae2c83958c8ca667d90a6bffdbfac061"
+        }
+      ],
+      "standalone_redistribution": true,
+      "credit_required": false,
+      "credit_text": "",
+      "reading": "2026-11-29: License.txt (and the README's licence block) read in full: 'CC0 1.0 Universal (CC0 1.0) Public Domain Dedication', https://creativecommons.org/publicdomain/zero/1.0/, 'Models by @Quaternius'. No QAL text anywhere in the download. Version from the itch page's changelog of the same day (v3.0, 2026-06-16); the download states none. Unzipped by the owner into ual1-standard/ (files mode 666, left as found); the folder matches the zip byte for byte (9 members)."
+    },
+    "quaternius-ual2": {
+      "publisher": "Quaternius",
+      "title": "Universal Animation Library 2 (Standard)",
+      "version": "v2.2",
+      "tier": "Standard (free)",
+      "page": "https://quaternius.itch.io/universal-animation-library-2",
+      "downloaded": "2026-11-29",
+      "zip_sha256": "4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68",
+      "extracted": "/srv/3rd/quaternius/ual2-standard",
+      "licence": "CC0-1.0",
+      "licence_files": [
+        {
+          "path": "licences/quaternius-ual2-v2.2-2026-11-29.txt",
+          "sha256": "6d01f55c6e4c49a2c9963e147e561945ae2c83958c8ca667d90a6bffdbfac061"
+        }
+      ],
+      "standalone_redistribution": true,
+      "credit_required": false,
+      "credit_text": "",
+      "reading": "2026-11-29: License.txt (and the README's licence block) read in full: 'CC0 1.0 Universal (CC0 1.0) Public Domain Dedication', https://creativecommons.org/publicdomain/zero/1.0/, 'Models by @Quaternius'. No QAL text anywhere in the download. The Female Mannequin README says only that it shares the rig. Version from the itch page's changelog of the same day (v2.2, 2026-09-28); the download states none. Unzipped by the owner into ual2-standard/ (files mode 666, left as found); the folder matches the zip byte for byte (13 members)."
     }
   }
 }

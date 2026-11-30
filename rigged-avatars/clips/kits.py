@@ -4,7 +4,7 @@ between `show` and `record`; nothing here decides what a licence says.
 
     python3 kits.py show ZIP                      extract next to the zip and print every .txt in full
     python3 kits.py record KIT_ID ZIP --txt NAME --licence SPDX --title T --version V --page URL \
-        --downloaded YYYY-MM-DD --reading TEXT [--credit TEXT]
+        --downloaded YYYY-MM-DD --reading TEXT [--credit TEXT] [--extracted DIR]
 """
 import json
 import shutil
@@ -50,12 +50,12 @@ def show(zip_path):
 
 
 def record(kit_id, zip_path, txt_name, licence, title, version, page, downloaded, reading, credit="",
-           sources=records.SOURCES, root=HERE):
+           sources=records.SOURCES, root=HERE, extracted=None):
     """Archive the named licence text and write the kit's record. Refuses a licence outside the
     accepted set, and a `.txt` that is not in the extraction."""
     if licence not in STANDALONE:
         raise ValueError(f"{kit_id}: licence {licence!r} is not one this tool records; held for the owner")
-    dest = extracted_dir(zip_path)
+    dest = Path(extracted) if extracted else extracted_dir(zip_path)
     matches = [p for p in licence_texts(dest) if str(p.relative_to(dest)) == txt_name]
     if len(matches) != 1:
         raise ValueError(f"{kit_id}: {txt_name!r} is not a .txt in {dest}")
@@ -88,7 +88,7 @@ def main(argv):
     if len(argv) >= 3 and argv[0] == "record":
         opt = {argv[i].lstrip("-"): argv[i + 1] for i in range(3, len(argv) - 1, 2)}
         rec = record(argv[1], argv[2], opt["txt"], opt["licence"], opt["title"], opt["version"], opt["page"],
-                     opt["downloaded"], opt["reading"], opt.get("credit", ""))
+                     opt["downloaded"], opt["reading"], opt.get("credit", ""), extracted=opt.get("extracted"))
         print(json.dumps(rec, indent=1))
         return 0
     print(__doc__)

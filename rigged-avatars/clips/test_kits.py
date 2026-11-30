@@ -45,6 +45,14 @@ class Kits(unittest.TestCase):
         archived = self.dir / "repo" / rec["licence_files"][0]["path"]
         self.assertEqual(archived.read_text(), CC0_TEXT)
 
+    def test_a_kit_extracted_elsewhere_is_recorded_from_there(self):
+        elsewhere = self.dir / "unzipped"
+        with zipfile.ZipFile(self.zip) as z:
+            z.extractall(elsewhere)
+        rec = self.record(extracted=elsewhere)
+        self.assertEqual(rec["extracted"], str(elsewhere))
+        self.assertIsNone(records.licence_refusal("ual1", records.load_sources(self.sources), self.dir / "repo"))
+
     def test_qal_is_recorded_as_not_redistributable(self):
         kits.extract(self.zip)
         self.assertFalse(self.record(licence="LicenseRef-QAL-1.0")["standalone_redistribution"])
