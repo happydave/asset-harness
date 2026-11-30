@@ -58,17 +58,17 @@ Keep links at 97 f unless a measurement says otherwise.
 ## Alternatives
 
 - **`--fp16`** — precision-sensitive shots only (a close subject where softness would read). 3×
-  slower, spills to lowvram, ~69 GB host RAM.
+  slower on the 4-step recipe, spills to lowvram, ~69 GB host RAM.
 - **`--no-lora`** — the licence lane's recipe: no LoRA at all (the 4-step recipe and the three-sampler
   split both load one). The flag sets 20 steps (split 10/10) and cfg 3.5; everything else is the recipe's. Negatives
-  act on every step. Measured on `ai2` at 832×480: 17 f ~2 min, 49 f ~7 min, peak VRAM ~21 GB;
+  act on every step. Measured on `ai2` at 832×480: 17 f ~2 min, 49 f ~7 min, peak VRAM ~21 GiB;
   81 f and 1280×720 not measured.
   ```bash
   python generate_clip.py --no-lora --width 832 --height 480 --frames 49 --image still.png --out clip_name --seed 302 --prompt "..."
   ```
-  A black clip ("invalid value encountered in cast") is not a property of this path: the same graph,
-  checkpoints and seed gave real frames on re-runs. Re-run once and look at the frames; report a
-  second black run.
+  A black clip ("invalid value encountered in cast") has been seen on `ai2` with this pair and no LoRA,
+  and did not come back in a replay; its cause is not known. Re-run once and look at the frames;
+  report a second black run.
 - **A camera variant** — `Wan2.2-Fun-A14B-Control-Camera` takes pan/zoom/rotate/static codes through
   `WanCameraEmbedding`, independent of the prompt, and works with the 4-step LoRA. Reported weak on
   illustration-style input; not run here.
