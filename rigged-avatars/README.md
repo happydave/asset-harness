@@ -1,11 +1,13 @@
 # Track: rigged-avatars
 
-**Clip sets from library clips (WI 2794, 2026-11-29, in progress):** [`clips/`](clips/README.md) retargets
+**Clip sets from library clips (WI 2794, 2026-11-29):** [`clips/`](clips/README.md) retargets
 licence-recorded library clips onto MPFB 2's `game_engine` armature (built from MPFB's own rig file) with
 our own headless Blender script, keys what the library lacks, refuses any clip that fails thirteen checks,
 and writes the set glb, its clip records, the sandbox-classic-pack sequences and a credits list generated
 from each clip's licence. No clip is built from a kit whose licence `.txt` has not been read and archived.
-The two-hand attack and a ground sit are keyed; the Quaternius kits wait on the owner's download.
+The first set, [`clips/out/pack12/`](clips/out/pack12/CREDITS.md), is the sandbox-classic-pack client's 12
+animations: ten from Quaternius's free Universal Animation Library 1 and 2 (CC0), and a two-hand attack and a
+ground sit keyed here. UAL 1's `Jump_Start` was refused because its right foot sinks 7.4 cm below its own ground.
 
 **Control passes from our own rigs (WI 2790, 2026-11-27):** [`control_render/`](control_render/README.md) renders, from a rig, a clip and camera directions, an OpenPose-format skeleton drawn from the bones (no pose estimator), per-clip depth, camera-space normals and a grey mannequin on an exact key colour, plus a posed still, headless on `ai2`. It covers Clamor's eight dimetric directions, which `cameras.py` defines once. Face points hide by facing, so back and three-quarter views drop what they cannot see. The robot is the first table; mind its handedness (it faces +Y, so `.L` is its right). [findings](findings/2026-11-27-control-render/findings.md).
 

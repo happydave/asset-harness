@@ -49,16 +49,20 @@ or locomotion, the events to derive, and the set's jerk limit.
 Each mapped bone takes the source bone's world rotation relative to the source's rest, applied to our rest
 aligned onto the source's rest directions (or aims along the source bone, for `aim` entries). Only
 `pelvis` is translated, by the source hip's offset scaled by the hip-height ratio; an in-place clip loses
-its horizontal travel, which is recorded. A foot lock holds each stance ball still on the ground (the
-moving ground, for in-place clips). Keys are written through the slotted action's channelbag, and the
+its horizontal travel, and every clip records its travel and yaw. A foot lock holds each stance ball still
+on the ground at its rest clearance (the moving ground, for in-place clips, at the speed of the kit's
+root-motion twin where there is one), and a stance across a loop's seam as one. Keys are written through the slotted action's channelbag, and the
 export carries no translation or scale channel on any other bone.
 
 ## The checks
 
 glTF-Validator (the binary vendored under `../prototypes/vrm_gate/vendor/`), hygiene, duration, translation,
 bones, loop closure, in-place drift, move speed, foot skate, penetration and float, jerk, events and
-licence. A check that does not apply says so and is never a pass. Thresholds are in `checks.LIMITS`, and
-changes to them are entered in WI 2794's plan as dated amendments.
+licence; the set command also validates each record against schema 3's `clip`. A check that does not apply
+says so and is never a pass. Jerk is held to the source: a retargeted clip's 95th percentile may be at most
+1.25 times its source action's, and a keyed clip's the set's limit (by default, the jerkiest library source in
+the set). Move speed is checked only against a measurement that did not produce it. Thresholds are in
+`checks.LIMITS`, and changes to them are entered in WI 2794's plan as dated amendments.
 
 ## Tests
 
