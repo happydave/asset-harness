@@ -57,7 +57,10 @@ def check_structure(path):
     with tempfile.TemporaryDirectory() as tmp:
         alias = Path(tmp) / "clip.glb"
         alias.symlink_to(Path(path).resolve())
-        proc = subprocess.run([str(VALIDATOR), "-o", str(alias)], capture_output=True, text=True, timeout=300)
+        try:
+            proc = subprocess.run([str(VALIDATOR), "-o", str(alias)], capture_output=True, text=True, timeout=300)
+        except subprocess.TimeoutExpired:
+            return result("fail", reason="glTF-Validator did not finish in 300 s")
     try:
         report = json.loads(proc.stdout)
     except json.JSONDecodeError:
@@ -78,9 +81,10 @@ def check_hygiene(clip):
                 bad.append({"bone": name, "path": path, "key": k, "fault": "not finite"})
             elif path == "rotation":
                 if abs(math.sqrt(sum(c * c for c in v)) - 1) > LIMITS["unit_quaternion_tol"]:
-                    bad.append({"bone": name, "key": k, "fault": "not a unit quaternion"})
-                elif k and gltf.qangle_deg(v, values[k - 1]) > LIMITS["adjacent_key_deg"]:
-                    bad.append({"bone": name, "key": k, "fault": "hemisphere flip"})
+                    bad.append({"bone": name, "path": path, "key": k, "fault": "not a unit quaternion"})
+                elif (k and any(values[k - 1]) and all(math.isfinite(c) for c in values[k - 1])
+                      and gltf.qangle_deg(v, values[k - 1]) > LIMITS["adjacent_key_deg"]):
+                    bad.append({"bone": name, "path": path, "key": k, "fault": "hemisphere flip"})
         if not all(math.isfinite(t) for t in times):
             bad.append({"bone": name, "path": path, "fault": "time not finite"})
     return ok(not bad, faults=bad[:10], count=len(bad))
@@ -132,6 +136,11 @@ def check_loop(clip, spec):
                   pelvis_m=round(pel_d, 5))
     # exclusive endpoint: the wrap step is compared with each bone's own frame-to-frame steps
     bad = []
+    if pel:
+        steps = sorted(math.dist(a, b) for a, b in zip(pel, pel[1:]))
+        median = steps[len(steps) // 2] if steps else 0.0
+        if pel_d > max(LIMITS["loop_exclusive_ratio"] * median, LIMITS["loop_pelvis_m"]):
+            bad.append({"bone": "pelvis", "wrap_m": round(pel_d, 4), "median_step_m": round(median, 4)})
     for b in first:
         steps = sorted(gltf.qangle_deg(r0, r1) for r0, r1 in
                        ((clip.local_rotations(k)[b], clip.local_rotations(k + 1)[b]) for k in range(clip.frames - 1)))
@@ -153,27 +162,30 @@ def check_drift(clip, spec):
 
 
 def check_speed(clip, spec, rec):
-    """A locomotion clip declares a speed; the stance feet (grounded clips) and the root-motion twin
-    (where there is one) must each agree with it."""
+    """A locomotion clip's declared speed against a measurement that did not produce it: the stance feet
+    when the speed came from the root-motion twin, the twin when it came from the stance feet."""
     if not spec.get("locomotion"):
         return na("not a locomotion clip")
     declared = rec.get("move_speed_mps")
     if not declared:
         return result("fail", reason="a locomotion clip without a declared move speed")
-    values, agree = {"declared_mps": declared}, True
-    if spec.get("grounded"):
+    method = rec.get("speed_method")
+    twin = rec.get("root_travel_mps")
+    values = {"declared_mps": declared, "speed_method": method}
+    if method == "root_travel":
+        if not spec.get("grounded"):
+            return na("the speed is the twin's root travel, and no stance feet measure it again")
         measured = motion.stance_speed(clip)
         if measured is None:
-            return result("fail", reason="no stance frames to measure a speed from", declared_mps=declared)
+            return result("fail", reason="no stance frames to measure a speed from", **values)
         values["stance_mps"] = round(measured, 4)
-        agree = abs(declared - measured) <= LIMITS["speed_agreement"] * declared
-    twin = rec.get("root_travel_mps")
-    if twin is not None:
+        return ok(abs(declared - measured) <= LIMITS["speed_agreement"] * declared, **values)
+    if method == "stance_foot":
+        if twin is None:
+            return na("the speed is the stance feet's own, and no root-motion twin measures it again")
         values["root_travel_mps"] = twin
-        agree = agree and abs(twin - declared) <= LIMITS["speed_agreement"] * declared
-    elif not spec.get("grounded"):
-        return result("fail", reason="neither stance feet nor a root-motion twin to check the speed by", **values)
-    return ok(agree, **values)
+        return ok(abs(twin - declared) <= LIMITS["speed_agreement"] * declared, **values)
+    return result("fail", reason=f"unknown speed_method {method!r}", **values)
 
 
 def check_skate(clip, spec, rec):
@@ -184,7 +196,9 @@ def check_skate(clip, spec, rec):
     total, skating, exempt = 0, [], 0
     for foot, frames in motion.contacts(clip).items():
         ball = target.FEET[foot][1]
-        track = pos[ball]
+        track = pos.get(ball)
+        if track is None:
+            return result("fail", reason=f"no {ball} in the clip")
         edges = set()
         for first, last in motion.intervals(frames):
             # toe-off and touch-down: the ball leaving or meeting the ground moves by design (amendment 2026-11-29)

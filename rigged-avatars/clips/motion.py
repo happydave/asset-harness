@@ -134,7 +134,8 @@ def hit_event(clip):
     best = (-1.0, 0, None)
     for hand in target.HANDS:
         track = pos.get(hand, [])
-        for k in range(len(track)):
+        # the last frame has no frame after it, so a peak there would read as phase 1
+        for k in range(len(track) - 1):
             s = math.sqrt(sum(c * c for c in velocity(track, clip.fps, k)))
             if s > best[0]:
                 best = (s, k, hand)
@@ -160,12 +161,3 @@ def jerk_p95(clip):
         return 0.0
     values.sort()
     return values[min(len(values) - 1, int(math.ceil(0.95 * len(values))) - 1)]
-
-
-def root_track(clip):
-    """The pelvis's ground-plane travel from the first frame to the last, and its yaw change."""
-    track = clip.positions().get("pelvis")
-    if not track:
-        return {"travel_m": 0.0, "dx_m": 0.0, "dz_m": 0.0}
-    dx, dz = track[-1][0] - track[0][0], track[-1][2] - track[0][2]
-    return {"travel_m": round(math.hypot(dx, dz), 6), "dx_m": round(dx, 6), "dz_m": round(dz, 6)}

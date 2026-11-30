@@ -145,9 +145,10 @@
    },
    "root_mode": "root_motion",
    "root_track": {
-    "dx_m": 0.0,
-    "dy_m": 0.0,
-    "travel_m": 0.0
+    "dx_m": -0.0,
+    "dz_m": 1.431073,
+    "travel_m": 1.431073,
+    "yaw_deg": 0.0
    },
    "skeleton": {
     "id": "mpfb2-game_engine",
@@ -301,8 +302,9 @@
    "root_mode": "in_place",
    "root_track": {
     "dx_m": 0.0,
-    "dy_m": 0.0,
-    "travel_m": 0.0
+    "dz_m": 0.0,
+    "travel_m": 0.0,
+    "yaw_deg": 0.0
    },
    "skeleton": {
     "id": "mpfb2-game_engine",
@@ -459,8 +461,9 @@
    "root_mode": "root_motion",
    "root_track": {
     "dx_m": 0.0,
-    "dy_m": 0.0,
-    "travel_m": 0.0
+    "dz_m": -0.0,
+    "travel_m": 0.0,
+    "yaw_deg": -0.0
    },
    "skeleton": {
     "id": "mpfb2-game_engine",
@@ -609,9 +612,10 @@
    },
    "root_mode": "root_motion",
    "root_track": {
-    "dx_m": 0.0,
-    "dy_m": 0.0,
-    "travel_m": 0.0
+    "dx_m": 0.006713,
+    "dz_m": -1.058569,
+    "travel_m": 1.05859,
+    "yaw_deg": -19.033
    },
    "skeleton": {
     "id": "mpfb2-game_engine",
@@ -630,15 +634,6 @@
   "fall_loop": {
    "blend_in_s": 0.2,
    "blend_out_s": 0.2,
-   "contacts": {
-    "l": [],
-    "r": [
-     [
-      0,
-      74
-     ]
-    ]
-   },
    "events": [],
    "foot_lock": {
     "frames_locked": 0,
@@ -755,8 +750,9 @@
    "root_mode": "in_place",
    "root_track": {
     "dx_m": 0.0,
-    "dy_m": 0.0,
-    "travel_m": 0.0
+    "dz_m": -0.0,
+    "travel_m": 0.0,
+    "yaw_deg": 0.0
    },
    "skeleton": {
     "id": "mpfb2-game_engine",
@@ -905,9 +901,10 @@
    },
    "root_mode": "root_motion",
    "root_track": {
-    "dx_m": 0.0,
-    "dy_m": 0.0,
-    "travel_m": 0.0
+    "dx_m": -0.03803,
+    "dz_m": 0.121012,
+    "travel_m": 0.126847,
+    "yaw_deg": -2.775
    },
    "skeleton": {
     "id": "mpfb2-game_engine",
@@ -1040,7 +1037,7 @@
      },
      "move_speed": {
       "declared_mps": 7.868248,
-      "root_travel_mps": 7.868248,
+      "speed_method": "root_travel",
       "stance_mps": 7.8561,
       "status": "pass"
      },
@@ -1088,8 +1085,9 @@
    "root_mode": "in_place",
    "root_track": {
     "dx_m": 0.0,
-    "dy_m": 0.0,
-    "travel_m": 0.0
+    "dz_m": -0.0,
+    "travel_m": 0.0,
+    "yaw_deg": 0.0
    },
    "root_travel_mps": 7.868248,
    "skeleton": {
@@ -1229,8 +1227,9 @@
    "root_mode": "in_place",
    "root_track": {
     "dx_m": 0.0,
-    "dy_m": 0.0,
-    "travel_m": 0.0
+    "dz_m": 0.0,
+    "travel_m": 0.0,
+    "yaw_deg": 0.0
    },
    "skeleton": {
     "id": "mpfb2-game_engine",
@@ -1383,8 +1382,9 @@
    "root_mode": "in_place",
    "root_track": {
     "dx_m": 2.3e-05,
-    "dy_m": 9.7e-05,
-    "travel_m": 0.0001
+    "dz_m": -9.7e-05,
+    "travel_m": 0.0001,
+    "yaw_deg": 0.0
    },
    "skeleton": {
     "id": "mpfb2-game_engine",
@@ -1403,20 +1403,6 @@
   "swim_idle_loop": {
    "blend_in_s": 0.2,
    "blend_out_s": 0.2,
-   "contacts": {
-    "l": [
-     [
-      0,
-      99
-     ]
-    ],
-    "r": [
-     [
-      0,
-      99
-     ]
-    ]
-   },
    "events": [],
    "foot_lock": {
     "frames_locked": 0,
@@ -1533,8 +1519,9 @@
    "root_mode": "in_place",
    "root_track": {
     "dx_m": 0.0,
-    "dy_m": 0.0,
-    "travel_m": 0.0
+    "dz_m": -0.0,
+    "travel_m": 0.0,
+    "yaw_deg": 0.0
    },
    "skeleton": {
     "id": "mpfb2-game_engine",
@@ -1553,20 +1540,6 @@
   "swim_loop": {
    "blend_in_s": 0.2,
    "blend_out_s": 0.2,
-   "contacts": {
-    "l": [
-     [
-      0,
-      39
-     ]
-    ],
-    "r": [
-     [
-      0,
-      39
-     ]
-    ]
-   },
    "cycle_s": 1.333333,
    "events": [],
    "foot_lock": {
@@ -1639,9 +1612,8 @@
       "worst_deg": 0.0
      },
      "move_speed": {
-      "declared_mps": 2.074356,
-      "root_travel_mps": 2.074356,
-      "status": "pass"
+      "reason": "the speed is the twin's root travel, and no stance feet measure it again",
+      "status": "not_applicable"
      },
      "penetration_float": {
       "reason": "not a grounded clip",
@@ -1685,8 +1657,9 @@
    "root_mode": "in_place",
    "root_track": {
     "dx_m": 0.0,
-    "dy_m": 0.0,
-    "travel_m": 0.0
+    "dz_m": -0.0,
+    "travel_m": 0.0,
+    "yaw_deg": 0.0
    },
    "root_travel_mps": 2.074356,
    "skeleton": {
@@ -1702,7 +1675,6 @@
     "version": "v3.0"
    },
    "speed_method": "root_travel",
-   "steps_per_cycle": 2,
    "stride_m": 2.765807
   },
   "walk_loop": {
@@ -1828,7 +1800,7 @@
      },
      "move_speed": {
       "declared_mps": 0.929884,
-      "root_travel_mps": 0.929884,
+      "speed_method": "root_travel",
       "stance_mps": 0.927,
       "status": "pass"
      },
@@ -1876,8 +1848,9 @@
    "root_mode": "in_place",
    "root_track": {
     "dx_m": 0.0,
-    "dy_m": 0.0,
-    "travel_m": 0.0
+    "dz_m": -0.0,
+    "travel_m": 0.0,
+    "yaw_deg": 0.0
    },
    "root_travel_mps": 0.929884,
    "skeleton": {

@@ -2,7 +2,6 @@
 assembling, the outputs predicate's routing, the pack sidecar and the contract. Clip glbs come from
 fixtures.py, standing in for Blender's output."""
 import json
-import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -18,8 +17,11 @@ import records
 KEYED = "asset-harness-keyed"
 
 
+TABLE = {}
+
+
 def entry(name, pack_id, **kw):
-    e = {"name": name, "pack_id": pack_id, "source": {"kit": KEYED, "table": f"keyed/{name}.json"},
+    e = {"name": name, "pack_id": pack_id, "source": {"kit": KEYED, "table": TABLE["path"]},
          "loop": True, "one_shot": False, "root_mode": "in_place", "grounded": True, "locomotion": True,
          "events": "contacts"}
     e.update(kw)
@@ -37,6 +39,9 @@ class SetCommand(unittest.TestCase):
         self.dir = Path(self.tmp.name)
         self.work = self.dir / "work"
         self.work.mkdir()
+        # a table naming every bone, which is what the fixture walk animates
+        TABLE["path"] = str(self.dir / "table.json")
+        Path(TABLE["path"]).write_text(json.dumps({"keys": [{"frame": 0, "bones": {b: {} for b in fixtures.target.BONES}}]}))
         self.spec = {"name": "t", "jerk_limit": 50.0,
                      "clips": [entry("walk_loop", 4), entry("run_loop", 5)]}
         for c in self.spec["clips"]:
@@ -117,6 +122,42 @@ class SetCommand(unittest.TestCase):
             with self.assertRaises(clipset.Refused) as cm:
                 clipset.finish(self.spec, self.work, self.kits, self.dir / "out")
         self.assertIn("contract", str(cm.exception))
+
+    def test_an_explicit_folder_in_the_repository_obeys_the_outputs_predicate(self):
+        repo = self.dir / "repo"
+        inside, outside = repo / "clips" / "out" / "t", self.dir / "elsewhere"
+        with self.assertRaises(clipset.Refused):
+            clipset.output_dir("t", False, inside, repo=repo)
+        self.assertEqual(clipset.output_dir("t", False, outside, repo=repo), outside.resolve())
+        self.assertEqual(clipset.output_dir("t", True, inside, repo=repo), inside.resolve())
+
+    def test_a_set_glb_that_fails_validation_reaches_no_destination(self):
+        out = self.dir / "out"
+        failing = {"status": "fail", "errors": 1}
+        with mock.patch.object(clipset.checks, "check_structure", side_effect=[
+                {"status": "pass", "validator": "x"}, {"status": "pass", "validator": "x"}, failing]):
+            with self.assertRaises(clipset.Refused):
+                clipset.finish(self.spec, self.work, self.kits, out)
+        self.assertFalse(out.exists())
+
+    def test_the_target_rig_is_gated(self):
+        other = self.dir / "rig.json"
+        other.write_text("{}")
+        with self.assertRaises(clipset.Refused) as cm:
+            clipset.licence_gate(self.spec, self.kits, rig_file=other)
+        self.assertIn("target", str(cm.exception))
+        kits = json.loads(json.dumps(self.kits))
+        del kits["mpfb2-game_engine"]
+        with self.assertRaises(clipset.Refused):
+            clipset.licence_gate(self.spec, kits)
+        clipset.licence_gate(self.spec, self.kits)
+
+    def test_required_bones_come_from_the_map(self):
+        c = {"source": {"map": "maps/ual_to_game_engine.json"}}
+        bones = clipset.required_bones(c)
+        self.assertEqual(len(bones), 52)
+        self.assertNotIn("Root", bones)
+        self.assertIn("head", bones)
 
     def test_assemble_refuses_clips_on_different_skeletons(self):
         other = self.dir / "other.glb"

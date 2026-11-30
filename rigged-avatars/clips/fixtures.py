@@ -110,7 +110,7 @@ def walk_record(path):
     clip = motion.Clip(path, fps=FPS)
     speed = motion.stance_speed(clip)
     return {"fps": FPS, "frame_start": 0, "frame_end": CYCLE_FRAMES, "loop": True, "one_shot": False,
-            "nominal_duration_s": CYCLE_FRAMES / FPS, "move_speed_mps": None if speed is None else round(speed, 6),
+            "nominal_duration_s": CYCLE_FRAMES / FPS, "move_speed_mps": None if speed is None else round(speed, 6), "speed_method": "stance_foot",
             "events": motion.contact_events(clip), "source": {"kit": "asset-harness-keyed"}}
 
 

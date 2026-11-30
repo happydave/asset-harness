@@ -10,8 +10,9 @@ on a non-zero exit, a `Traceback` in its log, or a missing done marker.
 """
 import copy
 import json
-import math
+import re
 import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -23,6 +24,7 @@ import records
 import target
 
 HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
 CONTRACTS = HERE.parent.parent / "contracts"
 DATA_AREA = Path("/srv/3rd/quaternius/clipsets")
 REPO_OUT = HERE / "out"
@@ -44,10 +46,19 @@ def load_set(path):
     return spec
 
 
-def licence_gate(spec, kits, root=HERE):
-    """Every clip's kit must pass the licence predicate before anything is copied or run."""
+TARGET_KIT = "mpfb2-game_engine"
+
+
+def licence_gate(spec, kits, root=HERE, rig_file=None):
+    """Every clip's kit, and the target rig's, must pass the licence predicate before anything is copied
+    or run; the rig file must be the one its record names."""
     refusals = [f"{c['name']}: {r}" for c in spec["clips"]
                 for r in [records.licence_refusal(c["source"]["kit"], kits, root)] if r]
+    target_refusal = records.licence_refusal(TARGET_KIT, kits, root)
+    if target_refusal:
+        refusals.append(f"target: {target_refusal}")
+    elif records.sha256_file(rig_file or target.RIG_FILE) != kits[TARGET_KIT].get("file_sha256"):
+        refusals.append("target: the rig file differs from the sha256 its record names")
     if refusals:
         raise Refused("licence: " + "; ".join(refusals))
 
@@ -57,7 +68,7 @@ def ssh(host, command, **kw):
 
 
 def run_blender(host, remote, script, args, log):
-    cmd = (f"cd {remote}/clips && PYTHONDONTWRITEBYTECODE=1 {BLENDER} -b --python-exit-code 1 "
+    cmd = (f"cd {shlex.quote(remote)}/clips && PYTHONDONTWRITEBYTECODE=1 {BLENDER} -b --python-exit-code 1 "
            f"--python blender/{script} -- " + " ".join(shlex.quote(str(a)) for a in args))
     proc = ssh(host, cmd)
     text = proc.stdout + proc.stderr
@@ -71,7 +82,7 @@ def run_blender(host, remote, script, args, log):
 def build_remote(spec, kits, out, host, keep=False):
     """Run Blender for every clip of the set on `host`; clip glbs and reports land in `out`."""
     remote = ssh(host, "mktemp -d /tmp/clips.XXXXXX").stdout.strip()
-    if not remote.startswith("/tmp/clips."):
+    if not re.fullmatch(r"/tmp/clips\.[A-Za-z0-9]{6}", remote):
         raise Refused(f"could not make a folder on {host}")
     try:
         subprocess.run(["scp", "-q", "-r", str(HERE), f"{host}:{remote}/clips"], check=True)
@@ -82,7 +93,7 @@ def build_remote(spec, kits, out, host, keep=False):
                 for key in ("file", "twin_file"):
                     if key in src:
                         sources.setdefault(src[key], Path(kits[src["kit"]]["extracted"]) / src[key])
-        ssh(host, f"mkdir -p {remote}/src {remote}/out")
+        ssh(host, f"mkdir -p {shlex.quote(remote)}/src {shlex.quote(remote)}/out")
         for rel, local in sources.items():
             dest = f"{remote}/src/{rel}"
             ssh(host, f"mkdir -p {shlex.quote(str(Path(dest).parent))}")
@@ -117,7 +128,7 @@ def build_remote(spec, kits, out, host, keep=False):
         subprocess.run(["scp", "-q", f"{host}:{remote}/out/*", str(out)], check=True)
     finally:
         if not keep:
-            ssh(host, f"rm -rf {remote}")
+            ssh(host, f"rm -rf {shlex.quote(remote)}")
 
 
 def twin_speed(twin_report):
@@ -164,8 +175,9 @@ def measure(clip_path, c, kits, report, twin_report):
     else:
         rec["move_speed_mps"] = 0.0
         rec["speed_method"] = "none"
-    contacts = motion.contacts(clip)
-    rec["contacts"] = {f: [list(r) for r in motion.intervals(fr)] for f, fr in contacts.items()}
+    if c.get("grounded"):
+        contacts = motion.contacts(clip)
+        rec["contacts"] = {f: [list(r) for r in motion.intervals(fr)] for f, fr in contacts.items()}
     if c.get("events") == "contacts":
         rec["events"] = motion.contact_events(clip)
     elif c.get("events") == "hit":
@@ -173,7 +185,8 @@ def measure(clip_path, c, kits, report, twin_report):
     else:
         rec["events"] = []
     if c.get("locomotion"):
-        rec["steps_per_cycle"] = sum(1 for e in rec["events"] if e["type"] == "foot_plant") or 2
+        if c.get("events") == "contacts":
+            rec["steps_per_cycle"] = sum(1 for e in rec["events"] if e["type"] == "foot_plant")
         rec["stride_m"] = round((rec["move_speed_mps"] or 0.0) * rec["cycle_s"], 6)
     return rec
 
@@ -196,8 +209,16 @@ def rewrite_extras(path, record):
     gltf.write_glb(path, doc, binary)
 
 
-def required_bones(report):
-    return report.get("mapped", [])
+def required_bones(c):
+    """The bones a clip must animate: those its map maps or holds at rest, or those its table keys."""
+    src = c["source"]
+    if "map" in src:
+        with open(HERE / src["map"]) as fh:
+            entries = json.load(fh)["bones"]
+        return sorted(b for b, e in entries.items() if e["policy"] in ("map", "aim", "rest"))
+    with open(HERE / src["table"]) as fh:
+        keys = json.load(fh)["keys"]
+    return sorted({b for k in keys for b in k.get("bones", {})})
 
 
 def source_jerk(c, kits):
@@ -211,7 +232,7 @@ def source_jerk(c, kits):
 def check_clip(path, c, record, report, jerk_limit, kits, jerk_source=None):
     rewrite_extras(path, record)
     spec = {k: c.get(k) for k in ("loop", "root_mode", "grounded", "locomotion", "events")}
-    res = checks.run(path, spec, required_bones(report), jerk_limit, kits=kits, jerk_source=jerk_source)
+    res = checks.run(path, spec, required_bones(c), jerk_limit, kits=kits, jerk_source=jerk_source)
     record["loop_endpoint"] = res["loop_closure"].get("loop_endpoint")
     record["qa"] = {"checks": res, "limits": dict(checks.LIMITS, jerk_p95=jerk_limit),
                     "validator": res["structure"].get("validator"), "blender": "5.2.3"}
@@ -249,6 +270,20 @@ def assemble(clip_paths, out):
             base_doc["animations"].append(anim)
         binary += extra
     gltf.write_glb(out, base_doc, binary)
+
+
+def output_dir(name, committed, out_dir=None, repo=None):
+    """Where a set's outputs go: the repository only when every clip may be redistributed on its own,
+    the data area otherwise. An explicit folder is honoured unless it is inside the repository and the
+    set may not be committed."""
+    repo = Path(repo or REPO).resolve()
+    if out_dir:
+        dest = Path(out_dir).resolve()
+        if not committed and (dest == repo or repo in dest.parents):
+            raise Refused(f"{dest} is inside the repository, and the set holds a clip that may not be "
+                          "redistributed on its own")
+        return dest
+    return REPO_OUT / name if committed else DATA_AREA / name
 
 
 def pack_sidecar(spec, clip_records):
@@ -291,9 +326,10 @@ def finish(spec, work, kits, out_dir=None):
         lines = [f"{name}: {', '.join(bad)}" for name, bad, _ in failed]
         raise Refused("clips refused by the checks: " + "; ".join(lines) + f" (details in {work / 'checks.json'})")
     committed = records.may_commit(clip_records)
-    dest = Path(out_dir) if out_dir else (REPO_OUT / spec["name"] if committed else DATA_AREA / spec["name"])
-    dest.mkdir(parents=True, exist_ok=True)
-    set_glb = dest / f"{spec['name']}.glb"
+    dest = output_dir(spec["name"], committed, out_dir)
+    staged = work / "set"
+    staged.mkdir(exist_ok=True)
+    set_glb = staged / f"{spec['name']}.glb"
     assemble([work / f"{c['name']}.glb" for c in spec["clips"]], set_glb)
     structure = checks.check_structure(set_glb)
     if structure["status"] != "pass":
@@ -302,11 +338,14 @@ def finish(spec, work, kits, out_dir=None):
                                                    "rig_sha256": sha256(target.RIG_FILE),
                                                    "frame": "armature at the identity; ground at Root's tail"},
                "clips": clip_records}
-    (dest / f"{spec['name']}_clips.json").write_text(json.dumps(sidecar, indent=1, sort_keys=True) + "\n")
-    (dest / f"{spec['name']}_pack.json").write_text(json.dumps(pack_sidecar(spec, clip_records), indent=1) + "\n")
-    (dest / "CREDITS.md").write_text(records.credits_markdown(spec["name"], clip_records))
-    print(f"set {spec['name']}: {len(clip_records)} clips passed; written to {dest} "
-          f"({'repository' if committed and not out_dir else 'data area' if not out_dir else 'as asked'})")
+    (staged / f"{spec['name']}_clips.json").write_text(json.dumps(sidecar, indent=1, sort_keys=True) + "\n")
+    (staged / f"{spec['name']}_pack.json").write_text(json.dumps(pack_sidecar(spec, clip_records), indent=1) + "\n")
+    (staged / "CREDITS.md").write_text(records.credits_markdown(spec["name"], clip_records))
+    # every output exists and passed before any of them reaches the destination
+    dest.mkdir(parents=True, exist_ok=True)
+    for f in (set_glb.name, f"{spec['name']}_clips.json", f"{spec['name']}_pack.json", "CREDITS.md"):
+        shutil.copyfile(staged / f, dest / f)
+    print(f"set {spec['name']}: {len(clip_records)} clips passed; written to {dest}")
     return dest
 
 

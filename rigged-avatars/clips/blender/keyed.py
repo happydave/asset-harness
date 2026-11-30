@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy  # noqa: E402
-from mathutils import Matrix, Quaternion, Vector  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 
 import common  # noqa: E402
 
@@ -89,7 +89,7 @@ def main():
     common.export_clip(obj, clip, a["out"], {"fps": fps, "frame_start": 0, "frame_end": frames[-1]})
     if a.get("report"):
         common.write_json(a["report"], {"fps": fps, "mapped": animated, "keys": len(keys),
-                                        "root_track": {"travel_m": 0.0, "dx_m": 0.0, "dy_m": 0.0},
+                                        "root_track": {"travel_m": 0.0, "dx_m": 0.0, "dz_m": 0.0, "yaw_deg": 0.0},
                                         "foot_lock": {"ran": False, "frames_locked": 0}})
     common.done()
 

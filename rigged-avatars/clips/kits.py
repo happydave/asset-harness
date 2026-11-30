@@ -4,7 +4,7 @@ between `show` and `record`; nothing here decides what a licence says.
 
     python3 kits.py show ZIP                      extract next to the zip and print every .txt in full
     python3 kits.py record KIT_ID ZIP --txt NAME --licence SPDX --title T --version V --page URL \
-        --downloaded YYYY-MM-DD --reading TEXT [--credit TEXT] [--extracted DIR]
+        --downloaded YYYY-MM-DD --publisher P --tier T --reading TEXT [--credit TEXT] [--extracted DIR]
 """
 import json
 import shutil
@@ -50,7 +50,7 @@ def show(zip_path):
 
 
 def record(kit_id, zip_path, txt_name, licence, title, version, page, downloaded, reading, credit="",
-           sources=records.SOURCES, root=HERE, extracted=None):
+           sources=records.SOURCES, root=HERE, extracted=None, publisher="", tier=""):
     """Archive the named licence text and write the kit's record. Refuses a licence outside the
     accepted set, and a `.txt` that is not in the extraction."""
     if licence not in STANDALONE:
@@ -65,8 +65,8 @@ def record(kit_id, zip_path, txt_name, licence, title, version, page, downloaded
     with open(sources) as fh:
         doc = json.load(fh)
     doc["kits"][kit_id] = {
-        "publisher": "Quaternius" if "quaternius" in page else "",
-        "title": title, "version": version, "tier": "Standard (free)", "page": page,
+        "publisher": publisher,
+        "title": title, "version": version, "tier": tier, "page": page,
         "downloaded": downloaded, "zip_sha256": records.sha256_file(zip_path),
         "extracted": str(dest),
         "licence": licence,
@@ -87,8 +87,14 @@ def main(argv):
         return 0
     if len(argv) >= 3 and argv[0] == "record":
         opt = {argv[i].lstrip("-"): argv[i + 1] for i in range(3, len(argv) - 1, 2)}
+        missing = [k for k in ("txt", "licence", "title", "version", "page", "downloaded", "publisher", "tier",
+                               "reading") if k not in opt]
+        if missing:
+            print(f"missing options: {', '.join('--' + k for k in missing)}", file=sys.stderr)
+            return 2
         rec = record(argv[1], argv[2], opt["txt"], opt["licence"], opt["title"], opt["version"], opt["page"],
-                     opt["downloaded"], opt["reading"], opt.get("credit", ""), extracted=opt.get("extracted"))
+                     opt["downloaded"], opt["reading"], opt.get("credit", ""), extracted=opt.get("extracted"),
+                     publisher=opt["publisher"], tier=opt["tier"])
         print(json.dumps(rec, indent=1))
         return 0
     print(__doc__)

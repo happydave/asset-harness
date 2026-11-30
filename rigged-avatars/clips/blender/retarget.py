@@ -1,13 +1,14 @@
 """Retarget one action of a source glb onto `Human.rig` and export it as a clip glb.
 
     blender -b --python-exit-code 1 --python retarget.py -- --rig RIG.json --map MAP.json \
-        --source SRC.glb --action NAME --out CLIP.glb --name SET_NAME --root-mode in_place \
-        [--foot-lock 1] [--report REPORT.json]
+        --source SRC.glb --action NAME --out CLIP.glb --name SET_NAME --root-mode in_place|root_motion \
+        [--fps 30] [--move-speed M_PER_S] [--foot-lock 1] [--loop 1] [--report REPORT.json]
 
 Per frame, each mapped target bone takes the source bone's world rotation relative to the source's rest,
 applied to the target's rest aligned onto the source's rest directions; `aim` bones point along the source
 bone instead. Only `pelvis` is translated, by the source hip's offset scaled by the hip-height ratio; an
-in-place clip loses its horizontal travel, which the report records. The keys are written directly as
+in-place clip loses its horizontal travel. The report records the travel either way, in glTF axes (x, and
+z forward). The keys are written directly as
 bone-local values, so no constraint or bake operator is involved.
 """
 import math
@@ -16,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bpy  # noqa: E402
-from mathutils import Matrix, Quaternion, Vector  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
 
 import common  # noqa: E402
 
@@ -82,7 +83,7 @@ class Retarget:
         return root.tail_local.z
 
     def pose_frame(self, frame, root_mode):
-        """Armature-space rotations and heads of every target bone, and the pelvis offset removed."""
+        """Armature-space rotations of every target bone, the pelvis offset kept, and its horizontal part."""
         bpy.context.scene.frame_set(frame)
         depsgraph = bpy.context.evaluated_depsgraph_get()
         src_eval = self.src.evaluated_get(depsgraph)
@@ -105,11 +106,10 @@ class Retarget:
                 world[name] = world[parent.name] @ rot3(self.rest[parent.name]).inverted() @ rot3(self.rest[name])
         hip_now = src_eval.matrix_world @ src_eval.pose.bones[self.hips].head
         offset = self.G @ (hip_now - self.s_hip_rest) * self.ratio
-        removed = Vector((0.0, 0.0, 0.0))
+        horizontal = Vector((offset.x, offset.y, 0.0))
         if root_mode == "in_place":
-            removed = Vector((offset.x, offset.y, 0.0))
             offset = Vector((0.0, 0.0, offset.z))
-        return world, offset, removed
+        return world, offset, horizontal
 
     def heads(self, world, offset):
         """Armature-space head of every bone for the given rotations and pelvis offset."""
@@ -174,12 +174,13 @@ def stance_speed(rt, poses, fps, forward):
     return sum(per_foot) / len(per_foot) if per_foot else 0.0
 
 
-def foot_lock(rt, poses, fps, move_speed, forward, loop=False):
+def foot_lock(rt, poses, fps, move_speed, forward, loop=False, duplicated=True):
     """Hold each stance ball still on the ground (the moving ground, for in-place clips) at its rest
     clearance, and solve thigh and calf to reach it; the foot keeps its world rotation. In a looping clip
-    a stance that crosses the seam is one stance, its time unwrapped across the seam."""
+    a stance that crosses the seam is one stance, its time unwrapped across the seam: by n - 1 frames
+    when the last frame repeats the first, by n when the loop wraps from its last frame to its first."""
     n = len(poses)
-    period = n - 1  # a loop's last frame repeats its first
+    period = n - 1 if duplicated else n
     clearance = rt.rest["ball_l"].translation.z - rt.ground_z()
     locked = 0
     for leg in FEET:
@@ -213,6 +214,14 @@ def foot_lock(rt, poses, fps, move_speed, forward, loop=False):
                 poses[k]["heads"] = rt.heads(world, poses[k]["offset"])
                 locked += 1
     return locked
+
+
+def pelvis_yaw(poses):
+    """Degrees the pelvis turns about the vertical from the first frame to the last."""
+    turn = poses[-1]["world"]["pelvis"] @ poses[0]["world"]["pelvis"].inverted()
+    v = turn @ Vector((0.0, -1.0, 0.0))
+    # facing starts at -Y; the character's left is +X, so a left turn swings the facing toward +X
+    return math.degrees(math.atan2(v.x, -v.y))
 
 
 def source_loop_closes(rt, f0, f1, limit_deg=0.5):
@@ -255,18 +264,20 @@ def main():
     poses = []
     travel_first = travel_last = None
     for f in range(f0, f1 + 1):
-        world, offset, removed = rt.pose_frame(f, root_mode)
+        world, offset, horizontal = rt.pose_frame(f, root_mode)
         poses.append({"world": world, "offset": offset, "heads": rt.heads(world, offset)})
-        travel_first = travel_first if travel_first is not None else removed.copy()
-        travel_last = removed.copy()
+        travel_first = travel_first if travel_first is not None else horizontal.copy()
+        travel_last = horizontal.copy()
     travel = travel_last - travel_first
     forward = Vector((0.0, -1.0, 0.0))
     move_speed = float(a["move-speed"]) if "move-speed" in a else (
         stance_speed(rt, poses, fps, forward) if root_mode == "in_place" else 0.0)
-    locked = (foot_lock(rt, poses, fps, move_speed, forward, loop=str(a.get("loop", "0")) == "1")
+    loop = str(a.get("loop", "0")) == "1"
+    closes = loop and source_loop_closes(rt, f0, f1)
+    locked = (foot_lock(rt, poses, fps, move_speed, forward, loop=loop, duplicated=closes)
               if str(a.get("foot-lock", "0")) == "1" else None)
     seam_copied = False
-    if str(a.get("loop", "0")) == "1" and source_loop_closes(rt, f0, f1):
+    if closes:
         # the source's last frame repeats its first; the lock can leave them apart, so the copy is exact
         poses[-1] = {"world": dict(poses[0]["world"]), "offset": poses[0]["offset"].copy(),
                      "heads": poses[0]["heads"]}
@@ -284,8 +295,9 @@ def main():
     bpy.context.scene.frame_start, bpy.context.scene.frame_end = 0, frames[-1]
     common.export_clip(tgt, clip, a["out"], {"fps": fps, "frame_start": 0, "frame_end": frames[-1]})
     report = {"source_frames": [f0, f1], "fps": fps, "hip_ratio": rt.ratio,
+              # glTF axes: Blender's -Y (the way the character faces) is +Z; yaw positive to the left
               "root_track": {"travel_m": round(travel.length, 6), "dx_m": round(travel.x, 6),
-                             "dy_m": round(travel.y, 6)},
+                             "dz_m": round(-travel.y, 6), "yaw_deg": round(pelvis_yaw(poses), 3)},
               "loop_seam_copied": seam_copied,
               "foot_lock": {"ran": locked is not None, "frames_locked": locked or 0, "move_speed_mps": move_speed},
               "mapped": sorted(rots)}

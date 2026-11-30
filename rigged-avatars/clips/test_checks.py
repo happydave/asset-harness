@@ -8,6 +8,7 @@ from pathlib import Path
 import checks
 import fixtures
 import gltf
+import motion
 import target
 
 JERK_LIMIT = 50.0  # the walk's p95 is about 5 m/s³
@@ -49,7 +50,9 @@ class Checks(unittest.TestCase):
         res = self.run_checks(self.clip("walk"), structure=True)
         self.assertEqual(checks.failures(res), [], res)
         self.assertEqual(res["loop_closure"]["loop_endpoint"], "duplicated")
-        self.assertAlmostEqual(res["move_speed"]["stance_mps"], fixtures.STRIDE_M / fixtures.STANCE, places=3)
+        # its speed comes from its own feet with no twin, so nothing independent re-measures it
+        self.assertEqual(res["move_speed"]["status"], "not_applicable")
+        self.assertAlmostEqual(motion.stance_speed(motion.Clip(self.dir / "walk.glb")), fixtures.STRIDE_M / fixtures.STANCE, places=3)
 
     def test_structure_non_increasing_times(self):
         def m(ch):
@@ -79,7 +82,7 @@ class Checks(unittest.TestCase):
             ch["head"]["rotation"] = (times, values)
         res = self.run_checks(self.clip("nonunit", m))
         self.refused_by(res, "hygiene")
-        self.assertEqual(res["hygiene"]["faults"][0], {"bone": "head", "key": 7, "fault": "not a unit quaternion"})
+        self.assertEqual(res["hygiene"]["faults"][0], {"bone": "head", "path": "rotation", "key": 7, "fault": "not a unit quaternion"})
 
     def test_hygiene_hemisphere_flip(self):
         # one key 120 degrees off its neighbours; on the head, whose own position does not move with it
@@ -125,6 +128,38 @@ class Checks(unittest.TestCase):
         self.refused_by(res, "loop_closure")
         self.assertEqual(res["loop_closure"]["faults"][0]["bone"], "head")
 
+    def test_loop_exclusive_pelvis_pop(self):
+        # the last frame turned a degree on one thigh (an exclusive endpoint, a step it allows) and the
+        # pelvis 3 cm higher than the first
+        def m(ch):
+            _rot(ch, "thigh_l", fixtures.CYCLE_FRAMES, (1, 0, 0), 1)
+            times, values = ch["pelvis"]["translation"]
+            values = list(values)
+            v = values[-1]
+            values[-1] = (v[0], v[1] + 0.03, v[2])
+            ch["pelvis"]["translation"] = (times, values)
+        res = self.run_checks(self.clip("pelvispop", m))
+        self.assertEqual(res["loop_closure"]["loop_endpoint"], "exclusive")
+        self.assertEqual([f["bone"] for f in res["loop_closure"]["faults"]], ["pelvis"])
+
+    def test_hygiene_zero_quaternion_fails_by_name(self):
+        def m(ch):
+            times, values = ch["head"]["rotation"]
+            values = list(values)
+            values[6] = (0.0, 0.0, 0.0, 0.0)
+            ch["head"]["rotation"] = (times, values)
+        path = self.dir / "zero.glb"
+        fixtures.build(path, (lambda ch: (m(ch), ch)[1])(fixtures.walk_channels()), extras=fixtures.walk_record(self.clip("zerobase")), name="walk_loop")
+        res = checks.check_hygiene(motion.Clip(path))
+        self.assertEqual(res["status"], "fail")
+        self.assertEqual(res["faults"][0]["fault"], "not a unit quaternion")
+
+    def test_the_hit_is_never_the_last_frame(self):
+        clip = motion.Clip(self.clip("lasthit", lambda ch: _rot(ch, "lowerarm_r", fixtures.CYCLE_FRAMES, (1, 0, 0), 90)))
+        hit = motion.hit_event(clip)[0]
+        self.assertLess(hit["frame"], clip.frames - 1)
+        self.assertLess(hit["phase"], 1.0)
+
     def test_in_place_drift(self):
         def m(ch):
             times, values = ch["pelvis"]["translation"]
@@ -140,9 +175,18 @@ class Checks(unittest.TestCase):
         res = self.run_checks(self.clip("twin", record_mutate=lambda r: r.update(root_travel_mps=r["move_speed_mps"] * 1.3)))
         self.refused_by(res, "move_speed")
 
-    def test_move_speed_declared_wrong(self):
-        res = self.run_checks(self.clip("declared", record_mutate=lambda r: r.update(move_speed_mps=r["move_speed_mps"] * 0.8)))
-        self.assertEqual(res["move_speed"]["status"], "fail")
+    def test_move_speed_from_a_twin_disagreeing_with_the_feet(self):
+        def m(r):
+            r.update(move_speed_mps=r["move_speed_mps"] * 0.8, speed_method="root_travel")
+            r["root_travel_mps"] = r["move_speed_mps"]
+        res = self.run_checks(self.clip("declared", record_mutate=m))
+        self.refused_by(res, "move_speed")
+
+    def test_move_speed_from_a_twin_without_feet_is_not_applicable(self):
+        def m(r):
+            r.update(speed_method="root_travel", root_travel_mps=r["move_speed_mps"])
+        res = self.run_checks(self.clip("swimlike", record_mutate=m), dict(fixtures.WALK_SPEC, grounded=False))
+        self.assertEqual(res["move_speed"]["status"], "not_applicable")
 
     def test_skate_feet_sliding_in_an_idle(self):
         spec = dict(fixtures.WALK_SPEC, locomotion=False, loop=True)

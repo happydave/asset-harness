@@ -5,7 +5,7 @@ import sys
 
 import bpy
 from bpy_extras import anim_utils
-from mathutils import Matrix, Quaternion, Vector
+from mathutils import Quaternion, Vector
 
 ARMATURE = "Human.rig"
 DONE = "CLIPS_DONE"
@@ -82,16 +82,6 @@ def build_target(rig_path):
     for pb in obj.pose.bones:
         pb.rotation_mode = "QUATERNION"
     return obj, rig
-
-
-def describe_armature(obj):
-    """Bone names, parents and rest matrices in armature space."""
-    out = {}
-    for b in obj.data.bones:
-        out[b.name] = {"parent": b.parent.name if b.parent else None,
-                       "head": list(b.head_local), "tail": list(b.tail_local),
-                       "matrix_local": [list(r) for r in b.matrix_local]}
-    return out
 
 
 def import_glb(path):
