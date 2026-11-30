@@ -96,7 +96,7 @@ Each row is recorded with its value and limit; any failed row refuses the arm.
 | triangles | LOD0 within the budget |
 | lods_decrease | LOD1 below LOD0, LOD2 below LOD1 |
 | texture | within the category's |
-| foot_on_ground | lowest point at height 0 within 1 mm |
+| foot_on_ground | lowest point at height 0 within 1 mm (the rebuild is lifted by its faces' lowest vertex; loose vertices, which the export drops, do not count) |
 | size | the governing axis within 5 % of the category's size |
 | collision | present and closed |
 | pieces | the rebuild's pieces, counted by the source-part rule, no more than the source's parts |

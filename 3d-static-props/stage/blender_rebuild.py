@@ -19,6 +19,9 @@ import time
 import bpy
 import mathutils
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from footing import foot as face_foot  # noqa: E402
+
 cfg = json.load(open(sys.argv[sys.argv.index("--") + 1]))
 out, stem, mode = cfg["outdir"], cfg["stem"], cfg["mode"]
 tris, tex = int(cfg["budget"]), int(cfg["texture"])
@@ -185,7 +188,9 @@ if not low.data.polygons:
     json.dump(log, open(os.path.join(out, "blender.json"), "w"), indent=1)
     print("REBUILD EMPTY", json.dumps(log))
     sys.exit(0)
-foot = min(v.co.z for v in low.data.vertices)
+used = {i for p in low.data.polygons for i in p.vertices}
+log["loose_vertices"] = len(low.data.vertices) - len(used)
+foot = face_foot([v.co.z for v in low.data.vertices], [p.vertices for p in low.data.polygons])
 low.data.transform(mathutils.Matrix.Translation((0, 0, -foot)))
 log["foot_lifted"] = round(-foot, 5)
 bpy.context.view_layer.objects.active = low

@@ -249,6 +249,13 @@ for label, want, log in (
     got = STAGE.empty_step(log)
     check(f"{label}: named {want}", got == want, got)
 
+print("the rebuild's foot")
+from footing import foot  # noqa: E402
+got = foot([-1.0, 0.2, 0.3, 0.5], [[1, 2, 3]])
+check("a loose vertex below the faces does not set the foot", got == 0.2, str(got))
+got = foot([0.4, 0.3, 0.5, 0.6, 0.1, 0.8], [[0, 1, 2], [2, 3, 4], [3, 5, 0]])
+check("the lowest vertex of any face sets it", got == 0.1, str(got))
+
 print("an empty collision mesh")
 cpath = os.path.join(TMP, "empty.collision.json")
 try:
