@@ -249,6 +249,30 @@ for label, want, log in (
     got = STAGE.empty_step(log)
     check(f"{label}: named {want}", got == want, got)
 
+print("an empty collision mesh")
+cpath = os.path.join(TMP, "empty.collision.json")
+try:
+    finish.write_collision(trimesh.Trimesh(), cpath)
+    raised = None
+except Exception as e:  # reported as a failure, so the run goes on
+    raised = f"{type(e).__name__}: {e}"
+cdoc = json.load(open(cpath)) if raised is None and os.path.exists(cpath) else None
+check("a collision mesh with no faces is written with null bounds and empty lists, not raised",
+      cdoc is not None and cdoc["bounds"] is None and cdoc["vertices"] == [] and cdoc["triangles"] == [],
+      raised or str(cdoc))
+cpath = os.path.join(TMP, "cube.collision.json")
+finish.write_collision(cube(), cpath)
+cdoc = json.load(open(cpath))
+check("a cube's collision is written as before: min and max bounds, 8 vertices, 36 indices",
+      cdoc["frame"] == "glb (y up), yards" and cdoc["bounds"] == {"min": [-0.5, -0.5, -0.5], "max": [0.5, 0.5, 0.5]}
+      and len(cdoc["vertices"]) == 8 and len(cdoc["triangles"]) == 36, str(cdoc["bounds"]))
+coll, used = finish.collision("hull_or_part_boxes", open_box, cube(), [])
+check("an organic class's loose hull with no source part gives empty part boxes",
+      used == "part_boxes" and len(coll.faces) == 0, f"{used} {len(coll.faces)}")
+r = gate.rows(base_measurements(collision_tris=0))
+check("a collision with no triangles refuses on the collision row, though it reads watertight",
+      not r["collision"]["pass"] and gate.rows(base_measurements())["collision"]["pass"], str(r["collision"]))
+
 print("a missing tool")
 toolsrc = os.path.join(TMP, "tool.glb")
 export_yup(cube(), toolsrc)
@@ -437,6 +461,28 @@ if not FAST:
           and gen["blender"].get("faces_after_debris") == 0 and gen["blender"].get("faces_after_collapse", 0) > 0
           and not any((t.get("failed") or "").startswith("Blender exited") for t in tried),
           f"exit {r.returncode} {[(t['arm'], t.get('failed')) for t in tried]} {(r.stdout + r.stderr)[-300:]}")
+
+    # 400 separate cubes in one layer, each 0.25 % of the area: no source part passes the 1 % floor, so the
+    # organic class's part boxes are empty and the collision row refuses the generic arm
+    grid20 = os.path.join(TMP, "grid20.glb")
+    export_yup(trimesh.util.concatenate([cube(0.025, (i * 0.05, j * 0.05, 0.0125)) for i in range(20) for j in range(20)]),
+               grid20)
+    json.dump(lane, open(grid20 + ".lane.json", "w"))
+    out = os.path.join(TMP, "grid20_out")
+    r = subprocess.run([sys.executable, os.path.join(HERE, "stage.py"), grid20, "--category", "lump", "--table",
+                        os.path.join(TMP, "lump.json"), "--rig", rig, "--out", out], capture_output=True, text=True)
+    f = os.path.join(out, "grid20.stage.json")
+    side = json.load(open(f)) if os.path.exists(f) else {}
+    tried = side.get("arms_tried", [])
+    gen = next((t for t in tried if t["arm"] == "generic"), None)
+    par = next((t for t in tried if t["arm"] == "parts"), None)
+    check("an arm with an empty collision mesh is refused on the collision row, with a sidecar",
+          gen is not None and r.returncode == 1 and [t["arm"] for t in tried] == ["generic", "parts"]
+          and "failed" not in gen and gen.get("collision") == {"kind": "part_boxes", "triangles": 0}
+          and not gen["gate"]["collision"]["pass"] and gen["gate"]["collision"]["value"].startswith("0 triangles")
+          and par.get("failed") == "no geometry: no part fits the budget"
+          and "Traceback" not in r.stdout + r.stderr,
+          f"exit {r.returncode} {[(t['arm'], t.get('failed'), t.get('collision')) for t in tried]} {(r.stdout + r.stderr)[-300:]}")
 
     side = json.load(open(os.path.join(TMP, "ball_out", "ball.stage.json")))
     check("each arm records Blender's peak memory", all(t.get("blender_peak_mb", 0) > 0 for t in side["arms_tried"]),

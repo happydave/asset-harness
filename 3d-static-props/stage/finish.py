@@ -51,13 +51,18 @@ def collision(kind, lod0_zup, source_w, source_parts):
 
 
 def write_collision(mesh_zup, path):
-    """Vertices and triangles in the glb's own frame (y up), with the bounds."""
-    m = mesh_zup.copy()
-    m.apply_transform(TO_Y_UP)
-    lo, hi = m.bounds
+    """Vertices and triangles in the glb's own frame (y up), with the bounds; a mesh with no faces is written
+    with null bounds and empty lists, and the gate's collision row refuses it."""
+    if len(mesh_zup.faces) == 0:
+        body = {"frame": "glb (y up), yards", "bounds": None, "vertices": [], "triangles": []}
+    else:
+        m = mesh_zup.copy()
+        m.apply_transform(TO_Y_UP)
+        lo, hi = m.bounds
+        body = {"frame": "glb (y up), yards", "bounds": {"min": lo.round(5).tolist(), "max": hi.round(5).tolist()},
+                "vertices": m.vertices.round(5).tolist(), "triangles": m.faces.reshape(-1).tolist()}
     with open(path, "w") as f:
-        json.dump({"frame": "glb (y up), yards", "bounds": {"min": lo.round(5).tolist(), "max": hi.round(5).tolist()},
-                   "vertices": m.vertices.round(5).tolist(), "triangles": m.faces.reshape(-1).tolist()}, f)
+        json.dump(body, f)
 
 
 def validate(paths, validator):

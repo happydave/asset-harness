@@ -77,8 +77,10 @@ Every arm unwraps its rebuild and bakes the source's base colour onto it with Cy
 material flattened to metallic 0 and roughness 1). LOD1 and LOD2 come from meshoptimizer at about a
 half and a quarter. An arm whose rebuild is left with no faces is refused as an empty rebuild, naming
 the step that emptied it: the remesh, the collapse, the debris rule, or the rebuild where its counts
-name none of those. The arms for the Blender work are in `blender_rebuild.py`; the lathe and parts
-geometry is built in `parts.py`.
+name none of those. One box per source part needs a source part: a source with none (every component
+under the 1 % area floor below) gets an empty collision mesh, and the gate's collision row refuses
+the arm. The arms for the Blender work are in `blender_rebuild.py`; the lathe and parts geometry is
+built in `parts.py`.
 
 A source's **parts** are its welded components merged where they lie within 1 % of the size of each
 other (on a grid of cells that size, so parts up to about 3.5 % apart can merge), each at least 1 % of
