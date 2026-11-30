@@ -1,4 +1,4 @@
-"""A local HTML gallery of every .png and .webm new or changed since a commit (plain python3).
+"""A local HTML gallery of every .png, .gif and .webm new or changed since a commit (plain python3).
 
 Run from anywhere inside the repo:
 
@@ -25,7 +25,7 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = ROOT / "tmp" / "media-gallery.html"
-EXTS = (".png", ".webm")
+EXTS = (".png", ".gif", ".webm")
 
 
 def git(*args):
@@ -72,6 +72,14 @@ def png_size(path):
         head = f.read(24)
     if len(head) == 24 and head[:8] == b"\x89PNG\r\n\x1a\n" and head[12:16] == b"IHDR":
         return struct.unpack(">II", head[16:24])
+    return None
+
+
+def gif_size(path):
+    with open(path, "rb") as f:
+        head = f.read(10)
+    if len(head) == 10 and head[:6] in (b"GIF87a", b"GIF89a"):
+        return struct.unpack("<HH", head[6:10])
     return None
 
 
@@ -198,8 +206,8 @@ def card(path, state, out_dir):
     name = html.escape(Path(path).name)
     size = full.stat().st_size
     details = [human_bytes(size)]
-    if path.lower().endswith(".png"):
-        dims = png_size(full)
+    if path.lower().endswith((".png", ".gif")):
+        dims = png_size(full) if path.lower().endswith(".png") else gif_size(full)
         if dims:
             details.insert(0, f"{dims[0]}&times;{dims[1]}")
         media = f'<img src="{src}" alt="{name}" loading="lazy">'
@@ -257,7 +265,7 @@ def main():
             total=human_bytes(total),
             breakdown=breakdown,
             generated=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
-            sections="\n".join(sections) or "<p>No .png or .webm files changed since this commit.</p>",
+            sections="\n".join(sections) or "<p>No .png, .gif or .webm files changed since this commit.</p>",
         ),
         encoding="utf-8",
     )
