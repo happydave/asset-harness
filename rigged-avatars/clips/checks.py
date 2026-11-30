@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 VALIDATOR = Path(os.environ.get("CLIPS_GLTF_VALIDATOR")
                  or HERE.parent / "prototypes" / "vrm_gate" / "vendor" / "gltf_validator" / "gltf_validator")
 
-# Starting thresholds (plan, checks table). Changes are entered in plan.md as dated amendments.
+# Thresholds; each result carries the ones that decided it.
 LIMITS = {
     "unit_quaternion_tol": 1e-3,
     "adjacent_key_deg": 90.0,     # adjacent keys further apart than this are a hemisphere flip
@@ -35,7 +35,7 @@ LIMITS = {
     "penetration_m": 0.02,
     "float_m": 0.03,
     "edge_lift_m": 0.005,         # a stance's last pair rising, or first pair falling, this much is toe-off or touch-down
-    "jerk_source_ratio": 1.25,    # a retargeted clip's jerk p95 against its source's (amendment 2026-11-29)
+    "jerk_source_ratio": 1.25,    # a retargeted clip's jerk p95 against its source's
 }
 
 
@@ -201,7 +201,7 @@ def check_skate(clip, spec, rec):
             return result("fail", reason=f"no {ball} in the clip")
         edges = set()
         for first, last in motion.intervals(frames):
-            # toe-off and touch-down: the ball leaving or meeting the ground moves by design (amendment 2026-11-29)
+            # toe-off and touch-down: the ball leaving or meeting the ground moves by design
             if motion.height(track[last + 1]) - motion.height(track[last]) >= LIMITS["edge_lift_m"]:
                 edges.add(last)
             if motion.height(track[first]) - motion.height(track[first + 1]) >= LIMITS["edge_lift_m"]:
