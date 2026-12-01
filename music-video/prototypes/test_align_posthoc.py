@@ -4,6 +4,7 @@
 No venv: WhisperX is a fake module in `sys.modules` that records what it was asked to load, and
 Demucs is never reached.
 """
+import json
 import sys
 import types
 from pathlib import Path
@@ -34,6 +35,45 @@ try:
 except ValueError:
     check("de with medium.en refused", True)
 
+# --- the normaliser: whole tokens in any script, ASCII exactly as before -----------------------------------
+import hashlib
+import random
+import re
+
+check("normalize: für and Straße stay whole", ap.normalize("Wer singt dann für sie? Straße")
+      == ["wer", "singt", "dann", "für", "sie", "strasse"], ap.normalize("Wer singt dann für sie? Straße"))
+check("normalize: a decomposed ü is one letter", ap.normalize("fu\u0308r") == ["für"], ap.normalize("fu\u0308r"))
+check("normalize: apostrophes kept, ’ mapped, underscore and hyphen separate",
+      ap.normalize("solang' solang’ Hold-the line_x") == ["solang'", "solang'", "hold", "the", "line", "x"],
+      ap.normalize("solang' solang’ Hold-the line_x"))
+_OLD = re.compile(r"[a-z0-9']+")
+
+
+def _old_normalize(text):
+    """The rule before WI 2866, kept here so the ASCII property compares against it."""
+    return _OLD.findall(text.lower().replace("’", "'"))
+
+
+_rnd = random.Random(2866)
+_mismatch = []
+for _ in range(20000):
+    _t = "".join(chr(_rnd.randrange(0, 128)) for _ in range(_rnd.randrange(0, 40)))
+    if ap.normalize(_t) != _old_normalize(_t):
+        _mismatch.append(_t)
+check("normalize: 20000 random ASCII strings tokenise as before", not _mismatch, _mismatch[:3])
+_sheet = json.loads((Path(__file__).with_name("inputs") / "clamor_hold_the_line.song.json").read_text())["lyrics"]
+_tok = ap.normalize(_sheet)
+check("normalize: the clamor sheet's tokens are unchanged (137, pinned before WI 2866)",
+      len(_tok) == 137 and hashlib.sha256(" ".join(_tok).encode()).hexdigest()
+      == "38917b0dfcec61fe91f5aa2ea0645de9ef9d2159c5ee4e40f5b7f9a8912bd5b2", len(_tok))
+check("word_token: first token of a word", ap.word_token(" Für,") == "für", ap.word_token(" Für,"))
+check("word_token: a word with no token gives None", ap.word_token("—") is None)
+_heard = [{"token": ap.word_token(w), "start": float(i), "end": i + 0.5} for i, w in enumerate(["Grüße", "für", "Straße"])]
+_line = ap.reconcile([("verse", "Grüße für Straße")], _heard, 10.0, ap.MIN_MATCH)[0]
+check("reconcile: the sheet goes through the same rule as the heard words (a non-ASCII line matches)",
+      _line.confidence == "high" and (_line.start, _line.end) == (0.0, 2.5), _line)
+check("word_token: a word with several tokens gives its first", ap.word_token("Hold-the") == "hold", ap.word_token("Hold-the"))
+
 # --- transcribe passes the language to both WhisperX calls ---------------------------------------------
 seen = {}
 
@@ -58,14 +98,15 @@ fake.load_audio = lambda path: "audio"
 fake.load_model = _load_model
 fake.load_align_model = _load_align_model
 fake.align = lambda segs, m, meta, audio, device, return_char_alignments: {
-    "segments": [{"words": [{"word": "Stein", "start": 1.0, "end": 1.5}, {"word": "und"}]}]}
+    "segments": [{"words": [{"word": "Stein", "start": 1.0, "end": 1.5}, {"word": "und"},
+                            {"word": "Hold-the", "start": 2.0, "end": 2.5}, {"word": "—", "start": 3.0, "end": 3.1}]}]}
 sys.modules["whisperx"] = fake
 
 words = ap.transcribe(Path("v.wav"), "cpu", "small", "int8", "de")
 check("transcribe de: load_model gets the model and language de", seen.get("model") == ("small", "de"), seen)
 check("transcribe de: load_align_model gets language_code de", seen.get("align_language") == "de", seen)
-check("transcribe de: a timed word comes back, an untimed one is dropped",
-      words == [{"token": "stein", "start": 1.0, "end": 1.5}], words)
+check("transcribe de: timed words come back by their first token; untimed and tokenless ones are dropped",
+      words == [{"token": "stein", "start": 1.0, "end": 1.5}, {"token": "hold", "start": 2.0, "end": 2.5}], words)
 seen.clear()
 ap.transcribe(Path("v.wav"), "cpu", "small.en", "int8")
 check("transcribe default: language en to both calls", seen == {"model": ("small.en", "en"), "align_language": "en"}, seen)
@@ -121,7 +162,7 @@ with tempfile.TemporaryDirectory() as td:
     ap.main()
     notes = json.loads((tmp / "en.timeline.json").read_text())["notes"]
     check("main default: WhisperX loads small.en with language en", seen == {"model": ("small.en", "en"), "align_language": "en"}, seen)
-    check("main default: notes name whisper=small.en and no language", "whisper=small.en; 1 words" in notes and "language=" not in notes, notes)
+    check("main default: notes name whisper=small.en and no language", "whisper=small.en; 2 words" in notes and "language=" not in notes, notes)
     sys.argv = ["align_posthoc.py", "--audio", str(tmp / "a.flac"), "--lyrics", str(sheet), "--out", str(tmp / "tl"),
                 "--language", "de"]
 

@@ -196,11 +196,12 @@ one clean fallback worth knowing about — CogVideoX-5B is not.
   - [`align_posthoc.py`](prototypes/align_posthoc.py) — Demucs → WhisperX → reconcile against the
     authored sheet. The default route. Needs the track-local venv. `--language` (default `en`; the
     driver passes the brief's) picks the model: `small.en` for English, `small` otherwise.
-    [`test_align_posthoc.py`](prototypes/test_align_posthoc.py) (19 checks, WhisperX faked).
+    Tokens keep letters of any script whole (`für`), case-folded; ASCII tokenises as `[a-z0-9']`.
+    [`test_align_posthoc.py`](prototypes/test_align_posthoc.py) (28 checks, WhisperX faked).
     The aligner and the driver print a per-song repeated-section check (`timeline.repeat_consistency`:
     do the renditions of a repeated chorus agree on their inter-line intervals?).
-    [`test_align_replay.py`](prototypes/test_align_replay.py) (12 checks) replays the recorded
-    WhisperX words of three Clamor takes ([`fixtures/asr_words/`](prototypes/fixtures/asr_words/PROVENANCE.md))
+    [`test_align_replay.py`](prototypes/test_align_replay.py) (16 checks) replays the recorded
+    WhisperX words of three Clamor takes and one German take ([`fixtures/asr_words/`](prototypes/fixtures/asr_words/PROVENANCE.md))
     through `reconcile` with no GPU or venv, pinning today's results.
   - [`tap_align.py`](prototypes/tap_align.py) — tap ENTER per line. The floor: stdlib + `ffplay`,
     nothing to install, and it cannot be defeated by melisma.

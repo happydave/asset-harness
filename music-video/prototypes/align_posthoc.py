@@ -40,11 +40,14 @@ import re
 import subprocess
 import sys
 import time
+import unicodedata
 from pathlib import Path
 
 import timeline as tlmod
 
-WORD_RE = re.compile(r"[a-z0-9']+")
+# Runs of letters, digits and apostrophes in any script; underscore separates. On ASCII this is
+# exactly `[a-z0-9']+` after lowercasing, so English tokenises as it always has.
+WORD_RE = re.compile(r"(?:[^\W_]|')+")
 
 # Fraction of a line's tokens that must match for `high` confidence.
 MIN_MATCH = 0.34
@@ -76,8 +79,18 @@ def run_notes(route_note: str, model: str, language: str, n_words: int, n_high: 
 
 
 def normalize(text: str) -> list[str]:
-    """Lowercase alphanumeric tokens. Both streams get the same treatment so they are comparable."""
-    return WORD_RE.findall(text.lower().replace("’", "'"))
+    """Case-folded word tokens. Both streams get the same treatment so they are comparable.
+
+    NFC first, so a decomposed `ü` is one letter; case-folding maps `ß` to `ss`, which also matches
+    an ASR that spells it that way.
+    """
+    return WORD_RE.findall(unicodedata.normalize("NFC", text).casefold().replace("’", "'"))
+
+
+def word_token(word: str) -> str | None:
+    """The token a recognised word contributes: its first, or None for a word with none."""
+    tok = normalize(word)
+    return tok[0] if tok else None
 
 
 def separate_vocals(audio: Path, work: Path, device: str) -> Path:
@@ -113,9 +126,9 @@ def transcribe(stem: Path, device: str, model_name: str, compute_type: str,
             # exactly the melisma/silence case, and it must not be treated as time zero.
             if w.get("start") is None or w.get("end") is None:
                 continue
-            tok = normalize(w.get("word", ""))
+            tok = word_token(w.get("word", ""))
             if tok:
-                words.append({"token": tok[0], "start": float(w["start"]), "end": float(w["end"])})
+                words.append({"token": tok, "start": float(w["start"]), "end": float(w["end"])})
     return words
 
 

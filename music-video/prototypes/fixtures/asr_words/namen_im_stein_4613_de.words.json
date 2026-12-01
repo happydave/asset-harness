@@ -1,0 +1,793 @@
+{
+ "audio": "aldmark_namen_im_stein_seed4613.flac",
+ "duration": 190.0,
+ "language": "de",
+ "model": "small",
+ "words": [
+  {
+   "word": "Ich",
+   "start": 0.071,
+   "end": 0.171
+  },
+  {
+   "word": "singe",
+   "start": 0.211,
+   "end": 0.311
+  },
+  {
+   "word": "die",
+   "start": 0.331,
+   "end": 0.391
+  },
+  {
+   "word": "Narben,",
+   "start": 0.411,
+   "end": 0.571
+  },
+  {
+   "word": "die",
+   "start": 0.631,
+   "end": 0.691
+  },
+  {
+   "word": "keine",
+   "start": 0.731,
+   "end": 0.851
+  },
+  {
+   "word": "Milken",
+   "start": 0.871,
+   "end": 0.991
+  },
+  {
+   "word": "Ich",
+   "start": 25.728,
+   "end": 25.848
+  },
+  {
+   "word": "singe",
+   "start": 25.888,
+   "end": 26.529
+  },
+  {
+   "word": "sie",
+   "start": 26.549,
+   "end": 26.789
+  },
+  {
+   "word": "leise,",
+   "start": 26.849,
+   "end": 28.309
+  },
+  {
+   "word": "so",
+   "start": 28.349,
+   "end": 28.81
+  },
+  {
+   "word": "lang",
+   "start": 28.87,
+   "end": 29.35
+  },
+  {
+   "word": "die",
+   "start": 29.39,
+   "end": 29.69
+  },
+  {
+   "word": "Kerze",
+   "start": 29.71,
+   "end": 30.811
+  },
+  {
+   "word": "brennt.",
+   "start": 30.831,
+   "end": 33.552
+  },
+  {
+   "word": "Albrecht",
+   "start": 33.612,
+   "end": 34.592
+  },
+  {
+   "word": "und",
+   "start": 34.693,
+   "end": 35.033
+  },
+  {
+   "word": "Wilhelm",
+   "start": 35.073,
+   "end": 37.094
+  },
+  {
+   "word": "gar",
+   "start": 37.134,
+   "end": 38.154
+  },
+  {
+   "word": "lint",
+   "start": 38.194,
+   "end": 38.714
+  },
+  {
+   "word": "und",
+   "start": 38.774,
+   "end": 39.115
+  },
+  {
+   "word": "ruht.",
+   "start": 39.195,
+   "end": 42.036
+  },
+  {
+   "word": "Sie",
+   "start": 42.076,
+   "end": 42.316
+  },
+  {
+   "word": "gaben",
+   "start": 42.376,
+   "end": 43.057
+  },
+  {
+   "word": "der",
+   "start": 43.097,
+   "end": 43.277
+  },
+  {
+   "word": "Kähle",
+   "start": 43.297,
+   "end": 44.877
+  },
+  {
+   "word": "ihr",
+   "start": 45.058,
+   "end": 45.378
+  },
+  {
+   "word": "Herr.",
+   "start": 45.438,
+   "end": 45.698
+  },
+  {
+   "word": "Die",
+   "start": 50.435,
+   "end": 50.696
+  },
+  {
+   "word": "Mauer",
+   "start": 50.756,
+   "end": 51.176
+  },
+  {
+   "word": "ist",
+   "start": 51.276,
+   "end": 51.536
+  },
+  {
+   "word": "kalt",
+   "start": 51.576,
+   "end": 52.637
+  },
+  {
+   "word": "und",
+   "start": 52.777,
+   "end": 53.157
+  },
+  {
+   "word": "die",
+   "start": 53.197,
+   "end": 53.538
+  },
+  {
+   "word": "Schrift",
+   "start": 53.578,
+   "end": 54.698
+  },
+  {
+   "word": "ist",
+   "start": 54.839,
+   "end": 55.159
+  },
+  {
+   "word": "verwählt.",
+   "start": 55.219,
+   "end": 58.541
+  },
+  {
+   "word": "Das",
+   "start": 58.561,
+   "end": 58.822
+  },
+  {
+   "word": "Moos",
+   "start": 58.882,
+   "end": 59.202
+  },
+  {
+   "word": "füllt",
+   "start": 59.262,
+   "end": 59.542
+  },
+  {
+   "word": "die",
+   "start": 59.602,
+   "end": 59.782
+  },
+  {
+   "word": "Kerben,",
+   "start": 59.822,
+   "end": 61.463
+  },
+  {
+   "word": "wo",
+   "start": 61.483,
+   "end": 61.664
+  },
+  {
+   "word": "ein",
+   "start": 61.804,
+   "end": 61.964
+  },
+  {
+   "word": "Name",
+   "start": 62.004,
+   "end": 63.505
+  },
+  {
+   "word": "noch",
+   "start": 63.545,
+   "end": 63.785
+  },
+  {
+   "word": "steht.",
+   "start": 63.905,
+   "end": 66.867
+  },
+  {
+   "word": "Ich",
+   "start": 66.927,
+   "end": 67.088
+  },
+  {
+   "word": "lege",
+   "start": 67.188,
+   "end": 67.888
+  },
+  {
+   "word": "die",
+   "start": 67.928,
+   "end": 68.168
+  },
+  {
+   "word": "Hand",
+   "start": 68.208,
+   "end": 69.329
+  },
+  {
+   "word": "auf",
+   "start": 69.429,
+   "end": 69.73
+  },
+  {
+   "word": "den",
+   "start": 69.79,
+   "end": 70.23
+  },
+  {
+   "word": "Namen",
+   "start": 70.31,
+   "end": 71.771
+  },
+  {
+   "word": "der",
+   "start": 71.811,
+   "end": 72.231
+  },
+  {
+   "word": "Frau.",
+   "start": 72.291,
+   "end": 72.492
+  },
+  {
+   "word": "Die",
+   "start": 75.3,
+   "end": 75.44
+  },
+  {
+   "word": "starb",
+   "start": 75.48,
+   "end": 75.781
+  },
+  {
+   "word": "an",
+   "start": 75.881,
+   "end": 76.121
+  },
+  {
+   "word": "der",
+   "start": 76.181,
+   "end": 76.361
+  },
+  {
+   "word": "Toa,",
+   "start": 76.401,
+   "end": 77.462
+  },
+  {
+   "word": "wacht",
+   "start": 77.522,
+   "end": 77.942
+  },
+  {
+   "word": "im",
+   "start": 78.022,
+   "end": 78.503
+  },
+  {
+   "word": "Morgenkraut.",
+   "start": 78.563,
+   "end": 83.427
+  },
+  {
+   "word": "Vergiss",
+   "start": 83.487,
+   "end": 84.187
+  },
+  {
+   "word": "sie",
+   "start": 84.247,
+   "end": 84.748
+  },
+  {
+   "word": "nicht,",
+   "start": 84.848,
+   "end": 85.508
+  },
+  {
+   "word": "vergiss",
+   "start": 85.549,
+   "end": 86.249
+  },
+  {
+   "word": "sie",
+   "start": 86.309,
+   "end": 86.81
+  },
+  {
+   "word": "nicht.",
+   "start": 86.87,
+   "end": 87.57
+  },
+  {
+   "word": "Sie",
+   "start": 87.59,
+   "end": 87.73
+  },
+  {
+   "word": "stehen",
+   "start": 87.79,
+   "end": 88.331
+  },
+  {
+   "word": "im",
+   "start": 88.431,
+   "end": 88.751
+  },
+  {
+   "word": "Stein,",
+   "start": 88.791,
+   "end": 89.632
+  },
+  {
+   "word": "sie",
+   "start": 89.672,
+   "end": 89.812
+  },
+  {
+   "word": "stehen",
+   "start": 89.852,
+   "end": 90.412
+  },
+  {
+   "word": "im",
+   "start": 90.513,
+   "end": 90.813
+  },
+  {
+   "word": "Licht.",
+   "start": 90.913,
+   "end": 91.714
+  },
+  {
+   "word": "Und",
+   "start": 91.754,
+   "end": 92.014
+  },
+  {
+   "word": "wenn",
+   "start": 92.054,
+   "end": 92.374
+  },
+  {
+   "word": "ich",
+   "start": 92.454,
+   "end": 92.714
+  },
+  {
+   "word": "verstumme,",
+   "start": 92.754,
+   "end": 93.735
+  },
+  {
+   "word": "wer",
+   "start": 93.775,
+   "end": 94.015
+  },
+  {
+   "word": "singt",
+   "start": 94.055,
+   "end": 94.376
+  },
+  {
+   "word": "dann",
+   "start": 94.416,
+   "end": 94.736
+  },
+  {
+   "word": "für",
+   "start": 94.776,
+   "end": 95.036
+  },
+  {
+   "word": "sie?",
+   "start": 95.076,
+   "end": 95.817
+  },
+  {
+   "word": "Wer",
+   "start": 95.857,
+   "end": 96.097
+  },
+  {
+   "word": "singt",
+   "start": 96.137,
+   "end": 96.437
+  },
+  {
+   "word": "dann",
+   "start": 96.457,
+   "end": 96.818
+  },
+  {
+   "word": "für",
+   "start": 96.858,
+   "end": 97.138
+  },
+  {
+   "word": "sie?",
+   "start": 97.158,
+   "end": 97.378
+  },
+  {
+   "word": "Niemand,",
+   "start": 97.538,
+   "end": 100.28
+  },
+  {
+   "word": "niemand.",
+   "start": 100.341,
+   "end": 101.421
+  },
+  {
+   "word": "Einst",
+   "start": 103.039,
+   "end": 103.179
+  },
+  {
+   "word": "waren",
+   "start": 103.219,
+   "end": 103.339
+  },
+  {
+   "word": "wir",
+   "start": 103.359,
+   "end": 103.419
+  },
+  {
+   "word": "unter",
+   "start": 103.439,
+   "end": 103.539
+  },
+  {
+   "word": "die",
+   "start": 103.559,
+   "end": 103.639
+  },
+  {
+   "word": "Stadt,",
+   "start": 103.659,
+   "end": 103.78
+  },
+  {
+   "word": "stand",
+   "start": 103.8,
+   "end": 103.9
+  },
+  {
+   "word": "und",
+   "start": 103.92,
+   "end": 103.98
+  },
+  {
+   "word": "schwieg.",
+   "start": 104.0,
+   "end": 104.18
+  },
+  {
+   "word": "Von",
+   "start": 104.2,
+   "end": 104.26
+  },
+  {
+   "word": "Abend",
+   "start": 104.28,
+   "end": 104.38
+  },
+  {
+   "word": "bis",
+   "start": 104.4,
+   "end": 104.46
+  },
+  {
+   "word": "Morgen",
+   "start": 104.48,
+   "end": 104.6
+  },
+  {
+   "word": "ein",
+   "start": 104.62,
+   "end": 104.68
+  },
+  {
+   "word": "Abend",
+   "start": 104.7,
+   "end": 104.8
+  },
+  {
+   "word": "Wenn",
+   "start": 133.496,
+   "end": 133.796
+  },
+  {
+   "word": "ich",
+   "start": 133.857,
+   "end": 133.997
+  },
+  {
+   "word": "die",
+   "start": 134.097,
+   "end": 134.337
+  },
+  {
+   "word": "Läste,",
+   "start": 134.357,
+   "end": 136.179
+  },
+  {
+   "word": "die",
+   "start": 136.219,
+   "end": 136.439
+  },
+  {
+   "word": "Gassen",
+   "start": 136.499,
+   "end": 137.92
+  },
+  {
+   "word": "sind,",
+   "start": 137.96,
+   "end": 138.381
+  },
+  {
+   "word": "lehrt",
+   "start": 138.521,
+   "end": 141.324
+  },
+  {
+   "word": "Man",
+   "start": 141.344,
+   "end": 141.604
+  },
+  {
+   "word": "feuert",
+   "start": 141.644,
+   "end": 142.305
+  },
+  {
+   "word": "da",
+   "start": 142.385,
+   "end": 142.605
+  },
+  {
+   "word": "unten",
+   "start": 142.625,
+   "end": 143.766
+  },
+  {
+   "word": "und",
+   "start": 144.286,
+   "end": 144.667
+  },
+  {
+   "word": "hört",
+   "start": 144.747,
+   "end": 145.768
+  },
+  {
+   "word": "mich",
+   "start": 145.808,
+   "end": 146.308
+  },
+  {
+   "word": "nicht",
+   "start": 146.368,
+   "end": 146.709
+  },
+  {
+   "word": "mehr",
+   "start": 146.749,
+   "end": 146.989
+  },
+  {
+   "word": "Vergiss",
+   "start": 154.072,
+   "end": 154.572
+  },
+  {
+   "word": "sie",
+   "start": 154.613,
+   "end": 154.953
+  },
+  {
+   "word": "nicht,",
+   "start": 154.973,
+   "end": 155.813
+  },
+  {
+   "word": "vergiss",
+   "start": 155.853,
+   "end": 156.554
+  },
+  {
+   "word": "sie",
+   "start": 156.594,
+   "end": 156.994
+  },
+  {
+   "word": "nicht.",
+   "start": 157.014,
+   "end": 157.874
+  },
+  {
+   "word": "Sie",
+   "start": 157.894,
+   "end": 158.054
+  },
+  {
+   "word": "stehen",
+   "start": 158.114,
+   "end": 158.635
+  },
+  {
+   "word": "im",
+   "start": 158.755,
+   "end": 158.955
+  },
+  {
+   "word": "Stein,",
+   "start": 159.135,
+   "end": 159.955
+  },
+  {
+   "word": "sie",
+   "start": 159.996,
+   "end": 160.136
+  },
+  {
+   "word": "stehen",
+   "start": 160.176,
+   "end": 160.756
+  },
+  {
+   "word": "im",
+   "start": 160.856,
+   "end": 161.016
+  },
+  {
+   "word": "Licht.",
+   "start": 161.196,
+   "end": 162.057
+  },
+  {
+   "word": "Und",
+   "start": 162.117,
+   "end": 162.337
+  },
+  {
+   "word": "wenn",
+   "start": 162.357,
+   "end": 162.677
+  },
+  {
+   "word": "ich",
+   "start": 162.797,
+   "end": 163.017
+  },
+  {
+   "word": "verstumme,",
+   "start": 163.077,
+   "end": 164.078
+  },
+  {
+   "word": "wer",
+   "start": 164.118,
+   "end": 164.318
+  },
+  {
+   "word": "singt",
+   "start": 164.338,
+   "end": 164.678
+  },
+  {
+   "word": "dann",
+   "start": 164.718,
+   "end": 165.038
+  },
+  {
+   "word": "für",
+   "start": 165.078,
+   "end": 165.379
+  },
+  {
+   "word": "sie?",
+   "start": 165.399,
+   "end": 166.139
+  },
+  {
+   "word": "Wer",
+   "start": 166.159,
+   "end": 166.419
+  },
+  {
+   "word": "singt",
+   "start": 166.459,
+   "end": 166.779
+  },
+  {
+   "word": "dann",
+   "start": 166.819,
+   "end": 167.14
+  },
+  {
+   "word": "für",
+   "start": 167.18,
+   "end": 167.44
+  },
+  {
+   "word": "sie?",
+   "start": 167.48,
+   "end": 167.74
+  },
+  {
+   "word": "Niemand",
+   "start": 167.82,
+   "end": 168.06
+  },
+  {
+   "word": "liebt.",
+   "start": 168.08,
+   "end": 168.2
+  }
+ ]
+}

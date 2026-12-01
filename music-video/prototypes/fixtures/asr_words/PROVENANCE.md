@@ -1,7 +1,8 @@
 # ASR word-list fixtures (WI 1277)
 
-The words WhisperX recognised on three Clamor *Hold the Line* takes. `test_align_replay.py` replays
-them through `align_posthoc.reconcile` against the song's sheet, without a GPU or the track venv.
+The words WhisperX recognised on three Clamor *Hold the Line* takes, and on one German take (below).
+`test_align_replay.py` replays them through `align_posthoc.reconcile` against the song's sheet,
+without a GPU or the track venv.
 They are tool output. Do not hand-edit them: regenerate them with the command below.
 
 | Fixture | Audio | Audio SHA-256 | Words |
@@ -56,3 +57,54 @@ byte-identical to both runs' `.lyrics.txt`.
     makes the same calls. That run is not in `regen.log`: its count, 133, is read from the file.
 - **Determinism:** WhisperX on CPU is not guaranteed to repeat its word list exactly on a rerun. The
   fixtures freeze one run. On 2026-09-02 the 702 take gave 95 words, against 116 here.
+
+## The German list (WI 2866)
+
+| Fixture | Audio | Audio SHA-256 | Words |
+|---|---|---|---|
+| `namen_im_stein_4613_de.words.json` | `outputs/aldmark/aldmark_namen_im_stein/aldmark_namen_im_stein_seed4613.flac` (*Namen im Stein*, the owner's pick, aldmark WI 2461) | `bb8a749f3a42e2453e078b5fe8a03f2ddfd72e0eb8fa84d41d61c59c9af70c00` | 157 |
+
+This list differs from the English ones: it stores each word's **raw text** (`word`, `start`, `end`)
+rather than its token. A change to `normalize` can therefore be tested on the heard side too. The
+replay passes each word through `align_posthoc.word_token`, as `transcribe` does.
+
+The sheet it replays against, `namen_im_stein.lyrics.txt`, is a copy of the `lyrics` in
+`outputs/aldmark/briefs/aldmark_namen_im_stein.brief.json`. That brief is git-ignored.
+
+- **Date and host:** 2026-12-01, on `ai`'s CPU, in the track venv, with `HF_HUB_OFFLINE=1`. The
+  versions are the same as above. The run took 55 s.
+- **Models:**
+  - `Systran/faster-whisper-small`, snapshot `536b0662742c02347bc0e980a01041f333bce120`
+  - the German align model `wav2vec2_voxpopuli_base_10k_asr_de.pt` (torch hub cache)
+  - `adefossez/HTDemucs` and WhisperX's VAD, as above
+- **Settings:** Demucs `htdemucs` two-stem vocals, then WhisperX `small`, `int8`, language `de`, on
+  CPU.
+- **Command,** from `prototypes/outputs/wi2866/`:
+
+  ```
+  HF_HUB_OFFLINE=1 ../../../.venv/bin/python -B dump_raw_words.py <audio> <out>.words.json de small
+  ```
+
+  The script, `outputs/wi2866/dump_raw_words.py`, is git-ignored, so it is copied here:
+
+  ```python
+  """Recognised words with their raw text, for one take, by align_posthoc's own steps (WI 2866)."""
+  import json, sys, time
+  from pathlib import Path
+  sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+  import align_posthoc as ap
+  import whisperx
+  audio, out, language, model_name = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4]
+  t0 = time.time()
+  stem = ap.separate_vocals(audio, out.parent / "work", "cpu")
+  a = whisperx.load_audio(str(stem))
+  result = whisperx.load_model(model_name, "cpu", compute_type="int8", language=language).transcribe(a, batch_size=8)
+  align_model, meta = whisperx.load_align_model(language_code=language, device="cpu")
+  aligned = whisperx.align(result["segments"], align_model, meta, a, "cpu", return_char_alignments=False)
+  words = [{"word": w["word"], "start": float(w["start"]), "end": float(w["end"])}
+           for seg in aligned.get("segments", []) for w in seg.get("words", [])
+           if w.get("start") is not None and w.get("end") is not None]
+  out.write_text(json.dumps({"audio": audio.name, "duration": ap.probe_duration(audio), "language": language,
+                             "model": model_name, "words": words}, ensure_ascii=False, indent=1) + "\n")
+  print(f"{audio.name}: {len(words)} words in {time.time()-t0:.0f}s -> {out}")
+  ```

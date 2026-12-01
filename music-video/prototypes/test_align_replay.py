@@ -2,8 +2,8 @@
 """Replays recorded ASR word lists through align_posthoc.reconcile. Plain `python3 test_align_replay.py`.
 
 No GPU and no venv: the fixtures in fixtures/asr_words/ are WhisperX's words for three Clamor takes
-(PROVENANCE.md there). These checks pin what reconcile does with them today, so a reconcile change
-that loses a chorus, steals it, or pushes lines into the tail shows here.
+and one German take (PROVENANCE.md there). These checks pin what reconcile does with them today, so a
+reconcile change that loses a chorus, steals it, or pushes lines into the tail shows here.
 """
 import hashlib
 import json
@@ -91,6 +91,21 @@ PINNED = {"clamor_seed701_run.words.json": ("111e97bac2f2f05e129ef40f516f0de6602
           "clamor_seed701_wi1001.words.json": ("40c4f13ff86864bcac163deec25ee888a9f2c431bc15d5e1c9378d146044309a", l1001)}
 for name, (want, lines) in PINNED.items():
     check(f"{name}: timeline bytes unchanged", digest(load(name), lines) == want)
+
+# --- German: raw words through the aligner's own token rule (WI 2866) --------------------------------------
+dde = load("namen_im_stein_4613_de.words.json")
+de_entries = T.parse_lyric_sheet((FIX / "namen_im_stein.lyrics.txt").read_text())
+de_words = [{"token": tok, "start": w["start"], "end": w["end"]} for w in dde["words"]
+            if (tok := ap.word_token(w["word"])) is not None]
+lde = ap.reconcile(de_entries, de_words, dde["duration"], ap.MIN_MATCH)
+check("de: Namen im Stein 4613 aligns at least 20/21 high", len(lde) == 21 and high(lde) >= 20, high(lde))
+sheet_tokens = [t for _, text in de_entries for t in ap.normalize(text)]
+check("de: the sheet's für is one token (166 tokens, four für)",
+      len(sheet_tokens) == 166 and sheet_tokens.count("für") == 4, (len(sheet_tokens), sheet_tokens.count("für")))
+check("de: no split-off f or r in either stream",
+      not {"f", "r"} & set(sheet_tokens) and not {"f", "r"} & {w["token"] for w in de_words})
+check("de: the heard für reaches reconcile whole", sum(w["token"] == "für" for w in de_words) >= 4,
+      sum(w["token"] == "für" for w in de_words))
 
 print()
 if FAILURES:
