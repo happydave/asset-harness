@@ -240,8 +240,7 @@ check "flags: none in run_container.sh" bash -c "! grep -qE '/dev/kfd|HSA_ENABLE
 check "flags: once each in preflight.sh" test "$(grep -c -- '--device /dev/kfd' "$HERE/preflight.sh"):$(grep -c HSA_ENABLE_SDMA "$HERE/preflight.sh")" = 1:1
 others=$(find "$HERE" -type f ! -name preflight.sh ! -name test_preflight.sh -print)
 check "flags: none in the rest of tools/comfyui-container" bash -c "[ -z '$others' ] || ! grep -lE '/dev/kfd|HSA_ENABLE_SDMA' $others"
-# Every call that runs the wrapper or the launcher as a program goes through the deadline. The regex sees only calls
-# written as bash with the script's path quoted from $REPO, $T/alone or $HERE.
+# The regex sees only calls written as bash with the script's path quoted from $REPO, $T/alone or $HERE.
 # shellcheck disable=SC2016
 re='bash "\$(REPO/character-art/prototypes/group-shot|T/alone)/run_container\.sh"|bash "\$HERE/preflight\.sh"'
 calls=$(grep -E "$re" "$HERE/test_preflight.sh")
