@@ -40,12 +40,46 @@ check("source pointing at a video shot refused", bad(lambda b: b["shots"][2].upd
 check("still without prompt refused", bad(lambda b: b["shots"][0].pop("prompt"), "prompt"))
 check("bad loop refused", bad(lambda b: b.update(loop={"length": -1}), "loop"))
 check("too many clip candidates refused", bad(lambda b: b["candidates"].update(clips_n=9), "clips_n"))
+check("song language 'Deutsch' refused", bad(lambda b: b["song"].update(language="Deutsch"), "language"))
+_de = json.loads(json.dumps(BRIEF)); _de["song"]["language"] = "de"
+rb.validate_brief(_de); check("song language de validates", True)
+
+# --- the schema's language pattern agrees with the resolver ---------------------------------------------
+import re
+_lang = json.loads(Path(__file__).with_name("brief.schema.json").read_text())["properties"]["song"]
+check("schema: song.language optional with default en", "language" not in _lang["required"]
+      and _lang["properties"]["language"]["default"] == "en", _lang["properties"].get("language"))
+for _v in ("de", "pt-br", "", "DE", "german", "de-"):
+    _schema_ok = re.search(_lang["properties"]["language"]["pattern"], _v) is not None
+    try:
+        ss.gs.spec_language({"language": _v}); _resolver_ok = True
+    except ValueError:
+        _resolver_ok = False
+    check(f"schema: pattern and resolver agree on {_v!r}", _schema_ok == _resolver_ok, (_schema_ok, _resolver_ok))
+
+# --- Tools.align passes the language to the aligner ------------------------------------------------------
+class _Ran:
+    returncode, stdout, stderr = 0, "", ""
+with tempfile.TemporaryDirectory() as _td:
+    _track = Path(_td); (_track / ".venv" / "bin").mkdir(parents=True); (_track / ".venv" / "bin" / "python").write_text("")
+    _cmds = []
+    _real_track, _real_run = rb.TRACK, rb.subprocess.run
+    rb.TRACK, rb.subprocess.run = _track, (lambda cmd, **kw: _cmds.append(cmd) or _Ran())
+    try:
+        rb.Tools().align(Path("a.flac"), Path("s.txt"), Path("o"), language="de")
+        rb.Tools().align(Path("a.flac"), Path("s.txt"), Path("o"))
+    finally:
+        rb.TRACK, rb.subprocess.run = _real_track, _real_run
+    _pairs = [list(zip(c, c[1:])) for c in _cmds]
+    check("Tools.align: a de call passes --language de", ("--language", "de") in _pairs[0], _cmds[0])
+    check("Tools.align: the default call passes --language en", ("--language", "en") in _pairs[1], _cmds[1])
 
 
 # --- fakes ----------------------------------------------------------------------------------------------
 class FakeTools:
     def __init__(self):
         self.calls = []
+        self.align_languages = []  # the language= each align call passed; None for the three-argument call
 
     def preflight(self, stages): self.calls.append(("preflight", tuple(stages))); return 0
 
@@ -62,8 +96,9 @@ class FakeTools:
         (out_dir / f"{spec['name']}.song.json").write_text(json.dumps(rec, indent=2))
         return rec
 
-    def align(self, audio, sheet, out_stem):
+    def align(self, audio, sheet, out_stem, **kw):
         self.calls.append(("align", Path(audio).name))
+        self.align_languages.append(kw.get("language"))
         entries = T.parse_lyric_sheet(Path(sheet).read_text())
         dur = 75.0
         lines = [T.Line(index=i, section=sec, text=txt, start=round(2 + i * 4.4, 3), end=round(5 + i * 4.4, 3), confidence="high")
@@ -193,6 +228,23 @@ with tempfile.TemporaryDirectory() as td:
     check("song re-pick: state notes zero resets", any("shots reset []" in nte for nte in st["notes"]), st["notes"])
     check("song re-pick: audit clean after carry-over", repick.audit(m4) == [])
     check("song re-pick: report says audio changed, no shot assets", "audio changed" in buf.getvalue() and "no shot assets changed" in buf.getvalue(), buf.getvalue())
+
+    check("en brief: every align call is the three-argument call", tools.align_languages and set(tools.align_languages) == {None},
+          tools.align_languages)
+
+    # --- a de brief: the first alignment and the re-derive after a song re-pick both get de ---
+    bde = tmp / "brief_de.json"; bde.write_text(json.dumps(_de, indent=2))
+    out_de = tmp / "de"; tde = FakeTools()
+    rc = rb.run(bde, out_de, mode="provisional", tools=tde)
+    check("de brief: first alignment gets language de", rc == 0 and tde.align_languages == ["de"], tde.align_languages)
+    mpd = out_de / "clamor_hold_the_line.manifest.json"
+    md = M.from_json(mpd.read_text())
+    other_de = next(c.asset for c in md.song_candidates if c.verdict != "chosen")
+    md = repick.repick(md, shot=None, song=True, to_asset=other_de, by="owner", reason="t", manifest_dir=out_de, date="2026-12-01")
+    mpd.write_text(M.to_json(md, manifest_dir=out_de))
+    with contextlib.redirect_stdout(io.StringIO()):
+        rc = rb.run(bde, out_de, mode="provisional", tools=tde)
+    check("de brief: the re-derive after a song re-pick gets language de", rc == 0 and tde.align_languages == ["de", "de"], tde.align_languages)
 
     # --- assisted: pause, fill, resume, pause, fill, resume ---
     out = tmp / "assist"; tools = FakeTools()

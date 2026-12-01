@@ -72,6 +72,10 @@ def validate_brief(b: dict) -> None:
     for k in ("name", "seconds", "bpm", "key", "tags", "lyrics"):
         if k not in b["song"]:
             raise BriefError(f"brief.song is missing {k!r}")
+    try:
+        ss.gs.spec_language(b["song"])
+    except ValueError as e:
+        raise BriefError(f"brief.song.language: {e}")
     if not isinstance(b["shots"], list) or not b["shots"]:
         raise BriefError("brief.shots must be a non-empty list")
     n = len(b["shots"])
@@ -137,14 +141,15 @@ class Tools:
         (out_dir / f"{spec['name']}.song.json").write_text(json.dumps(rec, indent=2) + "\n")
         return rec
 
-    def align(self, audio: Path, sheet: Path, out_stem: Path) -> Path:
+    def align(self, audio: Path, sheet: Path, out_stem: Path, language: str = "en") -> Path:
         venv_py = TRACK / ".venv" / "bin" / "python"
         if not venv_py.exists():
             raise Stop(f"alignment venv missing at {venv_py}: cd {TRACK} && python3 -m venv .venv && "
                        f".venv/bin/pip install demucs whisperx  (or tap it: python3 tap_align.py --audio {audio} "
                        f"--lyrics {sheet} --out {out_stem})")
         r = subprocess.run([str(venv_py), str(HERE / "align_posthoc.py"), "--audio", str(audio),
-                            "--lyrics", str(sheet), "--out", str(out_stem)], capture_output=True, text=True)
+                            "--lyrics", str(sheet), "--out", str(out_stem), "--language", language],
+                           capture_output=True, text=True)
         if r.returncode != 0:
             raise Stop(f"alignment failed:\n{r.stdout[-800:]}\n{r.stderr[-800:]}")
         print(r.stdout.strip().splitlines()[-3:] and "\n".join(r.stdout.strip().splitlines()[-3:]))
@@ -281,6 +286,15 @@ def run(brief_path: Path, out: Path, *, mode: str = "assisted", tools: Tools | N
     manifest_path = out / f"{name}.manifest.json"
     song_dir, sheet = out / "song", out / f"{b['song']['name']}.lyrics.txt"
     tl_stem = out / "timeline"
+    language = ss.gs.spec_language(b["song"])
+
+    def align(audio: Path) -> None:
+        # An English song keeps the three-argument call: Tools subclasses that take no `language`
+        # still align it.
+        if language == ss.gs.DEFAULT_LANGUAGE:
+            tools.align(audio, sheet, tl_stem)
+        else:
+            tools.align(audio, sheet, tl_stem, language=language)
 
     def done(stage):
         st["stages"][stage] = "done"; save_state(out, st)
@@ -308,7 +322,7 @@ def run(brief_path: Path, out: Path, *, mode: str = "assisted", tools: Tools | N
     # 3. timeline
     if st["stages"]["timeline"] != "done":
         sheet.write_text(b["song"]["lyrics"])
-        tools.align(song_audio, sheet, tl_stem)
+        align(song_audio)
         done("timeline")
     # A song re-pick (repick.py --song) shows up as the manifest's audio differing from the song the
     # timeline was derived for: re-derive the timeline FIRST, so every check below sees the new one.
@@ -317,7 +331,7 @@ def run(brief_path: Path, out: Path, *, mode: str = "assisted", tools: Tools | N
         current_audio = (out / M.from_json(manifest_path.read_text()).audio).resolve()
         if current_audio != song_audio.resolve():
             print(f"song re-picked -> {current_audio.name}: re-deriving timeline and partition")
-            tools.align(current_audio, sheet, tl_stem)
+            align(current_audio)
             st["song_chosen"] = str(current_audio); save_state(out, st)
             song_audio, repicked = current_audio, True
     tl = T.from_json(tl_stem.with_suffix(".timeline.json").read_text())

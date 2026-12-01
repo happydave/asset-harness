@@ -12,7 +12,8 @@
         "name": {"type": "string"}, "seconds": {"type": "number", "exclusiveMinimum": 0},
         "bpm": {"type": "integer"}, "key": {"type": "string"},
         "tags": {"type": "string", "description": "genre -> instruments -> mood -> vocal character; no artist or song names"},
-        "lyrics": {"type": "string", "description": "original lyrics with [verse]/[chorus] section tags; one sung line per line"}
+        "lyrics": {"type": "string", "description": "original lyrics with [verse]/[chorus] section tags; one sung line per line"},
+        "language": {"type": "string", "pattern": "^[a-z]{2,3}(-[a-z]{2,4})?$", "default": "en", "description": "the language the lyrics are sung in: sent to the ACE-Step encoder, and the aligner transcribes in it with a multilingual model when it is not en"}
       }
     },
     "style": {"type": "string", "description": "appended to every still prompt so the shots share a look"},

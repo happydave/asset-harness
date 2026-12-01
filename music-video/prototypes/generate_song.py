@@ -30,6 +30,7 @@ Same tags + same lyrics + different noise; ACE-Step's own "retake lottery" in it
 from __future__ import annotations
 
 import argparse
+import re
 import time
 from pathlib import Path
 
@@ -102,12 +103,27 @@ SONG = {
 }
 
 
+DEFAULT_LANGUAGE = "en"
+# Two or three letters with an optional region (`de`, `zh`, `pt-br`). ComfyUI's own validation is the
+# authority on which codes ACE-Step accepts; this refuses only what cannot be a language code.
+LANGUAGE_RE = re.compile(r"[a-z]{2,3}(-[a-z]{2,4})?")
+
+
+def spec_language(spec: dict) -> str:
+    """The language a spec is sung in: its `language`, or `en` when it has none."""
+    lang = spec.get("language", DEFAULT_LANGUAGE)
+    if not isinstance(lang, str) or not LANGUAGE_RE.fullmatch(lang):
+        raise ValueError(f"language must be a lowercase language code such as 'de', got {lang!r}")
+    return lang
+
+
 def build_graph(t: dict, seed: int, prefix: str, *, checkpoint: str = DEFAULT_CHECKPOINT) -> dict:
     """Graph for one song. `checkpoint` selects a CHECKPOINTS arm (UNET + its sampler regime).
 
     Keyword-only with a default so existing positional callers keep the base recipe unchanged.
     """
     ck = CHECKPOINTS[checkpoint]
+    language = spec_language(t)
     return {
         "1": {"class_type": "UNETLoader", "inputs": {"unet_name": ck["unet"], "weight_dtype": "default"}},
         "2": {"class_type": "ModelSamplingAuraFlow", "inputs": {"model": ["1", 0], "shift": SHIFT}},
@@ -117,7 +133,7 @@ def build_graph(t: dict, seed: int, prefix: str, *, checkpoint: str = DEFAULT_CH
         "5": {"class_type": "TextEncodeAceStepAudio1.5",
               "inputs": {"clip": ["3", 0], "tags": t["tags"], "lyrics": t["lyrics"], "seed": seed,
                          "bpm": t["bpm"], "duration": t["seconds"], "timesignature": "4",
-                         "language": "en", "keyscale": t["key"], "generate_audio_codes": True,
+                         "language": language, "keyscale": t["key"], "generate_audio_codes": True,
                          "cfg_scale": 2.0, "temperature": 0.85, "top_p": 0.9, "top_k": 0, "min_p": 0.0}},
         "6": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["5", 0]}},
         "7": {"class_type": "EmptyAceStep1.5LatentAudio", "inputs": {"seconds": t["seconds"], "batch_size": 1}},

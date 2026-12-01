@@ -133,7 +133,7 @@ one clean fallback worth knowing about — CogVideoX-5B is not.
     form path, exit 3, and `resume` continues; `--mode provisional` drafts every pick. `run.json`
     records the stages; a song re-pick re-derives the timeline and keeps shots whose lyric text is
     unchanged; a still re-pick re-renders and the driver reports which shots changed.
-    [`test_run_brief.py`](prototypes/test_run_brief.py) (36 checks, every stage faked).
+    [`test_run_brief.py`](prototypes/test_run_brief.py) (53 checks, every stage faked).
   - [`preflight.py`](prototypes/preflight.py) — **run first.** Checks every operational precondition
     (server up, `--disable-mmap` on, queue idle and not in the load hang, last job not Wan, recipe
     checkpoints/LoRAs/encoders/VAEs installed, workstation ffmpeg, track venvs) and prints the fix for
@@ -145,7 +145,9 @@ one clean fallback worth knowing about — CogVideoX-5B is not.
     ([`scoring/score_audiobox.py`](prototypes/scoring/score_audiobox.py)) → `machine-auto` pick →
     `<name>.song.json` record built from the substrate dataclasses; `--into MANIFEST` lands the song
     block. A truncated candidate is never promoted; no CE score means no pick (exit 1, owner re-picks).
-    [`test_select_song.py`](prototypes/test_select_song.py) (24 checks).
+    A spec's optional `language` (default `en`) goes to the encoder, each candidate's recipe and,
+    when not `en`, the spec hash. [`test_select_song.py`](prototypes/test_select_song.py) (33 checks);
+    [`test_generate_song.py`](prototypes/test_generate_song.py) (17 checks, the graph bytes pinned).
   - [`cull_stills.py`](prototypes/cull_stills.py) — **the still stage** (WI 1177): `sweep` (N Z-Image
     seeds per shot on `ai2`, whole-frame CLIP + PickScore via
     [`scoring/score_stills.py`](prototypes/scoring/score_stills.py), a group-relative **cull** that
@@ -192,7 +194,9 @@ one clean fallback worth knowing about — CogVideoX-5B is not.
   - [`interpolate.py`](prototypes/interpolate.py) — workstation ffmpeg `minterpolate` fps raise (the
     WI 1019 smoothness fix for Wan clips).
   - [`align_posthoc.py`](prototypes/align_posthoc.py) — Demucs → WhisperX → reconcile against the
-    authored sheet. The default route. Needs the track-local venv.
+    authored sheet. The default route. Needs the track-local venv. `--language` (default `en`; the
+    driver passes the brief's) picks the model: `small.en` for English, `small` otherwise.
+    [`test_align_posthoc.py`](prototypes/test_align_posthoc.py) (17 checks, WhisperX faked).
   - [`tap_align.py`](prototypes/tap_align.py) — tap ENTER per line. The floor: stdlib + `ffplay`,
     nothing to install, and it cannot be defeated by melisma.
   - [`generate_clip.py`](prototypes/generate_clip.py) — Wan2.2 image-to-video, both regimes.

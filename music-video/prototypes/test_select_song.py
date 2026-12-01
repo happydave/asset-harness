@@ -50,6 +50,31 @@ with tempfile.TemporaryDirectory() as td:
     check("spec hash changes with lyrics", h1["spec_sha256"] != h2["spec_sha256"] and h1["lyrics_sha256"] != h2["lyrics_sha256"])
     check("spec hash ignores name", ss.spec_hashes({**SPEC, "name": "other"}) == h1)
 
+    # language: a spec without one hashes as it did before the field existed
+    pinned = {"spec_sha256": "37b65d77bb14f979c71b725a35d66b9ac43758cea68ac2f7295499e19cd6b552",
+              "lyrics_sha256": "2b9a5e3290b2de99ceace79c665b1c8bf17e4653581ed66452823b4cbd0b92a3"}
+    check("language: fixture spec has none", "language" not in SPEC)
+    check("language: no language hashes as before", h1 == pinned, h1)
+    check("language: explicit en hashes as before", ss.spec_hashes({**SPEC, "language": "en"}) == pinned)
+    hde = ss.spec_hashes({**SPEC, "language": "de"})
+    check("language: de changes the spec hash, not the lyrics hash",
+          hde["spec_sha256"] != pinned["spec_sha256"] and hde["lyrics_sha256"] == pinned["lyrics_sha256"], hde)
+    rde = ss.build_record({**SPEC, "language": "de"}, sweep(tmp, [701, 702]), scores(tmp, {701: 7.0, 702: 7.5}),
+                          out_dir=tmp, checkpoint="turbo")
+    check("language: every de recipe records de", [c["recipe"]["language"] for c in rde["candidates"]] == ["de", "de"])
+    check("language: de provenance carries the de hash", rde["candidates"][0]["provenance"]["spec_sha256"] == hde["spec_sha256"])
+    ren = ss.build_record(SPEC, sweep(tmp, [701]), scores(tmp, {701: 7.0}), out_dir=tmp, checkpoint="turbo")
+    check("language: a spec without one records en", ren["candidates"][0]["recipe"]["language"] == "en")
+    bad = tmp / "bad.song.json"
+    bad.write_text(json.dumps({**SPEC, "language": "German"}))
+    try:
+        ss.load_spec(bad); check("language: load_spec refuses 'German'", False)
+    except SystemExit as e:
+        check("language: load_spec refuses 'German', naming language", "language" in str(e) and "German" in str(e), e)
+    good = tmp / "good.song.json"
+    good.write_text(json.dumps({**SPEC, "language": "de"}))
+    check("language: load_spec keeps a valid language", ss.load_spec(good)["language"] == "de")
+
     # happy path
     sw = sweep(tmp, [701, 702, 703])
     rec = ss.build_record(SPEC, sw, scores(tmp, {701: 7.1, 702: 7.9, 703: 7.4}), out_dir=tmp, checkpoint="turbo")

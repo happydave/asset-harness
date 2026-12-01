@@ -10,7 +10,8 @@ All commands below run from `prototypes/`.
 ## Make a video
 
 1. **Write the brief.** Copy `prototypes/inputs/clamor_hold_the_line.brief.json` and edit it: the
-   song (name, seconds, bpm, key, tags, original lyrics with `[verse]`/`[chorus]` tags), a style
+   song (name, seconds, bpm, key, tags, original lyrics with `[verse]`/`[chorus]` tags, and
+   `language` when it is not English, e.g. `de`), a style
    string, one entry per shot (how many lyric lines it covers, `still`/`kenburns`/`video`, its image
    prompt or, for a video shot, a motion prompt and a non-adjacent `source_shot`), an optional loop
    block. `prototypes/brief.schema.json` is the contract. Read the model skill for the prompts you

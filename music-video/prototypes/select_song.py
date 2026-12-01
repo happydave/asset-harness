@@ -45,8 +45,16 @@ TRUNCATION_GATE = "qc:truncation"
 
 
 def spec_hashes(spec: dict) -> dict:
-    """What a song candidate was generated FROM -- the staleness audit's comparison keys."""
-    core = json.dumps({k: spec[k] for k in ("tags", "lyrics", "bpm", "key", "seconds")}, sort_keys=True)
+    """What a song candidate was generated FROM -- the staleness audit's comparison keys.
+
+    `language` joins the hashed keys only when it is not `en`: an explicit `en` sends the same graph
+    as no language, so it hashes as one.
+    """
+    keys = {k: spec[k] for k in ("tags", "lyrics", "bpm", "key", "seconds")}
+    language = gs.spec_language(spec)
+    if language != gs.DEFAULT_LANGUAGE:
+        keys["language"] = language
+    core = json.dumps(keys, sort_keys=True)
     return {"spec_sha256": hashlib.sha256(core.encode()).hexdigest(),
             "lyrics_sha256": hashlib.sha256(spec["lyrics"].encode()).hexdigest()}
 
@@ -56,6 +64,10 @@ def load_spec(path: Path) -> dict:
     missing = [k for k in ("name", "seconds", "bpm", "key", "tags", "lyrics") if k not in spec]
     if missing:
         raise SystemExit(f"song spec {path} is missing {missing}")
+    try:
+        gs.spec_language(spec)
+    except ValueError as e:
+        raise SystemExit(f"song spec {path}: {e}")
     return spec
 
 
@@ -116,6 +128,7 @@ def build_record(spec: dict, sweep: dict[int, dict], scores: dict, *, out_dir: P
     """Candidates + pick from the sweep and the scorer output. Pure: no I/O, fully testable."""
     ck = gs.CHECKPOINTS[checkpoint]
     prov = {**spec_hashes(spec), "checkpoint": checkpoint}
+    language = gs.spec_language(spec)
     by_stem = scores.get("scores", {})
     deterministic = scores.get("controls", {}).get("audiobox_deterministic")
     cands: list[M.Candidate] = []
@@ -131,7 +144,7 @@ def build_record(spec: dict, sweep: dict[int, dict], scores: dict, *, out_dir: P
             asset=str(Path(path).relative_to(out_dir)) if Path(path).is_relative_to(out_dir) else str(path),
             recipe={"unet": ck["unet"], "checkpoint": checkpoint, "seed": seed, "steps": ck["steps"],
                     "cfg": ck["cfg"], "tags": spec["tags"], "bpm": spec["bpm"], "key": spec["key"],
-                    "seconds": spec["seconds"]},
+                    "seconds": spec["seconds"], "language": language},
             scores=sc,
             verdict="culled" if truncated else "survivor",
             culled_by=TRUNCATION_GATE if truncated else "",

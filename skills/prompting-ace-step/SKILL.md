@@ -18,6 +18,7 @@ string (the sound) and a **lyrics** block (the words). They do different jobs �
 | Sampler | euler / simple, ModelSamplingAuraFlow shift 3 |
 | Encoder params | `cfg_scale 2.0, temperature 0.85, top_p 0.9, top_k 0, min_p 0.0` |
 | Fields | `bpm`, `duration` (s), `timesignature 4`, `language`, `keyscale` |
+| Language | the spec's optional `language` (`de`, `en`, …; default `en`), sent to the encoder; the aligner transcribes in it, with a multilingual Whisper model when it is not `en` |
 | Negative | `ConditioningZeroOut(positive)` |
 | Save | −1 dBTP ceiling (pure gain); a truncation warning = the song ran out of time |
 | Candidates | several seeds (`--seeds 701,702,703`) → pick the best, then lock that seed |

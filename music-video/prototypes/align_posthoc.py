@@ -46,6 +46,31 @@ import timeline as tlmod
 
 WORD_RE = re.compile(r"[a-z0-9']+")
 
+ENGLISH_MODEL = "small.en"
+MULTILINGUAL_MODEL = "small"
+
+
+def resolve_model(language: str, model: str | None) -> str:
+    """The faster-whisper model for a song: `small.en` for English, `small` for any other language.
+
+    An explicit model is used as given, except an English-only one (`*.en`) for a non-English song,
+    which would transcribe the words as English.
+    """
+    if model is None:
+        return ENGLISH_MODEL if language == "en" else MULTILINGUAL_MODEL
+    if model.endswith(".en") and language != "en":
+        raise ValueError(f"model {model} is English-only; it cannot transcribe a song in {language!r}")
+    return model
+
+
+def run_notes(route_note: str, model: str, language: str, n_words: int, n_high: int, n_lines: int,
+              min_match: float, t_sep: float, t_asr: float) -> str:
+    """The timeline's `notes`. An English run names no language, so its notes match earlier runs'."""
+    lang = "" if language == "en" else f"; language={language}"
+    return (f"{route_note}; whisper={model}{lang}; {n_words} words recognised; "
+            f"{n_high}/{n_lines} lines matched >= {min_match:.0%} of tokens; "
+            f"separation {t_sep:.0f}s, asr+align {t_asr:.0f}s")
+
 
 def normalize(text: str) -> list[str]:
     """Lowercase alphanumeric tokens. Both streams get the same treatment so they are comparable."""
@@ -65,15 +90,16 @@ def separate_vocals(audio: Path, work: Path, device: str) -> Path:
     return stem
 
 
-def transcribe(stem: Path, device: str, model_name: str, compute_type: str) -> list[dict]:
+def transcribe(stem: Path, device: str, model_name: str, compute_type: str,
+               language: str = "en") -> list[dict]:
     """WhisperX transcribe + word-level align on the stem. Returns word dicts with start/end."""
     import whisperx
 
     audio = whisperx.load_audio(str(stem))
-    model = whisperx.load_model(model_name, device, compute_type=compute_type, language="en")
+    model = whisperx.load_model(model_name, device, compute_type=compute_type, language=language)
     result = model.transcribe(audio, batch_size=8)
 
-    align_model, meta = whisperx.load_align_model(language_code="en", device=device)
+    align_model, meta = whisperx.load_align_model(language_code=language, device=device)
     aligned = whisperx.align(result["segments"], align_model, meta, audio, device,
                              return_char_alignments=False)
 
@@ -198,7 +224,10 @@ def main() -> None:
     ap.add_argument("--out", default=None)
     ap.add_argument("--work", default=None, help="scratch dir for stems")
     ap.add_argument("--device", default="cpu")
-    ap.add_argument("--model", default="small.en", help="faster-whisper model for the ASR pass")
+    ap.add_argument("--language", default="en", help="the language the song is sung in (Whisper's code)")
+    ap.add_argument("--model", default=None,
+                    help=f"faster-whisper model for the ASR pass (default {ENGLISH_MODEL} for en, "
+                         f"{MULTILINGUAL_MODEL} otherwise)")
     ap.add_argument("--compute-type", default="int8")
     ap.add_argument("--min-match", type=float, default=0.34,
                     help="fraction of a line's tokens that must match for `high` confidence")
@@ -206,6 +235,10 @@ def main() -> None:
                     help="align against the raw mix — the labelled CONTROL, not a shortcut")
     args = ap.parse_args()
 
+    try:
+        model = resolve_model(args.language, args.model)
+    except ValueError as e:
+        raise SystemExit(str(e))
     audio = Path(args.audio)
     entries = tlmod.parse_lyric_sheet(Path(args.lyrics).read_text())
     duration = probe_duration(audio)
@@ -220,7 +253,7 @@ def main() -> None:
     t_sep = time.time() - t0
 
     t1 = time.time()
-    words = transcribe(stem, args.device, args.model, args.compute_type)
+    words = transcribe(stem, args.device, model, args.compute_type, args.language)
     t_asr = time.time() - t1
 
     lines = reconcile(entries, words, duration, args.min_match)
@@ -230,9 +263,8 @@ def main() -> None:
         audio=audio.name, duration=round(duration, 3),
         route="demucs-whisperx" if not args.skip_separation else "whisperx-rawmix",
         lines=lines,
-        notes=(f"{route_note}; whisper={args.model}; {len(words)} words recognised; "
-               f"{len(lines) - n_low}/{len(lines)} lines matched >= {args.min_match:.0%} of tokens; "
-               f"separation {t_sep:.0f}s, asr+align {t_asr:.0f}s"))
+        notes=run_notes(route_note, model, args.language, len(words), len(lines) - n_low, len(lines),
+                        args.min_match, t_sep, t_asr))
 
     stem_out = Path(args.out) if args.out else audio.with_suffix("").with_name(audio.stem + "_posthoc")
     j, l = tlmod.write(tl, stem_out)
