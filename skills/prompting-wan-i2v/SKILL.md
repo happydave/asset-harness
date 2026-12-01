@@ -84,7 +84,7 @@ Keep links at 97 f unless a measurement says otherwise.
   slower on the 4-step recipe, spills to lowvram, ~69 GB host RAM.
 - **`--no-lora`** — the licence lane's recipe: no LoRA at all (the 4-step recipe and the three-sampler
   split both load one). The flag sets 20 steps (split 10/10) and cfg 3.5; everything else is the recipe's. Negatives
-  act on every step. Measured on `ai2` at 832×480 or 480×832: 17 f ~2 min, 49 f ~7 min, 81 f ~16 min, peak VRAM
+  act on every step. Measured on `ai2` at 832×480 or 480×832: 17 f ~2 min, 33 f ~4 min, 49 f ~7 min, 81 f ~16 min, peak VRAM
   ~21 GiB; 1280×720 not measured. For body motion, see Motion on the licence lane.
   ```bash
   python3 generate_clip.py --server http://127.0.0.1:7124 --no-lora --width 832 --height 480 --frames 49 --image still.png --out clip_name --seed 302 --prompt "..."
@@ -121,8 +121,12 @@ A figure's motion on the `--no-lora` recipe, side-on, on a key colour:
   both give a walk in place. Pinning the last frame to a mid-stride start (`--last-image` the same still) still
   walks, and closes on the start pose. Pinned or not, cut a loop by its period.
 - **Run:** write it travelling with the tracking camera; "runs on the spot" gives a walk. Never pin a run.
-- **Attack:** start from a posed stance. The strike repeats through 81 f whatever the beat count, so cut one beat.
-  Kicks smear and drift.
+- **Attack:** start from a posed stance, with the Set-up's flags and the length below.
+  - **Kick:** `--frames 33` gives one full-height kick (2 of 2 seeds, ~4 min a clip); 49 f and 81 f repeat it. The leg
+    smears, the arms swap sides and the figure drifts.
+  - **Punch:** it repeats about every 4–5 frames from its first onset at every length tried (33, 49, 81 f), whatever
+    the beat count, so cut one beat from a 33 f clip.
+  - Count a repeated move from every frame: a sheet of every second or third frame misses most retractions.
 - **Hit reaction:** not usable; it breaks down after ~15 frames. Use a motion source.
 
 ```bash
@@ -175,4 +179,5 @@ and three-sampler corrections from WI 1591 round 5 (tickets
 `docs/projects/asset-harness/research/web-research-wan-camera-scenes.md`); code
 `../../music-video/prototypes/generate_clip.py`, `chain_clip.py`; hygiene `../../music-video/license-lane.md`;
 the LoRA-free runs, tickets WI 2834 `code.md`; motion on the licence lane, tickets WI 2839 `spike.md` and
-`../../rigged-avatars/wan_action/findings/`.
+`../../rigged-avatars/wan_action/findings/`; attack lengths, tickets WI 2851 `spike.md` and
+`../../rigged-avatars/wan_action/findings/wi2851/`.

@@ -1,0 +1,28 @@
+2026-12-01T02:14:51 start C1 1 81
+{"tag": "C1_f81_s1", "seconds": 970.1, "files": 81} success
+2026-12-01T02:31:01 end C1 1 81 exit 0
+2026-12-01T02:31:01 start C1 1 49
+{"tag": "C1_f49_s1", "seconds": 440.1, "files": 49} success
+2026-12-01T02:38:21 end C1 1 49 exit 0
+2026-12-01T02:38:21 start C1 1 33
+{"tag": "C1_f33_s1", "seconds": 250.0, "files": 33} success
+2026-12-01T02:42:31 end C1 1 33 exit 0
+2026-12-01T02:42:31 start C3 1 49
+{"tag": "C3_f49_s1", "seconds": 440.1, "files": 49} success
+2026-12-01T02:49:51 end C3 1 49 exit 0
+2026-12-01T02:49:51 start C3 1 33
+{"tag": "C3_f33_s1", "seconds": 250.1, "files": 33} success
+2026-12-01T02:54:01 end C3 1 33 exit 0
+2026-12-01T02:54:01 start C1 2 49
+{"tag": "C1_f49_s2", "seconds": 440.1, "files": 49} success
+2026-12-01T03:01:21 end C1 2 49 exit 0
+2026-12-01T03:01:21 start C1 2 33
+{"tag": "C1_f33_s2", "seconds": 250.1, "files": 33} success
+2026-12-01T03:05:32 end C1 2 33 exit 0
+2026-12-01T03:05:32 start C3 2 49
+{"tag": "C3_f49_s2", "seconds": 440.1, "files": 49} success
+2026-12-01T03:12:52 end C3 2 49 exit 0
+2026-12-01T03:12:52 start C3 2 33
+{"tag": "C3_f33_s2", "seconds": 250.0, "files": 33} success
+2026-12-01T03:17:02 end C3 2 33 exit 0
+2026-12-01T03:17:02 batch done

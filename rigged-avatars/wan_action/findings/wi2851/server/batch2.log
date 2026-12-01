@@ -1,0 +1,4 @@
+2026-12-01T03:19:18 start C3 3 49
+{"tag": "C3_f49_s3", "seconds": 430.1, "files": 49} success
+2026-12-01T03:26:28 end C3 3 49 exit 0
+2026-12-01T03:26:28 batch done
