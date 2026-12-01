@@ -1,0 +1,1 @@
+1038728 sh -c ps -o pid=,args= -p $$ > /home/notdave/wi2784/logs/anchors.pid; python3 /home/notdave/wi2784/code/a2784.py --dir /home/notdave/wi2784 anchors > /home/notdave/wi2784/logs/anchors.log 2>&1; echo $? > /home/notdave/wi2784/logs/anchors.done.tmp; mv /home/notdave/wi2784/logs/anchors.done.tmp /home/notdave/wi2784/logs/anchors.done

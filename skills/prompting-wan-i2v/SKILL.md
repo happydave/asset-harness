@@ -92,6 +92,16 @@ Keep links at 97 f unless a measurement says otherwise.
   A black clip ("invalid value encountered in cast") has been seen on `ai2` with this pair and no LoRA,
   and did not come back in a replay; its cause is not known. Re-run once and look at the frames;
   report a second black run.
+- **Wan-Animate-2 (motion from our own render, licence lane)** — a reference image (the character) plus a driving video
+  (raw frames of our Blender mannequin; no pose extractor). It needs the 0.34.6 container (the WI 1611 image), not the
+  host's 0.22.0. Run `wan_animate_2_distill_bf16` with the Comfy distilled template's settings, without its LoRA: 10 steps,
+  `lcm`, simple, cfg 1, shift 5, `WanAnimate2Cache` on the CPU, one 81-frame fragment. Launch with `--reserve-vram 8`:
+  without it ComfyUI loads 28.6 GB of the model and runs out of memory at the first step. At 480×832 on `ai2`: 81 f
+  ~7 min, 33 f ~2 min. Frame the reference like the drive (same height and foot line); the background follows the
+  prompt ("a flat, uniform magenta background"). It followed walks in 8 directions and a one-shot punch on one
+  character (WI 2784): legs track the drive's phase, a punch's reach peaks within 2 frames of the drive's. It holds
+  the reference less closely than the i2v walk does (a darker tunic, a shield turned edge-on, more absent colour), and
+  it leaves key-tinted smears by fast limbs. A punch foreshortened by the camera stays hard to read. Render a loop's drive at a frame rate that makes the loop a whole number of frames.
 - **A camera variant** — `Wan2.2-Fun-A14B-Control-Camera` takes pan/zoom/rotate/static codes through
   `WanCameraEmbedding`, independent of the prompt, and works with the 4-step LoRA. Reported weak on
   illustration-style input; not run here.
@@ -184,4 +194,5 @@ and three-sampler corrections from WI 1591 round 5 (tickets
 `../../music-video/prototypes/generate_clip.py`, `chain_clip.py`; hygiene `../../music-video/license-lane.md`;
 the LoRA-free runs, tickets WI 2834 `code.md`; motion on the licence lane, tickets WI 2839 `spike.md` and
 `../../rigged-avatars/wan_action/findings/`; attack lengths, tickets WI 2851 `spike.md` and
-`../../rigged-avatars/wan_action/findings/wi2851/`.
+`../../rigged-avatars/wan_action/findings/wi2851/`; Wan-Animate-2, tickets WI 2784 `spike.md` and
+`../../2d/findings/wi2784/`.

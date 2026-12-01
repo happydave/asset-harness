@@ -1,0 +1,17 @@
+# Frames, renders and padded copies stay on ai (README); reports, atlases and sheets are committed.
+renders/*/*/
+walk/raw/
+walk/s*/
+walk/pad/
+walk/anchor/
+walk/out_*/frames/
+animate/c*/
+animate/pad/
+animate/anchor*/
+animate/out_*/frames/
+anchors/
+inputs_ai2/
+synthetic/clip/
+synthetic/anchor/
+synthetic/out/frames/
+server/code_on_ai2/

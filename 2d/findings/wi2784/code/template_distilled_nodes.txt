@@ -1,0 +1,13 @@
+4 CLIPTextEncode CLIP Text Encode (Negative Prompt) ["色调艳丽，过曝，静态，细节模糊不清，字幕，风格，作品，画作，画面，静止，整体发灰，最差质量，低质量，JPEG压缩残留，丑陋的，残缺的，多余的手指，画得不好的手部，画得不好的脸部，畸形的，毁容的，形态畸形的肢体，手指融合，静止不动的画面，杂乱的背景，三条腿，背景人很多，倒着走"]
+3 CLIPTextEncode CLIP Text Encode (Positive Prompt) ["Character Description: Cartoon character lost\nBackground description: The background is an empty white room"]
+222 CLIPTextEncode  ["一只穿着制服的小猫做动作的参考视频"]
+247 WanAnimate2ToVideo  [832, 480, 81, 1, 0, 1, 0, 1, 1]
+76 CLIPVisionEncode  ["none"]
+18 BasicScheduler  ["simple", 10, 1]
+224 WanAnimate2Cache  ["gpu", "int8"]
+241 GetVideoComponents  null
+19 SamplerCustom  [true, 2, "randomize", 1]
+220 CLIPVisionEncode  ["none"]
+236 ImageFromBatch  [0, 1]
+223 TrimVideoLatent  [0]
+298 ImageFromBatch  [1, 4096]

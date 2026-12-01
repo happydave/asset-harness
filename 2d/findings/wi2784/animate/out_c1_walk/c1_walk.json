@@ -1,0 +1,190 @@
+{
+ "frames": {
+  "c1_walk_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 208
+   },
+   "duration": 100
+  },
+  "c1_walk_1": {
+   "frame": {
+    "x": 152,
+    "y": 0,
+    "w": 152,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 208
+   },
+   "duration": 100
+  },
+  "c1_walk_2": {
+   "frame": {
+    "x": 304,
+    "y": 0,
+    "w": 152,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 208
+   },
+   "duration": 100
+  },
+  "c1_walk_3": {
+   "frame": {
+    "x": 456,
+    "y": 0,
+    "w": 152,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 208
+   },
+   "duration": 100
+  },
+  "c1_walk_4": {
+   "frame": {
+    "x": 608,
+    "y": 0,
+    "w": 152,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 208
+   },
+   "duration": 100
+  },
+  "c1_walk_5": {
+   "frame": {
+    "x": 760,
+    "y": 0,
+    "w": 152,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 208
+   },
+   "duration": 100
+  },
+  "c1_walk_6": {
+   "frame": {
+    "x": 912,
+    "y": 0,
+    "w": 152,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 208
+   },
+   "duration": 100
+  },
+  "c1_walk_7": {
+   "frame": {
+    "x": 1064,
+    "y": 0,
+    "w": 152,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 152,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 152,
+    "h": 208
+   },
+   "duration": 100
+  }
+ },
+ "meta": {
+  "app": "asset-harness",
+  "image": "c1_walk.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1216,
+   "h": 208
+  },
+  "scale": 1,
+  "frameTags": [
+   {
+    "name": "c1_walk",
+    "from": 0,
+    "to": 7,
+    "direction": "forward"
+   }
+  ]
+ }
+}

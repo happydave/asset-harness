@@ -1,0 +1,25 @@
+{
+ "anchor": "/home/notdave/Documents/projects/asset-harness/2d/findings/wi2784/animate/pad/anchor_down_right/start.png",
+ "anchor_sha256": "bbf0e4792839fc845b7343dab2e5c9f2f4b14ec394df28c62129825dd603d061",
+ "key": "magenta",
+ "working_size": [
+  608,
+  832
+ ],
+ "bbox": [
+  164,
+  151,
+  451,
+  730
+ ],
+ "target_height": 512.0,
+ "scale": 0.8827586206896552,
+ "foot": [
+  390.677027027027,
+  731.0
+ ],
+ "head": [
+  328.9134366925065,
+  151.0
+ ]
+}

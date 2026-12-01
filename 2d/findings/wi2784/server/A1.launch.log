@@ -1,0 +1,3 @@
+preflight: no /home/notdave/wi1611/ComfyUI/user/comfyui.db.lock
+preflight: GPU probe passed (silu sum 873.45166015625)
+8c60d963cf16efeb4bbf1c8fc8548895f0685226f3680dd26c5074bd9952ba86

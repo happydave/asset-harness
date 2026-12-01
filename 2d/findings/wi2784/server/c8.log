@@ -1,0 +1,15 @@
+2026-12-01T12:15:59 c8walk_walk_down_81f status=success exec=424.221 images=81
+2026-12-01T12:23:04 c8walk_walk_down_left_81f status=success exec=421.048 images=81
+2026-12-01T12:30:09 c8walk_walk_up_left_81f status=success exec=420.614 images=81
+2026-12-01T12:37:14 c8walk_walk_up_81f status=success exec=420.409 images=81
+2026-12-01T12:44:19 c8walk_walk_up_right_81f status=success exec=421.069 images=81
+2026-12-01T12:51:24 c8walk_walk_right_81f status=success exec=420.802 images=81
+2026-12-01T12:58:29 c8walk_walk_down_right_81f status=success exec=420.644 images=81
+2026-12-01T13:00:39 c8punch_punch_down_33f status=success exec=126.131 images=33
+2026-12-01T13:02:45 c8punch_punch_down_left_33f status=success exec=122.622 images=33
+2026-12-01T13:04:50 c8punch_punch_up_left_33f status=success exec=122.54 images=33
+2026-12-01T13:06:55 c8punch_punch_up_33f status=success exec=122.71 images=33
+2026-12-01T13:09:00 c8punch_punch_up_right_33f status=success exec=122.407 images=33
+2026-12-01T13:11:05 c8punch_punch_right_33f status=success exec=122.498 images=33
+2026-12-01T13:13:10 c8punch_punch_down_right_33f status=success exec=122.368 images=33
+2026-12-01T13:13:10 plan done

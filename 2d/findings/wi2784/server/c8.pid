@@ -1,0 +1,1 @@
+1046732 sh -c ps -o pid=,args= -p $$ > /home/notdave/wi2784/logs/c8.pid; python3 /home/notdave/wi2784/code/a2784.py --dir /home/notdave/wi2784 animate --cells c8walk,c8punch > /home/notdave/wi2784/logs/c8.log 2>&1; echo $? > /home/notdave/wi2784/logs/c8.done.tmp; mv /home/notdave/wi2784/logs/c8.done.tmp /home/notdave/wi2784/logs/c8.done

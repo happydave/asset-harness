@@ -1,0 +1,392 @@
+{
+ "params": {
+  "cmd": "run",
+  "clip": "animate/pad/c8_down_left",
+  "out": "animate/out_c8_down_left",
+  "key": "magenta",
+  "loose": 35,
+  "tight": 70,
+  "kcentroid": 4,
+  "smooth": null,
+  "erode": 0,
+  "despill": 2,
+  "frames": 8,
+  "one_shot": false,
+  "view": "front",
+  "mode": null,
+  "profile": null,
+  "anchor": "animate/pad/anchor_down_left/start.png",
+  "target_height": 512.0,
+  "palette": null,
+  "hold": 0.02,
+  "colors": 32,
+  "merge": 0.04,
+  "fps": 10,
+  "tau": 0.08,
+  "name": "c8_walk_down_left"
+ },
+ "mode": "head",
+ "cycle": {
+  "loop": true,
+  "period": 21,
+  "start": 1,
+  "picks": [
+   1,
+   4,
+   6,
+   9,
+   11,
+   14,
+   17,
+   19
+  ],
+  "fell_back": false,
+  "signal": "front",
+  "period_score": 1.4825475215911865,
+  "mean_pairwise": 6.088384628295898
+ },
+ "profile": {
+  "anchor": "/home/notdave/Documents/projects/asset-harness/2d/findings/wi2784/animate/pad/anchor_down_left/start.png",
+  "anchor_sha256": "525d0f976b2ba4a3c6e56ecf6bac6e82862e93fee9a45760cabb3f7b63ce6253",
+  "key": "magenta",
+  "working_size": [
+   608,
+   832
+  ],
+  "bbox": [
+   137,
+   155,
+   418,
+   753
+  ],
+  "target_height": 512.0,
+  "scale": 0.8547579298831386,
+  "foot": [
+   235.94188191881918,
+   754.0
+  ],
+  "head": [
+   308.9992175273865,
+   155.0
+  ]
+ },
+ "register": [
+  {
+   "frame": "f_00002_.png",
+   "pivot": [
+    306.0658093797277,
+    147.0
+   ],
+   "shift": [
+    4,
+    8
+   ],
+   "scale": 0.8547579298831386
+  },
+  {
+   "frame": "f_00005_.png",
+   "pivot": [
+    309.9251497005988,
+    155.0
+   ],
+   "shift": [
+    0,
+    0
+   ],
+   "scale": 0.8547579298831386
+  },
+  {
+   "frame": "f_00007_.png",
+   "pivot": [
+    308.88291139240505,
+    148.0
+   ],
+   "shift": [
+    0,
+    8
+   ],
+   "scale": 0.8547579298831386
+  },
+  {
+   "frame": "f_00010_.png",
+   "pivot": [
+    308.63628899835794,
+    145.0
+   ],
+   "shift": [
+    0,
+    12
+   ],
+   "scale": 0.8547579298831386
+  },
+  {
+   "frame": "f_00012_.png",
+   "pivot": [
+    305.637417218543,
+    149.0
+   ],
+   "shift": [
+    4,
+    8
+   ],
+   "scale": 0.8547579298831386
+  },
+  {
+   "frame": "f_00015_.png",
+   "pivot": [
+    298.32441471571906,
+    151.0
+   ],
+   "shift": [
+    12,
+    4
+   ],
+   "scale": 0.8547579298831386
+  },
+  {
+   "frame": "f_00018_.png",
+   "pivot": [
+    293.7299212598425,
+    147.0
+   ],
+   "shift": [
+    16,
+    8
+   ],
+   "scale": 0.8547579298831386
+  },
+  {
+   "frame": "f_00020_.png",
+   "pivot": [
+    298.748427672956,
+    142.0
+   ],
+   "shift": [
+    12,
+    12
+   ],
+   "scale": 0.8547579298831386
+  }
+ ],
+ "palette": {
+  "path": "animate/out_c8_down_left/palette.json",
+  "colours": 26
+ },
+ "qc": {
+  "scale_wobble": {
+   "stage": "matted clip frames, before picking and registration",
+   "per_frame_height": [
+    607,
+    606,
+    602,
+    601,
+    601,
+    599,
+    589,
+    583,
+    578,
+    578,
+    579,
+    579,
+    578,
+    579,
+    582,
+    577,
+    572,
+    572,
+    563,
+    588,
+    588,
+    600,
+    601,
+    600,
+    600,
+    601,
+    596,
+    590,
+    587,
+    583,
+    572,
+    578,
+    580,
+    581,
+    579,
+    585,
+    584,
+    580,
+    572,
+    567,
+    578,
+    578,
+    602
+   ],
+   "frames": 43,
+   "period": 21,
+   "value": 0.017006802721088454,
+   "per_pair": [
+    0.011532125205930832,
+    0.008250825082508295,
+    0.0033222591362126463,
+    0.0016638935108153063,
+    0.0,
+    0.005008347245408995,
+    0.001697792869269854,
+    0.006861063464836947,
+    0.00865051903114189,
+    0.01038062283737029,
+    0.0017271157167529916,
+    0.0017271157167531026,
+    0.00519031141868509,
+    0.0,
+    0.005154639175257714,
+    0.0121317157712304,
+    0.013986013986013957,
+    0.0,
+    0.007104795737122638,
+    0.017006802721088454,
+    0.017006802721088454,
+    0.0033333333333334103
+   ],
+   "status": "measured"
+  },
+  "foot_slide": {
+   "stage": "matted clip frames, before picking and registration",
+   "ground_row": 755,
+   "band_rows": 6,
+   "figure_height": 583.0,
+   "contacts_per_frame": [
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "matched_pairs": 10,
+   "frames": 43,
+   "value": 0.016080738222433617,
+   "max": 0.04353748360407627,
+   "signed_mean": 0.007109941473575186,
+   "per_pair": [
+    0.013045751298158112,
+    -0.0017104644377309477,
+    0.01619448996606416,
+    -0.0431435193065612,
+    0.0018522724199987793,
+    0.022498718660071908,
+    0.014444674822033328,
+    0.0011972456433807345,
+    0.0031827620662607183,
+    0.04353748360407627
+   ],
+   "status": "measured"
+  },
+  "absent_colours": {
+   "stage": "matted picked frames at working resolution",
+   "value": 0.007559454084829334,
+   "per_frame": [
+    0.00023670817826755913,
+    0.00031880130708535905,
+    0.007559454084829334,
+    0.004148547341461462,
+    0.0021562354665501642,
+    0.0018186468131056236,
+    0.0026989232275206267,
+    0.0015263327405374372
+   ],
+   "tau": 0.08,
+   "anchor_palette_size": 24,
+   "frames": 8,
+   "opaque_pixels": 583971,
+   "status": "measured"
+  },
+  "flicker": {
+   "stage": "finished, palette-assigned frames",
+   "frames": 8,
+   "opaque_pixels": 25916,
+   "distinct_colours": 26,
+   "loop": true,
+   "value": 0.06361746361746362,
+   "per_triple": [
+    {
+     "start": 0,
+     "blinks": 216,
+     "opaque": 2453
+    },
+    {
+     "start": 1,
+     "blinks": 95,
+     "opaque": 2274
+    },
+    {
+     "start": 2,
+     "blinks": 145,
+     "opaque": 2394
+    },
+    {
+     "start": 3,
+     "blinks": 105,
+     "opaque": 2438
+    },
+    {
+     "start": 4,
+     "blinks": 137,
+     "opaque": 2462
+    },
+    {
+     "start": 5,
+     "blinks": 106,
+     "opaque": 2270
+    },
+    {
+     "start": 6,
+     "blinks": 177,
+     "opaque": 2373
+    },
+    {
+     "start": 7,
+     "blinks": 243,
+     "opaque": 2576
+    }
+   ],
+   "status": "measured"
+  }
+ }
+}
