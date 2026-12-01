@@ -62,10 +62,13 @@ NEGATIVE = ("色调艳丽，过曝，静态，细节模糊不清，字幕，风�
 def build_graph(image_name: str, prompt: str, *, width: int, height: int, frames: int,
                 fps: int, seed: int, use_lora: bool, steps: int, cfg: float,
                 prefix: str, high_unet: str = HIGH_UNET, low_unet: str = LOW_UNET,
-                sampler: str = "euler", scheduler: str = "simple", shift: float = 5.0) -> dict:
+                sampler: str = "euler", scheduler: str = "simple", shift: float = 5.0,
+                high_steps: int | None = None, end_image: str | None = None) -> dict:
     """Two model branches (high-noise, low-noise), optionally each through its speed LoRA.
 
     `high_unet`/`low_unet` default to the fp8_scaled checkpoints; `--fp16` passes the fp16 pair.
+    `high_steps` is the high-noise expert's share of `steps` (default half). `end_image` pins the last frame
+    (`WanFirstLastFrameToVideo`): the start image's own uploaded name reuses its node, any other name gets a node.
     """
     g: dict = {
         "1": {"class_type": "CLIPLoader", "inputs": {"clip_name": CLIP, "type": "wan", "device": "default"}},
@@ -93,11 +96,16 @@ def build_graph(image_name: str, prompt: str, *, width: int, height: int, frames
                "inputs": {"positive": ["3", 0], "negative": ["4", 0], "vae": ["2", 0],
                           "start_image": ["5", 0], "width": width, "height": height,
                           "length": frames, "batch_size": 1}}
+    if end_image is not None:
+        if end_image != image_name:
+            g["6"] = {"class_type": "LoadImage", "inputs": {"image": end_image, "upload": "image"}}
+        g["30"]["class_type"] = "WanFirstLastFrameToVideo"
+        g["30"]["inputs"]["end_image"] = ["5", 0] if end_image == image_name else ["6", 0]
 
     # The two-stage split: the high-noise model runs the first half of the schedule and hands the
     # partially-denoised latent to the low-noise model. `return_with_leftover_noise` on stage 1 and
     # `add_noise=disable` on stage 2 are what make the handoff work.
-    split = steps // 2
+    split = steps // 2 if high_steps is None else high_steps
     g["40"] = {"class_type": "KSamplerAdvanced",
                "inputs": {"model": ["12", 0], "add_noise": "enable", "noise_seed": seed,
                           "steps": steps, "cfg": cfg, "sampler_name": sampler, "scheduler": scheduler,
@@ -145,6 +153,11 @@ def main() -> None:
                     help="skip the 4-step LoRAs: 20 steps, cfg 3.5, negatives act; the licence lane's recipe. "
                          "On ai2 at 832x480: 17 f ~2 min, 49 f ~7 min; 1280x720 not measured.")
     ap.add_argument("--steps", type=int, default=None, help="default 4 with LoRA, 20 without")
+    ap.add_argument("--high-steps", type=int, default=None,
+                    help="steps on the high-noise expert, the rest on the low-noise one; default half. "
+                         "8 of 20 is Wan's 0.9 boundary at shift 5 (the licence-lane motion set-up)")
+    ap.add_argument("--last-image", default=None,
+                    help="pin the last frame to this still (WanFirstLastFrameToVideo); default: first frame only")
     ap.add_argument("--cfg", type=float, default=None, help="default 1.0 with LoRA, 3.5 without")
     ap.add_argument("--fp16", action="store_true",
                     help="fp16 UNET checkpoints instead of fp8_scaled: marginally sharper, 3x slower, "
@@ -160,6 +173,18 @@ def main() -> None:
 
     steps = args.steps if args.steps is not None else (4 if args.lora else 20)
     cfg = args.cfg if args.cfg is not None else (1.0 if args.lora else 3.5)
+    if args.high_steps is not None and not 1 <= args.high_steps <= steps - 1:
+        ap.error(f"--high-steps must be 1 to {steps - 1} for {steps} steps")
+    image = Path(args.image)
+    last = Path(args.last_image) if args.last_image else None
+    if last is not None:
+        if not last.is_file():
+            ap.error(f"--last-image {last} is not a file")
+        same = last.resolve() == image.resolve()
+        if not same and last.name == image.name:
+            # upload_image overwrites by base name, so the end frame would replace the start frame on the server.
+            ap.error(f"--last-image {last} has the same file name as --image; rename one")
+    high_steps = args.high_steps if args.high_steps is not None else steps // 2
     server = args.server.rstrip("/")
     dtype = "fp16" if args.fp16 else "fp8"
     high_unet = HIGH_UNET.replace("fp8_scaled", "fp16") if args.fp16 else HIGH_UNET
@@ -167,15 +192,18 @@ def main() -> None:
     tag = f"{'lora4' if args.lora else 'nolora'}_{dtype}"
     out = Path(args.out) if args.out else here / "outputs" / f"clip_{tag}_s{args.seed}"
 
-    name = upload_image(server, Path(args.image))
+    name = upload_image(server, image)
+    end_name = None if last is None else (name if same else upload_image(server, last))
     graph = build_graph(name, args.prompt, width=args.width, height=args.height,
                         frames=args.frames, fps=args.fps, seed=args.seed,
                         use_lora=args.lora, steps=steps, cfg=cfg,
                         prefix=f"asset_harness/mv_clip_{tag}",
                         high_unet=high_unet, low_unet=low_unet,
-                        sampler=args.sampler, scheduler=args.scheduler, shift=args.shift)
+                        sampler=args.sampler, scheduler=args.scheduler, shift=args.shift,
+                        high_steps=high_steps, end_image=end_name)
 
-    print(f"regime={tag} unet={high_unet} steps={steps} cfg={cfg} {args.sampler}/{args.scheduler} "
+    print(f"regime={tag} unet={high_unet} steps={steps} high={high_steps} "
+          f"last={'pinned' if last else 'free'} cfg={cfg} {args.sampler}/{args.scheduler} "
           f"shift={args.shift} {args.width}x{args.height} "
           f"{args.frames}f@{args.fps}fps (~{args.frames / args.fps:.2f}s) seed={args.seed}")
     t0 = time.time()

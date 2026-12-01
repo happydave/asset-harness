@@ -30,29 +30,46 @@ settings between recipes is how earlier runs failed. **Licence lane:** no LoRA, 
 | If framey | `interpolate.py --fps 48` on the finished mp4 |
 
 ```bash
-python generate_clip.py --server http://127.0.0.1:7124 --image still.png --out clip_name --seed 301 \
+python3 generate_clip.py --server http://127.0.0.1:7124 --image still.png --out clip_name --seed 301 \
   --prompt "<scene + one gentle motion — see Writing the prompt>"
+# licence lane (no LoRA); a figure's walk or run takes the flags in Motion on the licence lane
+python3 generate_clip.py --server http://127.0.0.1:7124 --no-lora --frames 81 --image still.png --out clip_name \
+  --seed 301 --prompt "..."
 ```
 
 `--server` names where the job runs, not a recipe setting. Without it the scripts go to `http://ai2:8188`, the
-shared `comfyui.service`, which is disabled. Start a ComfyUI of your own on `ai2` under a reeve claim, with the
-launch line in `../../rigged-avatars/wan_action/findings/server/start.sh` (the script itself expects its own
-`~/wi2839` folder), and reach it with `ssh -N -L 7124:127.0.0.1:7124 ai2`.
+shared `comfyui.service`, which is disabled. Run your own on `ai2`:
+
+1. **Claim** the GPU, cores and port from `ai` (reeve is the estate's reservation tool; `reeve --help`):
+   `reeve reserve --wi <WI> --for 3h --gpu r9700 --cores 24-31 --port 7124 --note "wan clips" ai2`. `not-yet`: add
+   `--wait 2h`; `refused`: ask for other cores or another port. Never start the server without a claim. Another
+   claim's cores or port replace 24-31 and 7124 in `taskset`, `--port`, the tunnel and `--server`.
+2. **Launch** over `ssh ai2` the ComfyUI line (`setsid taskset … main.py …`, run from `/opt/comfyui`) of
+   `../../rigged-avatars/wan_action/findings/server/start.sh`, with its `$d` a folder of your own on `ai2` (create
+   `input`, `output`, `user`, `temp` and `logs` in it) and a log name of your own for `$tag`. Do not run the
+   script: it writes to another item's `~/wi2839` and starts a VRAM sampler. Record the server's PID.
+3. **Tunnel** from `ai`, to a local port `ss -ltn` shows free: `ssh -N -L 7124:127.0.0.1:7124 ai2` (record its
+   PID); once the server's log shows it listening, `curl -s http://127.0.0.1:7124/system_stats` answers.
+4. **Afterwards:** stop the server by its recorded PID, close the tunnel, `reeve release --wi <WI> ai2`.
 
 ### Before a batch
 
-- `ai2` must run ComfyUI with `--disable-mmap` (a checkpoint load is 6 s with it, 36 min without).
-  Check: `ssh ai2 'systemctl show comfyui.service -p ExecStart | grep -o -- --disable-mmap'`. Shared
-  service — report a missing flag, do not change the config.
-- Restart ComfyUI before a big Wan run, and again before any ACE-Step or Z-Image batch that follows
-  one: a Wan job leaves the model manager evicting every job.
+- The ComfyUI the job runs on needs `--disable-mmap` (a checkpoint load is 6 s with it, 36 min without).
+  Your own server: it is in your launch line (`start.sh`'s has it). The shared `comfyui.service`, only if
+  you use it: `ssh ai2 'systemctl show comfyui.service -p ExecStart | grep -o -- --disable-mmap'`; report
+  a missing flag, do not change the config.
+- Wan clips back to back on one server need no restart. Restart before any ACE-Step or Z-Image batch
+  that follows Wan jobs: they leave the model manager evicting every job. Your own: stop it by its
+  recorded PID and start it again; the shared service is the owner's to restart.
 
 ### Longer shots
 
 `chain_clip.py` chains links (generate → clean the last frame → generate from it → concat), measures
-every seam, and resumes. 720p × 97 f works; 832×480 is the cheaper default. The per-seam cleanup
-compounds, so it stays near identity: **no sharpen, no colour grade, no img2img or realifier** on a
-seam frame. Gates: continuity (SSIM within 0.05 of the local norm) and acuity (±10%).
+every seam, and resumes. It builds the 4-step LoRA recipe only, so it is not a licence-lane tool. Its
+`--disable-mmap` check reads `comfyui.service` on `--server`'s host: through a tunnel that is the local
+host, not `ai2`, so check your own launch line instead. 720p × 97 f works; 832×480 is the cheaper default.
+The per-seam cleanup compounds, so it stays near identity: **no sharpen, no colour grade, no img2img or
+realifier** on a seam frame. Gates: continuity (SSIM within 0.05 of the local norm) and acuity (±10%).
 
 The gates were calibrated on 97-frame links, not on the 33-frame single clip, so moving single clips
 to 81 f leaves them as they are. Each gate compares a seam with the 8 frames before it, not with the
@@ -69,7 +86,7 @@ Keep links at 97 f unless a measurement says otherwise.
   act on every step. Measured on `ai2` at 832×480 or 480×832: 17 f ~2 min, 49 f ~7 min, 81 f ~16 min, peak VRAM
   ~21 GiB; 1280×720 not measured. For body motion, see Motion on the licence lane.
   ```bash
-  python generate_clip.py --server http://127.0.0.1:7124 --no-lora --width 832 --height 480 --frames 49 --image still.png --out clip_name --seed 302 --prompt "..."
+  python3 generate_clip.py --server http://127.0.0.1:7124 --no-lora --width 832 --height 480 --frames 49 --image still.png --out clip_name --seed 302 --prompt "..."
   ```
   A black clip ("invalid value encountered in cast") has been seen on `ai2` with this pair and no LoRA,
   and did not come back in a replay; its cause is not known. Re-run once and look at the frames;
@@ -96,20 +113,33 @@ Keep links at 97 f unless a measurement says otherwise.
 
 A figure's motion on the `--no-lora` recipe, side-on, on a key colour:
 
-- **Set-up:** the stock negative, 81 f, first frame only, high-noise expert on steps 0–7 of 20 (Wan's 0.9 boundary;
-  `generate_clip.py` splits 10/10, `rigged-avatars/wan_action/drive.py` builds 8/12). 49 f pinned to the start still
-  gives a march in place; 40 steps added nothing over 20 in the two cells tried.
+- **Set-up:** `--no-lora --frames 81 --high-steps 8 --width 480 --height 832`: the stock negative, first frame
+  only, the high-noise expert on steps 0–7 of 20 (Wan's 0.9 boundary; the default splits 10/10); ~16 min per clip.
+  49 f pinned to the start still gives a march in place; 40 steps added nothing over 20 in the two cells tried.
 - **Walk:** "walks on the spot …" or "walks to the left … the camera tracks alongside, keeping the person centred"
-  both give a walk in place. Pinning the last frame to a mid-stride start keeps it.
+  both give a walk in place. Pinning the last frame to a mid-stride start (`--last-image` the same still) still
+  walks, and closes on the start pose. Pinned or not, cut a loop by its period.
 - **Run:** write it travelling with the tracking camera; "runs on the spot" gives a walk. Never pin a run.
 - **Attack:** start from a posed stance. The strike repeats through 81 f whatever the beat count, so cut one beat.
   Kicks smear and drift.
 - **Hit reaction:** not usable; it breaks down after ~15 frames. Use a motion source.
 
+```bash
+python3 generate_clip.py --server http://127.0.0.1:7124 --no-lora --frames 81 --high-steps 8 --width 480 --height 832 \
+  --image midstride.png --out run_s1 --seed 1 --prompt "The person runs fast to the left, both feet leaving the ground \
+on each stride, arms pumping. The camera tracks alongside at the same speed, keeping the person centred in frame and \
+full body visible. Side view, plain flat green background, even lighting."
+```
+
+A walk takes the same flags (and may add `--last-image midstride.png`) with: "The person walks steadily to the left
+with long natural strides, heels striking the ground and arms swinging in opposition to the legs. The camera tracks
+alongside at the same speed, keeping the person centred in frame and full body visible. Side view, plain flat green
+background, even lighting."
+
 ## Negatives
 
-Keep the stock negative in `generate_clip.py` verbatim. At cfg 1 negatives are inert, and this
-recipe runs every step at cfg 1.
+Keep the stock negative in `generate_clip.py` verbatim. At cfg 1 negatives are inert: the 4-step
+recipe runs every step at cfg 1. `--no-lora` runs at cfg 3.5, where they act.
 
 The **three-sampler split** makes them live for a few tens of seconds, not an hour: high-noise with
 *no* speed LoRA at cfg ~3.5 for 1–2 steps, then high-noise + speed LoRA at cfg 1, then low-noise +
