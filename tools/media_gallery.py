@@ -1,16 +1,19 @@
-"""A local HTML gallery of every .png, .gif and .webm new or changed since a commit (plain python3).
+"""A local HTML gallery of every .png, .gif, .webm and .mp4 new or changed since a commit (plain python3).
 
 Run from anywhere inside the repo:
 
     python3 tools/media_gallery.py ca6311f
     python3 tools/media_gallery.py            # since the upstream branch: what a push would carry
+    python3 tools/media_gallery.py --ignored rigged-avatars/wan_action   # plus ignored media there
 
 Writes tmp/media-gallery.html (gitignored), which references the files in place. Open it in a
 browser to eyeball the media before pushing.
 
 A file is listed when it was added or modified between COMMIT and the working tree: in commits
 since COMMIT, staged, unstaged, or untracked and not ignored. Ignored files are left out, since a
-push never carries them; deleted files are left out, since there is nothing to show.
+push never carries them, unless a folder is named with --ignored: then the ignored media under it
+are listed too, marked "ignored", whatever their age (*.mp4 is ignored repo-wide). Deleted files are
+left out, since there is nothing to show.
 """
 
 import argparse
@@ -25,7 +28,7 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = ROOT / "tmp" / "media-gallery.html"
-EXTS = (".png", ".gif", ".webm")
+EXTS = (".png", ".gif", ".webm", ".mp4")
 
 
 def git(*args):
@@ -45,8 +48,8 @@ def is_media(path):
     return path.lower().endswith(EXTS)
 
 
-def collect(commit):
-    """Return {path: state}, state one of committed / uncommitted / untracked."""
+def collect(commit, ignored_dirs=()):
+    """Return {path: state}, state one of committed / uncommitted / untracked / ignored."""
     since_commit = null_split(
         git("diff", "--name-only", "-z", "--no-renames", "--diff-filter=AM", commit, "HEAD", "--")
     )
@@ -54,6 +57,11 @@ def collect(commit):
         git("diff", "--name-only", "-z", "--no-renames", "--diff-filter=AM", commit, "--")
     )
     untracked = null_split(git("ls-files", "-z", "--others", "--exclude-standard"))
+    ignored = []
+    if ignored_dirs:
+        ignored = null_split(
+            git("ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--", *ignored_dirs)
+        )
 
     found = {}
     committed = set(since_commit)
@@ -63,6 +71,9 @@ def collect(commit):
     for path in untracked:
         if is_media(path):
             found[path] = "untracked"
+    for path in ignored:
+        if is_media(path):
+            found[path] = "ignored"
     # A file committed since COMMIT and then deleted in the working tree has nothing to show.
     return {p: s for p, s in found.items() if (ROOT / p).is_file()}
 
@@ -99,13 +110,13 @@ PAGE = """<!doctype html>
 <style>
 :root {{
   --bg: #f6f6f4; --fg: #1d1d1b; --muted: #6b6b66; --card: #ffffff; --line: #deded8;
-  --committed: #2f6f3e; --uncommitted: #9a6a00; --untracked: #a33a2a;
+  --committed: #2f6f3e; --uncommitted: #9a6a00; --untracked: #a33a2a; --ignored: #5b5b8a;
   --chk-a: #ffffff; --chk-b: #e4e4e0;
 }}
 @media (prefers-color-scheme: dark) {{
   :root {{
     --bg: #161615; --fg: #e8e8e3; --muted: #9a9a93; --card: #20201e; --line: #34342f;
-    --committed: #6cc283; --uncommitted: #e0b040; --untracked: #ef7a66;
+    --committed: #6cc283; --uncommitted: #e0b040; --untracked: #ef7a66; --ignored: #a5a5d6;
     --chk-a: #2a2a27; --chk-b: #3a3a36;
   }}
 }}
@@ -141,6 +152,7 @@ body.pixel .media img {{ image-rendering: pixelated; }}
 .state.committed {{ color: var(--committed); }}
 .state.uncommitted {{ color: var(--uncommitted); }}
 .state.untracked {{ color: var(--untracked); }}
+.state.ignored {{ color: var(--ignored); }}
 .hidden {{ display: none; }}
 </style>
 </head>
@@ -186,7 +198,7 @@ document.getElementById('filter').addEventListener('input', e => {{
     sec.classList.toggle('hidden', shown === 0);
   }});
 }});
-// Play clips only while they are on screen, so a long page of webm stays responsive.
+// Play clips only while they are on screen, so a long page of video stays responsive.
 const seen = new IntersectionObserver(entries => {{
   for (const en of entries) {{
     if (en.isIntersecting) en.target.play().catch(() => {{}});
@@ -228,6 +240,10 @@ def main():
         "commit", nargs="?", default="@{upstream}",
         help="list media changed since this commit (default: the upstream branch)",
     )
+    parser.add_argument(
+        "--ignored", action="append", default=[], metavar="DIR",
+        help="also list ignored media under DIR (repeatable); a push never carries these",
+    )
     parser.add_argument("-o", "--out", type=Path, default=DEFAULT_OUT, help=f"output HTML (default: {DEFAULT_OUT.relative_to(ROOT)})")
     args = parser.parse_args()
 
@@ -235,7 +251,7 @@ def main():
     commit_short = git("rev-parse", "--short", commit).strip()
     commit_subject = git("log", "-1", "--format=%s", commit).strip()
 
-    files = collect(commit)
+    files = collect(commit, args.ignored)
     out = args.out.resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
 
@@ -255,7 +271,7 @@ def main():
             f'<div class="grid">{"".join(cards)}</div></section>'
         )
 
-    counts = {s: sum(1 for v in files.values() if v == s) for s in ("committed", "uncommitted", "untracked")}
+    counts = {s: sum(1 for v in files.values() if v == s) for s in ("committed", "uncommitted", "untracked", "ignored")}
     breakdown = ", ".join(f"{n} {s}" for s, n in counts.items() if n) or "nothing found"
     out.write_text(
         PAGE.format(
@@ -265,7 +281,7 @@ def main():
             total=human_bytes(total),
             breakdown=breakdown,
             generated=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
-            sections="\n".join(sections) or "<p>No .png, .gif or .webm files changed since this commit.</p>",
+            sections="\n".join(sections) or "<p>No .png, .gif, .webm or .mp4 files changed since this commit.</p>",
         ),
         encoding="utf-8",
     )

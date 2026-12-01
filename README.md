@@ -59,8 +59,10 @@ Legend: ⚪ not started · 🟡 in progress · 🟢 repeatable harness exists
 - Large generated outputs and model weights are git-ignored (see `.gitignore`); commit
   *representative samples* small enough to be useful, plus the findings that reproduce them.
 - **Eyeball media before pushing.** `python3 tools/media_gallery.py <commit>` writes
-  `tmp/media-gallery.html`, a gallery of every `.png`, `.gif` and `.webm` added or changed since that
+  `tmp/media-gallery.html`, a gallery of every `.png`, `.gif`, `.webm` and `.mp4` added or changed since that
   commit (committed, uncommitted, or untracked); with no commit it uses the upstream branch.
+  `--ignored DIR` adds the ignored media under DIR (clips, since `*.mp4` is gitignored), which a push
+  does not carry.
 - **Prompt a model? Read its skill first.** Per-model prompting/usage guides live in
   [`skills/`](skills/) — one per model we drive (Wan2.2 i2v, Z-Image, ACE-Step 1.5, …), capturing the
   wording, settings, and traps already paid for. Add a skill when a new model is validated in-repo.
