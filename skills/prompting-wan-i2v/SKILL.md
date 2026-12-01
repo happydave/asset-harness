@@ -30,9 +30,14 @@ settings between recipes is how earlier runs failed. **Licence lane:** no LoRA, 
 | If framey | `interpolate.py --fps 48` on the finished mp4 |
 
 ```bash
-python generate_clip.py --image still.png --out clip_name --seed 301 \
+python generate_clip.py --server http://127.0.0.1:7124 --image still.png --out clip_name --seed 301 \
   --prompt "<scene + one gentle motion — see Writing the prompt>"
 ```
+
+`--server` names where the job runs, not a recipe setting. Without it the scripts go to `http://ai2:8188`, the
+shared `comfyui.service`, which is disabled. Start a ComfyUI of your own on `ai2` under a reeve claim, with the
+launch line in `../../rigged-avatars/wan_action/findings/server/start.sh` (the script itself expects its own
+`~/wi2839` folder), and reach it with `ssh -N -L 7124:127.0.0.1:7124 ai2`.
 
 ### Before a batch
 
@@ -64,7 +69,7 @@ Keep links at 97 f unless a measurement says otherwise.
   act on every step. Measured on `ai2` at 832×480 or 480×832: 17 f ~2 min, 49 f ~7 min, 81 f ~16 min, peak VRAM
   ~21 GiB; 1280×720 not measured. For body motion, see Motion on the licence lane.
   ```bash
-  python generate_clip.py --no-lora --width 832 --height 480 --frames 49 --image still.png --out clip_name --seed 302 --prompt "..."
+  python generate_clip.py --server http://127.0.0.1:7124 --no-lora --width 832 --height 480 --frames 49 --image still.png --out clip_name --seed 302 --prompt "..."
   ```
   A black clip ("invalid value encountered in cast") has been seen on `ai2` with this pair and no LoRA,
   and did not come back in a replay; its cause is not known. Re-run once and look at the frames;

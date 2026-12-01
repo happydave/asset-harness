@@ -102,7 +102,8 @@ def qwen_edit(image_name, prompt, seed, width=768, height=1344):
 def wan_flf(image_name, prompt, seed, width=480, height=832, frames=49, fps=16, steps=20, cfg=3.5, shift=5.0, dtype="fp16"):
     """Wan2.2 I2V-A14B, two stages, full steps; first and last frame pinned to the same still.
 
-    fp16 by default: on ai2 (R9700, ROCm) the fp8_scaled checkpoints without a LoRA give NaN latents.
+    fp16 by default, the precision WI 2789's clips were made at. fp8_scaled without a LoRA gave NaN latents on ai2
+    on 2026-11-29, cause unknown, and real frames from this graph on 2026-11-30 (WIs 2834 and 2839).
     """
     half = steps // 2
     return {
