@@ -160,6 +160,28 @@ check "launcher: run -d carries the device flags in order" grep -q -- "^run -d -
 check "launcher: stale lock removed (probe passing)" lock_gone
 check "launcher: cleanup ran before the probe (probe passing)" cleanup_before_probe
 
+# The Fun-Control launcher (WI 2579's container), the same order and flags.
+fc() { mkdir -p "$(dirname "$hl")"; : >"$hl"; [ -f "$hl" ] && PRE=present || PRE=missing; : >"$T/podman.log"
+  HOME=$home with_double bounded bash "$HERE/funcontrol_container.sh" "$@" >"$T/out" 2>&1; }
+DOUBLE_PROBE_RC=139 fc; rc=$?
+check "funcontrol: probe fault -> probe-failure status" test "$rc" = "$COMFYUI_EXIT_PROBE"
+check "funcontrol: probe fault -> no run -d" bash -c "! grep -q '^run -d' '$T/podman.log'"
+check "funcontrol: probe fault -> refusal printed" grep -q 'NOT started' "$T/out"
+check "funcontrol: stale lock removed (probe faulting)" lock_gone
+check "funcontrol: cleanup ran before the probe (probe faulting)" cleanup_before_probe
+DOUBLE_PROBE_RC=0 EXTRA='--x1 --x2' fc --y1; rc=$?
+check "funcontrol: probe pass -> exit 0" test "$rc" = 0
+check "funcontrol: exactly one run -d" test "$(grep -c '^run -d' "$T/podman.log")" = 1
+pl=$(probe_line); dl=$(grep -n '^run -d' "$T/podman.log" | cut -d: -f1)
+check "funcontrol: run -d after the probe" test "${dl:-0}" -gt "${pl:-99}"
+rl=$(grep -n '^rm -f wi2579' "$T/podman.log" | head -n 1 | cut -d: -f1)
+check "funcontrol: its old container removed before the probe" test "${rl:-99}" -lt "${pl:-0}"
+check "funcontrol: probe carries the device flags in order" grep -q -- "--name comfyui-probe-[0-9]* $FLAGS localhost/wi1611-comfyui:0.34.6 python -c" "$T/podman.log"
+check "funcontrol: run -d carries the device flags in order" grep -q -- "^run -d --name wi2579 $FLAGS -p 127.0.0.1:7124:8188 " "$T/podman.log"
+check "funcontrol: EXTRA and arguments reach main.py" grep -q -- "--extra-model-paths-config /wi2579/extra_models.yaml --x1 --x2 --y1\$" "$T/podman.log"
+check "funcontrol: stale lock removed (probe passing)" lock_gone
+check "funcontrol: cleanup ran before the probe (probe passing)" cleanup_before_probe
+
 cat >"$T/fake-launch.sh" <<EOF
 #!/usr/bin/env bash
 echo "launched \$*" >"$T/launched"
@@ -199,6 +221,10 @@ mkdir -p "$T/alone"; cp "$REPO/character-art/prototypes/group-shot/run_container
 : >"$T/podman.log"; HOME=$home with_double bounded bash "$T/alone/run_container.sh" >"$T/out" 2>&1; rc=$?
 check "launcher alone: non-zero exit" test "$rc" != 0
 check "launcher alone: no podman call" test ! -s "$T/podman.log"
+cp "$HERE/funcontrol_container.sh" "$T/alone/"
+: >"$T/podman.log"; HOME=$home with_double bounded bash "$T/alone/funcontrol_container.sh" >"$T/out" 2>&1; rc=$?
+check "funcontrol alone: non-zero exit" test "$rc" != 0
+check "funcontrol alone: no podman call" test ! -s "$T/podman.log"
 : >"$T/podman.log"; with_double bounded bash "$HERE/preflight.sh" -- "$T/fake-launch.sh" >"$T/out" 2>&1; rc=$?
 check "wrapper without --checkout: usage status" test "$rc" = "$COMFYUI_EXIT_USAGE"
 check "wrapper without --checkout: no podman call" test ! -s "$T/podman.log"
@@ -242,10 +268,10 @@ others=$(find "$HERE" -type f ! -name preflight.sh ! -name test_preflight.sh -pr
 check "flags: none in the rest of tools/comfyui-container" bash -c "[ -z '$others' ] || ! grep -lE '/dev/kfd|HSA_ENABLE_SDMA' $others"
 # The regex sees only calls written as bash with the script's path quoted from $REPO, $T/alone or $HERE.
 # shellcheck disable=SC2016
-re='bash "\$(REPO/character-art/prototypes/group-shot|T/alone)/run_container\.sh"|bash "\$HERE/preflight\.sh"'
+re='bash "\$(REPO/character-art/prototypes/group-shot|T/alone)/(run|funcontrol)_container\.sh"|bash "\$HERE/(preflight|funcontrol_container)\.sh"'
 calls=$(grep -E "$re" "$HERE/test_preflight.sh")
-check "deadline: every wrapper and launcher call is bounded (6 sites)" \
-  test "$(grep -c . <<<"$calls"):$(grep -c 'with_double bounded bash' <<<"$calls")" = 6:6
+check "deadline: every wrapper and launcher call is bounded (8 sites)" \
+  test "$(grep -c . <<<"$calls"):$(grep -c 'with_double bounded bash' <<<"$calls")" = 8:8
 if [ -n "${RUNBOOK-}" ]; then
   step4=$(sed -n '/^4\. \*\*Launch\*\*/,/^5\. /p' "$RUNBOOK")
   check "flags: runbook step 4 found" test -n "$step4"
