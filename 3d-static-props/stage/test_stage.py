@@ -373,6 +373,27 @@ if not FAST:
         check("the provisional record is carried unchanged", canonical(side["provisional"]) == canonical(prov))
         check("its LODs, collision and sidecar are written", all(os.path.exists(os.path.join(out, f)) for f in
               ("can_lod0.glb", "can_lod1.glb", "can_lod2.glb", "can.collision.json")))
+        # the gate counts the collision mesh in memory and never reads the file, so a file written empty passes it
+        try:
+            cdoc = json.load(open(os.path.join(out, "can.collision.json")))
+        except (OSError, ValueError) as e:
+            cdoc = {"error": f"{type(e).__name__}: {e}"}
+        acc = next((t for t in side["arms_tried"] if t["arm"] == side.get("accepted_arm")), {})
+        want = (acc.get("collision") or {}).get("triangles", 0)
+        tris, verts, bounds = cdoc.get("triangles") or [], cdoc.get("vertices") or [], cdoc.get("bounds")
+        v = np.asarray(verts, float).reshape(-1, 3) if verts else np.zeros((0, 3))
+        check("its collision file holds the recorded triangles in the glb's frame, each index within its vertices",
+              cdoc.get("frame") == "glb (y up), yards" and want > 0 and len(tris) == 3 * want
+              and 0 <= min(tris) and max(tris) < len(v),
+              f"record {want} triangles, file {len(tris)} indices {len(v)} vertices {cdoc.get('frame') or cdoc}")
+        lo = bounds.get("min") if isinstance(bounds, dict) else None
+        hi = bounds.get("max") if isinstance(bounds, dict) else None
+        check("its bounds are its vertices' extremes",
+              len(v) > 0 and lo == v.min(0).tolist() and hi == v.max(0).tolist(), f"bounds {bounds}")
+        check("and stand where the can does, y up: foot at 0, 1 tall, 1 across",
+              lo is not None and hi is not None and len(lo) == 3 and len(hi) == 3 and abs(lo[1]) <= 0.001
+              and abs(hi[1] - 1.0) <= 0.01 and all(abs(lo[i] + 0.5) <= 0.005 and abs(hi[i] - 0.5) <= 0.005 for i in (0, 2)),
+              f"bounds {bounds}")
 
     # a round category's source the lathe cannot carry (no axis with circular cross-sections) is refused,
     # where the generic arm would have accepted it faceted
@@ -455,6 +476,28 @@ if not FAST:
     check("a speck under 1 % of the area is debris: the generic arm drops it and is accepted",
           r.returncode == 0 and side.get("accepted_arm") == "generic" and gen.get("blender", {}).get("debris_islands_dropped", 0) >= 1,
           (r.stdout + r.stderr)[-300:])
+
+    # a 0.5 cube from z 0.12345 over a speck from z 0. Normalised, the speck's bottom is at 0 and the prop doubles; the
+    # speck is under the area floor, so the parts arm builds the cube alone as a box whose bottom is at 0.2469. A round
+    # height would not catch a lift rounded to the millimetre
+    stilt = os.path.join(TMP, "stilt.glb")
+    export_yup(trimesh.util.concatenate([cube(0.5, (0, 0, 0.37345)), cube(0.01, (0, 0, 0.005))]), stilt)
+    json.dump(lane, open(stilt + ".lane.json", "w"))
+    json.dump({"categories": {"stilt": {"class": "small detailed", "governing": "horizontal", "size": 1.0, "budget": 300,
+                                        "texture": 256}}}, open(os.path.join(TMP, "stilt.json"), "w"))
+    out = os.path.join(TMP, "stilt_out")
+    r = subprocess.run([sys.executable, os.path.join(HERE, "stage.py"), stilt, "--category", "stilt", "--table",
+                        os.path.join(TMP, "stilt.json"), "--rig", rig, "--out", out], capture_output=True, text=True)
+    f = os.path.join(out, "stilt.stage.json")
+    side = json.load(open(f)) if os.path.exists(f) else {}
+    par = next((t for t in side.get("arms_tried", []) if t["arm"] == "parts"), {})
+    lifted = (par.get("blender") or {}).get("foot_lifted")
+    foot_row = ((par.get("gate") or {}).get("foot_on_ground") or {}).get("value")
+    detail = (f"exit {r.returncode} {[(t['arm'], t.get('failed')) for t in side.get('arms_tried', [])]} "
+              f"foot_lifted {lifted} foot {foot_row} {(r.stdout + r.stderr)[-200:]}")
+    check("a box over a dropped speck is lifted by exactly its height: the parts arm's foot_lifted is -0.2469",
+          lifted == -0.2469, detail)
+    check("and its lifted foot reads 0.0", foot_row == 0.0, detail)
 
     # 1,000 separate cubes: the collapse leaves 1,000 islands, none over 0.13 % of the area, so the debris rule
     # (under 0.5 %) drops them all and the rebuild has no faces
