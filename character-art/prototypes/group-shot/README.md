@@ -10,7 +10,8 @@ Promoting the winning route into `../harness/` is a normal Plan, informed by the
 extension of this directory.
 
 ```
-bash run_container.sh                       # on ai2: reuses WI 1611's image unchanged
+bash run_container.sh                       # on ai2, with ../../../tools/comfyui-container/preflight.sh copied
+                                            # beside it: GPU probe first, then WI 1611's image unchanged
 python3 run_routes.py --root out --input-dir ~/wi1626/input \
                       --server http://127.0.0.1:7126 --routes 1,2,3,4
 python3 sheets.py sheets out/route4/s5101_scored.png   # view + two native-resolution head bands

@@ -63,6 +63,10 @@ Legend: ⚪ not started · 🟡 in progress · 🟢 repeatable harness exists
   commit (committed, uncommitted, or untracked); with no commit it uses the upstream branch.
   `--ignored DIR` adds the ignored media under DIR (clips, since `*.mp4` is gitignored), which a push
   does not carry.
+- **Start a ComfyUI container of the WI 1611 image on `ai2` through the preflight.**
+  [`tools/comfyui-container/preflight.sh`](tools/comfyui-container/preflight.sh) removes a dead container's empty
+  database lock and runs a bare-container GPU probe with the launch's device flags; it refuses to start ComfyUI, with
+  recovery steps, when the probe fails. A launcher sources it, or runs behind it as a wrapper.
 - **Prompt a model? Read its skill first.** Per-model prompting/usage guides live in
   [`skills/`](skills/) — one per model we drive (Wan2.2 i2v, Z-Image, ACE-Step 1.5, …), capturing the
   wording, settings, and traps already paid for. Add a skill when a new model is validated in-repo.
