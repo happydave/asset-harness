@@ -71,8 +71,7 @@ def token_window(img: Image.Image) -> tuple[int, int, int, int]:
 
 
 def render_token(image: Image.Image, spec: TokenSpec) -> bytes:
-    """Frame the figure's head and upper body, resize to the spec and encode. Never composites a
-    border.
+    """Frame the figure, resize to the spec and encode. Never composites a border.
 
     No border is drawn in any path, not only the ring path: a baked border cannot be removed
     downstream, and the VTT draws its own.
