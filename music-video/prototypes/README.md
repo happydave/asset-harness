@@ -58,6 +58,8 @@ paths = comfy_client.run_job(server, graph, out_stem, kinds=("videos",), backsto
   failure is caught and the batch continues.
 - **`generate_clip.py`** — Wan2.2 i2v; its defaults **are** the delivered recipe (two-stage 2/2 split, both
   LoRAs, fp8, 1280×720 × 33 f). `--fp16` is the precision-sensitive exception, 3× slower.
+  `--no-lora`, `--high-steps` and `--last-image` serve the licence lane (`skills/prompting-wan-i2v`);
+  **`test_generate_clip.py`** — 74 checks, all faked.
   **`generate_still.py`** — opaque Z-Image text-to-image. **`generate_song.py`** — ACE-Step 1.5
   song-with-lyrics. All three use `comfy_client`.
 - **`generate_clip_single.py`** — an **abandoned** single-expert Wan variant, kept as a record of the
