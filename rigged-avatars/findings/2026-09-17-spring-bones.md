@@ -90,5 +90,5 @@ what catches a misplaced collider.
 
 ## Samples
 
-[`samples-2026-09-17-spring-bones/`](samples-2026-09-17-spring-bones/) — the VRM 1.0 file (now the gate's
-test fixture), manifest, evidence JSON, contact sheet and gate report.
+[`samples-2026-09-17-spring-bones/`](samples-2026-09-17-spring-bones/) — the VRM 1.0 file (the gate's test fixture
+until 2026-12-01, when WI 1528 replaced it with `prototypes/vrm_gate/fixture/`), manifest, evidence JSON, contact sheet and gate report.
