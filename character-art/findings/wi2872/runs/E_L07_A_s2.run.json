@@ -1,0 +1,44 @@
+{
+  "name": "E_L07_A_s2",
+  "prompt_id": "5d10bc65-16c2-4cfc-97a4-5fb263e33766",
+  "graph": {
+    "30": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "L07_A_s2.png"
+      }
+    },
+    "31": {
+      "class_type": "Canny",
+      "inputs": {
+        "image": [
+          "30",
+          0
+        ],
+        "low_threshold": 0.4,
+        "high_threshold": 0.8
+      }
+    },
+    "20": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "31",
+          0
+        ],
+        "filename_prefix": "wi2872/E_L07_A_s2"
+      }
+    }
+  },
+  "exec_seconds": 0.106,
+  "client_seconds": 1.0,
+  "cached_nodes": [],
+  "outputs": [
+    {
+      "filename": "E_L07_A_s2_00001_.png",
+      "subfolder": "wi2872",
+      "type": "output"
+    }
+  ],
+  "finished": "2026-12-01T10:06:04-0700"
+}

@@ -1,0 +1,3 @@
+wi2872:
+    base_path: /home/notdave/wi2872/models
+    model_patches: model_patches/

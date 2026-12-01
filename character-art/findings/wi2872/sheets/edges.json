@@ -1,0 +1,110 @@
+{
+  "determinism_vs_wi1607": {
+    "P_turbo_A_s2": 0.0,
+    "B_s2": 0.0
+  },
+  "control_edge_pixels": {
+    "A": 7224,
+    "B": 17464
+  },
+  "control_A_vs_wi1607_control": true,
+  "P_turbo_A_s2": {
+    "edge_pixels": 4410,
+    "vs_A": {
+      "recall_3px": 0.568,
+      "precision_3px": 0.873
+    },
+    "vs_B": {
+      "recall_3px": 0.1044,
+      "precision_3px": 0.363
+    }
+  },
+  "B_s2": {
+    "edge_pixels": 13111,
+    "vs_A": {
+      "recall_3px": 0.1066,
+      "precision_3px": 0.0642
+    },
+    "vs_B": {
+      "recall_3px": 0.1038,
+      "precision_3px": 0.1394
+    }
+  },
+  "B_s3": {
+    "edge_pixels": 16420,
+    "vs_A": {
+      "recall_3px": 0.2518,
+      "precision_3px": 0.1186
+    },
+    "vs_B": {
+      "recall_3px": 0.1739,
+      "precision_3px": 0.1903
+    }
+  },
+  "F10_A_s2": {
+    "edge_pixels": 9860,
+    "vs_A": {
+      "recall_3px": 0.7849,
+      "precision_3px": 0.5817
+    },
+    "vs_B": {
+      "recall_3px": 0.1842,
+      "precision_3px": 0.2957
+    }
+  },
+  "F07_A_s2": {
+    "edge_pixels": 11259,
+    "vs_A": {
+      "recall_3px": 0.5332,
+      "precision_3px": 0.3515
+    },
+    "vs_B": {
+      "recall_3px": 0.1555,
+      "precision_3px": 0.2173
+    }
+  },
+  "F10_A_s3": {
+    "edge_pixels": 9573,
+    "vs_A": {
+      "recall_3px": 0.7955,
+      "precision_3px": 0.6309
+    },
+    "vs_B": {
+      "recall_3px": 0.1693,
+      "precision_3px": 0.2924
+    }
+  },
+  "F10_B_s2": {
+    "edge_pixels": 16219,
+    "vs_A": {
+      "recall_3px": 0.2591,
+      "precision_3px": 0.1186
+    },
+    "vs_B": {
+      "recall_3px": 0.7124,
+      "precision_3px": 0.7288
+    }
+  },
+  "L10_A_s2": {
+    "edge_pixels": 24888,
+    "vs_A": {
+      "recall_3px": 0.7928,
+      "precision_3px": 0.258
+    },
+    "vs_B": {
+      "recall_3px": 0.2693,
+      "precision_3px": 0.1886
+    }
+  },
+  "L07_A_s2": {
+    "edge_pixels": 10500,
+    "vs_A": {
+      "recall_3px": 0.4928,
+      "precision_3px": 0.3597
+    },
+    "vs_B": {
+      "recall_3px": 0.1346,
+      "precision_3px": 0.2055
+    }
+  }
+}

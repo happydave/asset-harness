@@ -19,16 +19,25 @@ seed frames for [`prompting-wan-i2v`](../prompting-wan-i2v/SKILL.md), or standal
 | Steps / cfg | 28 / 4.0 (vendor range 28–50; `generate_still.py`'s `base` default; its `zanime` stays at 20, unmeasured) |
 | Sampler / shift | euler / simple, ModelSamplingAuraFlow shift 3.0 |
 | Encoder / VAE | `qwen_3_4b` (type `lumina2`) / `ae` |
-| Output | opaque RGB — **no ControlNet, no matte tail** |
+| Output | opaque RGB — no matte tail |
 
-**ControlNet means Turbo.** The Fun ControlNet on `ai2`, `Z-Image-Turbo-Fun-Controlnet-Union-2.1-2602-8steps`
-(6.7 GB, `model_patches/`, core `ModelPatchLoader` + `ZImageFunControlnet`), is trained for Turbo: on Turbo at 8–9
-steps it follows its control image, and on Base it gives a field of noise at cfg 4 and at cfg 1. So, with what is installed, every posed,
-blocked-out or layout-controlled image is a Turbo image. Its repository, `alibaba-pai/Z-Image-Turbo-Fun-Controlnet-Union-2.1`,
-also holds the 2601 generation (adds Scribble) and 2602 (adds Gray; the newest), Tile models, and **Lite** variants
-(about 2.0 GB; the card says 1.9 GB) that control more weakly. `control_context_scale` 0.65–1.00, 8 steps. Alibaba
-PAI publishes a separate Base ControlNet, `alibaba-pai/Z-Image-Fun-Controlnet-Union-2.1`, which is not installed or
-tested here.
+**Each model has its own ControlNet.** The Turbo file on Base gives noise; the Base file on Turbo is untested. Both load with the core nodes `ModelPatchLoader` +
+`ZImageFunControlnet` (ComfyUI 0.22.0 recognises them by their keys; the vendor's cards name only VideoX-Fun).
+
+- **Base:** `alibaba-pai/Z-Image-Fun-Controlnet-Union-2.1` (apache-2.0; on `ai2` in `~notdave/wi2872/models/model_patches/`,
+  outside the shared tree, so a run adds it with `--extra-model-paths-config`): full (6.7 GB) and lite (2.0 GB). At
+  Base's own 28 steps / cfg 4 it follows a canny control and the image stays a Base image: negatives work and seeds
+  still vary inside the layout. Strength (`control_context_scale`, vendor range 0.65–1.00) **1.0 on the full file** for
+  layout (canny recall 0.78–0.80 against Base's 0.11 without control), though it paints clearly softer than Base
+  alone; **0.7** when finish matters more than exact edges (recall about 0.5, only slightly softer than Base alone).
+  Lite at 1.0 follows as closely but comes out over-saturated yellow with heavy outlined stonework; lite at 0.7 is
+  softer than full at 0.7. Prefer the full file. Cost at 1280×720: about 58 s with full, 44 s with lite, against 37 s.
+- **Turbo:** `alibaba-pai/Z-Image-Turbo-Fun-Controlnet-Union-2.1`, the `…-2602-8steps` file in the shared
+  `model_patches/` (8–9 steps, cfg 1, about 15 s). On Base it gives a field of noise at cfg 4 and at cfg 1.
+
+Tested with canny on one painterly interior (two seeds, two control images); pose, depth and other modes are
+untested here. The Turbo repository also holds the 2601 generation (adds Scribble), 2602 (adds Gray; the newest),
+Tile models, and Lite variants (about 2.0 GB; the card says 1.9 GB) that control more weakly.
 
 **A Base still costs about 37 s at 1280×720 and 41 s at 832×1216 on `ai2`'s R9700 at 28 steps** (27 s and 30 s
 at 20 steps; add about 9 s for the first still after a model load). Size a batch as N × that per shot: ten
@@ -38,8 +47,8 @@ candidates for a shot is about six minutes, not seconds.
 *High*, and Turbo alone had the RL post-train. What Turbo lacks is **variety and negative control**: diversity is
 rated *Low* by design, it runs at cfg 1 (`guidance_scale` 0), so negatives do nothing, and different seeds give the
 same face, pose and room. Use **Base** when the job is variety across seeds or a negative must bite (excluding text,
-photoreal), **Turbo** (9 steps, cfg 1, about 9 s a still) for one image iterated by its prompt, and whenever a
-ControlNet is in the graph (above). To vary Turbo, vary the prompt, not the seed.
+photoreal), including a posed or layout-controlled image (Base's own ControlNet, above), and **Turbo** (9 steps,
+cfg 1, about 9 s a still) for one image iterated by its prompt. To vary Turbo, vary the prompt, not the seed.
 
 Do not chain Base into Turbo (a Base latent finished by Turbo at denoise 0.35–0.55): it keeps Base's variety but adds
 blotchy skin, a graphic look and legible stray numerals, and beat Base alone at no denoise tested.
@@ -83,7 +92,7 @@ become matte requirements rather than style choices:
 | Negating "cluttered background" for an establishing shot | Leave it out; describe fullness positively |
 | "Turbo is lower quality" | Turbo's quality is rated higher; choose by variety and negatives (Recipe) |
 | Rolling Turbo seeds for variety | Vary the prompt, or use Base |
-| A ControlNet on Base | ControlNet graphs are Turbo graphs |
+| The Turbo ControlNet on Base | Base takes its own ControlNet, `Z-Image-Fun-Controlnet-Union-2.1` (Recipe) |
 | `(word:1.2)` for emphasis | Say it in words, early in the prompt |
 | Matted / RGBA output for i2v | Opaque RGB full scene |
 | 20 steps | 28: at 20, figures stay unresolved and prompt details drop; 36 added nothing visible in four tests |
@@ -100,6 +109,7 @@ findings entry. Matted icons: `../../2d/prototypes/generate_emoji.py` and
 `../../2d/findings/2026-09-01-world-of-magic-emoji.md`. Prompt hygiene:
 `../../music-video/license-lane.md`. Steps, seconds per still, the handoff, weighting and ControlNet on Base:
 `../../character-art/findings/wi1607/` (tickets WI 1607 `spike.md`, 2026-12-01; WI 924's finding F1 for ControlNet
-on Base at cfg 1). Vendor ratings and ControlNet variants: the Z-Image GitHub README's model zoo and the ControlNet
+on Base at cfg 1). The Base ControlNet: `../../character-art/findings/wi2872/` (tickets WI 2872 `spike.md`,
+2026-12-01). Vendor ratings and ControlNet variants: the Z-Image GitHub README's model zoo and the ControlNet
 cards, re-checked 2026-12-01 (tickets `docs/projects/asset-harness/research/web-research-zimage-vendor-recheck.md`).
 Photographic negatives: tickets WI 1591 round 1.

@@ -1,0 +1,154 @@
+[32m[INFO][0m setup plugin alembic.autogenerate.schemas
+[32m[INFO][0m setup plugin alembic.autogenerate.tables
+[32m[INFO][0m setup plugin alembic.autogenerate.types
+[32m[INFO][0m setup plugin alembic.autogenerate.constraints
+[32m[INFO][0m setup plugin alembic.autogenerate.defaults
+[32m[INFO][0m setup plugin alembic.autogenerate.comments
+[32m[INFO][0m Adding extra search path model_patches /home/notdave/wi2872/models/model_patches
+[32m[INFO][0m Setting output directory to: /home/notdave/wi2872/output
+[32m[INFO][0m Setting input directory to: /home/notdave/wi2872/input
+[32m[INFO][0m Setting user directory to: /home/notdave/wi2872/user
+/opt/amdgpu/share/libdrm/amdgpu.ids: No such file or directory
+/opt/amdgpu/share/libdrm/amdgpu.ids: No such file or directory
+[32m[INFO][0m Found comfy_kitchen backend cuda: {'available': True, 'disabled': True, 'unavailable_reason': None, 'capabilities': ['apply_rope', 'apply_rope1', 'apply_rope_split_half', 'apply_rope_split_half1', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'gemv_awq_w4a16', 'quantize_mxfp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8', 'quantize_svdquant_w4a4', 'scaled_mm_svdquant_w4a4', 'stochastic_rounding_fp8']}
+[32m[INFO][0m Found comfy_kitchen backend eager: {'available': True, 'disabled': False, 'unavailable_reason': None, 'capabilities': ['apply_rope', 'apply_rope1', 'apply_rope_split_half', 'apply_rope_split_half1', 'dequantize_mxfp8', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'gemv_awq_w4a16', 'quantize_mxfp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8', 'quantize_svdquant_w4a4', 'scaled_mm_mxfp8', 'scaled_mm_nvfp4', 'scaled_mm_svdquant_w4a4', 'stochastic_rounding_fp8']}
+[32m[INFO][0m Found comfy_kitchen backend triton: {'available': True, 'disabled': True, 'unavailable_reason': None, 'capabilities': ['apply_rope', 'apply_rope1', 'apply_rope_split_half', 'apply_rope_split_half1', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'quantize_mxfp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8']}
+[32m[INFO][0m Checkpoint files will always be loaded safely.
+[32m[INFO][0m Total VRAM 32624 MB, total RAM 94167 MB
+[32m[INFO][0m pytorch version: 2.10.0+rocm7.0
+[32m[INFO][0m Set: torch.backends.cudnn.enabled = False for better AMD performance.
+[32m[INFO][0m AMD arch: gfx1201
+[32m[INFO][0m ROCm version: (7, 0)
+[32m[INFO][0m Set vram state to: NORMAL_VRAM
+[32m[INFO][0m Device: cuda:0 AMD Radeon Graphics : native
+[32m[INFO][0m Device: cuda:1 AMD Ryzen 9 9950X3D 16-Core Processor : native
+[32m[INFO][0m Using async weight offloading with 2 streams
+[32m[INFO][0m Enabled pinned memory 84750.0
+[32m[INFO][0m Using pytorch attention
+[32m[INFO][0m Python version: 3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]
+[32m[INFO][0m ComfyUI version: 0.22.0
+[32m[INFO][0m comfy-aimdo version: 0.4.5
+[32m[INFO][0m comfy-kitchen version: 0.2.10
+[32m[INFO][0m Setting temp directory to: /home/notdave/wi2872/temp/temp
+[32m[INFO][0m comfyui-frontend-package version: 1.44.19
+[32m[INFO][0m comfyui-workflow-templates version: 0.9.91
+[32m[INFO][0m comfyui-embedded-docs version: 0.5.1
+[32m[INFO][0m comfy-kitchen version: 0.2.10
+[32m[INFO][0m comfy-aimdo version: 0.4.5
+[32m[INFO][0m [Prompt Server] web root: /opt/comfyui-env/lib/python3.12/site-packages/comfyui_frontend_package/static
+[32m[INFO][0m Asset seeder disabled
+[32m[INFO][0m Skipping loading of custom nodes
+[32m[INFO][0m Context impl SQLiteImpl.
+[32m[INFO][0m Will assume non-transactional DDL.
+[1m[31m[ERROR][0m Failed to initialize database. Please ensure you have installed the latest requirements. If the error persists, please report this as in future the database will be required: [Errno 13] Permission denied: '/opt/comfyui/user/comfyui.db.lock'
+[32m[INFO][0m Using RAM pressure cache.
+[32m[INFO][0m Starting server
+
+[32m[INFO][0m To see the GUI go to: http://127.0.0.1:7124
+[32m[INFO][0m got prompt
+[32m[INFO][0m Using split attention in VAE
+[32m[INFO][0m Using split attention in VAE
+[32m[INFO][0m VAE load device: cuda:0, offload device: cpu, dtype: torch.bfloat16
+[32m[INFO][0m CLIP/text encoder model load device: cuda:0, offload device: cpu, current: cpu, dtype: torch.float16
+[32m[INFO][0m Requested to load ZImageTEModel_
+[32m[INFO][0m loaded completely; 30960.80 MB usable, 7672.25 MB loaded, full load: True
+[32m[INFO][0m model weight dtype torch.bfloat16, manual cast: None
+[32m[INFO][0m model_type FLOW
+[32m[INFO][0m Requested to load AutoencodingEngine
+[32m[INFO][0m loaded completely; 23188.97 MB usable, 159.87 MB loaded, full load: True
+[32m[INFO][0m Requested to load ZImage_Control
+[32m[INFO][0m Requested to load Lumina2
+[32m[INFO][0m loaded completely; 30729.30 MB usable, 6401.49 MB loaded, full load: True
+[32m[INFO][0m loaded completely; 24276.80 MB usable, 11739.54 MB loaded, full load: True
+  0%|          | 0/9 [00:00<?, ?it/s] 22%|██▏       | 2/9 [00:00<00:03,  2.08it/s] 33%|███▎      | 3/9 [00:01<00:04,  1.49it/s] 44%|████▍     | 4/9 [00:02<00:03,  1.29it/s] 56%|█████▌    | 5/9 [00:03<00:03,  1.20it/s] 67%|██████▋   | 6/9 [00:04<00:02,  1.15it/s] 78%|███████▊  | 7/9 [00:05<00:01,  1.12it/s] 89%|████████▉ | 8/9 [00:06<00:00,  1.10it/s]100%|██████████| 9/9 [00:07<00:00,  1.09it/s]100%|██████████| 9/9 [00:07<00:00,  1.19it/s]
+[32m[INFO][0m Requested to load AutoencodingEngine
+[32m[INFO][0m loaded completely; 21014.65 MB usable, 159.87 MB loaded, full load: True
+[32m[INFO][0m [32mPrompt executed in 21.52 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m model weight dtype torch.bfloat16, manual cast: None
+[32m[INFO][0m model_type FLOW
+[32m[INFO][0m Requested to load Lumina2
+[32m[INFO][0m loaded completely; 30645.30 MB usable, 11739.54 MB loaded, full load: True
+  0%|          | 0/28 [00:00<?, ?it/s]  4%|▎         | 1/28 [00:00<00:06,  4.29it/s]  7%|▋         | 2/28 [00:01<00:21,  1.23it/s] 11%|█         | 3/28 [00:02<00:24,  1.01it/s] 14%|█▍        | 4/28 [00:03<00:25,  1.08s/it] 18%|█▊        | 5/28 [00:05<00:26,  1.13s/it] 21%|██▏       | 6/28 [00:06<00:25,  1.16s/it] 25%|██▌       | 7/28 [00:07<00:24,  1.18s/it] 29%|██▊       | 8/28 [00:08<00:23,  1.19s/it] 32%|███▏      | 9/28 [00:09<00:22,  1.20s/it] 36%|███▌      | 10/28 [00:11<00:21,  1.21s/it] 39%|███▉      | 11/28 [00:12<00:20,  1.22s/it] 43%|████▎     | 12/28 [00:13<00:19,  1.22s/it] 46%|████▋     | 13/28 [00:14<00:18,  1.22s/it] 50%|█████     | 14/28 [00:16<00:17,  1.22s/it] 54%|█████▎    | 15/28 [00:17<00:15,  1.23s/it] 57%|█████▋    | 16/28 [00:18<00:14,  1.23s/it] 61%|██████    | 17/28 [00:19<00:13,  1.23s/it] 64%|██████▍   | 18/28 [00:21<00:12,  1.23s/it] 68%|██████▊   | 19/28 [00:22<00:11,  1.23s/it] 71%|███████▏  | 20/28 [00:23<00:09,  1.23s/it] 75%|███████▌  | 21/28 [00:24<00:08,  1.24s/it] 79%|███████▊  | 22/28 [00:26<00:07,  1.24s/it] 82%|████████▏ | 23/28 [00:27<00:06,  1.24s/it] 86%|████████▌ | 24/28 [00:28<00:04,  1.24s/it] 89%|████████▉ | 25/28 [00:29<00:03,  1.24s/it] 93%|█████████▎| 26/28 [00:30<00:02,  1.24s/it] 96%|█████████▋| 27/28 [00:32<00:01,  1.24s/it]100%|██████████| 28/28 [00:33<00:00,  1.24s/it]100%|██████████| 28/28 [00:33<00:00,  1.20s/it]
+[32m[INFO][0m Requested to load AutoencodingEngine
+[32m[INFO][0m loaded completely; 21010.65 MB usable, 159.87 MB loaded, full load: True
+[32m[INFO][0m [32mPrompt executed in 40.51 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Requested to load Lumina2
+[32m[INFO][0m loaded completely; 30643.30 MB usable, 11739.54 MB loaded, full load: True
+  0%|          | 0/28 [00:00<?, ?it/s]  4%|▎         | 1/28 [00:00<00:06,  4.24it/s]  7%|▋         | 2/28 [00:01<00:21,  1.21it/s] 11%|█         | 3/28 [00:02<00:25,  1.02s/it] 14%|█▍        | 4/28 [00:03<00:26,  1.11s/it] 18%|█▊        | 5/28 [00:05<00:26,  1.16s/it] 21%|██▏       | 6/28 [00:06<00:26,  1.19s/it] 25%|██▌       | 7/28 [00:07<00:25,  1.20s/it] 29%|██▊       | 8/28 [00:08<00:24,  1.22s/it] 32%|███▏      | 9/28 [00:10<00:23,  1.23s/it] 36%|███▌      | 10/28 [00:11<00:22,  1.23s/it] 39%|███▉      | 11/28 [00:12<00:21,  1.24s/it] 43%|████▎     | 12/28 [00:13<00:19,  1.24s/it] 46%|████▋     | 13/28 [00:15<00:18,  1.24s/it] 50%|█████     | 14/28 [00:16<00:17,  1.24s/it] 54%|█████▎    | 15/28 [00:17<00:16,  1.24s/it] 57%|█████▋    | 16/28 [00:18<00:14,  1.24s/it] 61%|██████    | 17/28 [00:20<00:13,  1.24s/it] 64%|██████▍   | 18/28 [00:21<00:12,  1.24s/it] 68%|██████▊   | 19/28 [00:22<00:11,  1.24s/it] 71%|███████▏  | 20/28 [00:23<00:09,  1.24s/it] 75%|███████▌  | 21/28 [00:25<00:08,  1.24s/it] 79%|███████▊  | 22/28 [00:26<00:07,  1.24s/it] 82%|████████▏ | 23/28 [00:27<00:06,  1.24s/it] 86%|████████▌ | 24/28 [00:28<00:04,  1.24s/it] 89%|████████▉ | 25/28 [00:30<00:03,  1.24s/it] 93%|█████████▎| 26/28 [00:31<00:02,  1.24s/it] 96%|█████████▋| 27/28 [00:32<00:01,  1.24s/it]100%|██████████| 28/28 [00:33<00:00,  1.24s/it]100%|██████████| 28/28 [00:33<00:00,  1.21s/it]
+[32m[INFO][0m Requested to load AutoencodingEngine
+[32m[INFO][0m loaded completely; 21010.65 MB usable, 159.87 MB loaded, full load: True
+[32m[INFO][0m [32mPrompt executed in 37.53 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Requested to load ZImage_Control
+[32m[INFO][0m Requested to load Lumina2
+[32m[INFO][0m loaded completely; 30643.30 MB usable, 6401.49 MB loaded, full load: True
+[32m[INFO][0m loaded completely; 24190.80 MB usable, 11739.54 MB loaded, full load: True
+  0%|          | 0/28 [00:00<?, ?it/s]  4%|▎         | 1/28 [00:00<00:25,  1.05it/s]  7%|▋         | 2/28 [00:02<00:39,  1.53s/it] 11%|█         | 3/28 [00:04<00:42,  1.71s/it] 14%|█▍        | 4/28 [00:06<00:43,  1.80s/it] 18%|█▊        | 5/28 [00:08<00:42,  1.85s/it] 21%|██▏       | 6/28 [00:10<00:41,  1.87s/it] 25%|██▌       | 7/28 [00:12<00:39,  1.89s/it] 29%|██▊       | 8/28 [00:14<00:37,  1.90s/it] 32%|███▏      | 9/28 [00:16<00:36,  1.90s/it] 36%|███▌      | 10/28 [00:18<00:34,  1.91s/it] 39%|███▉      | 11/28 [00:20<00:32,  1.91s/it] 43%|████▎     | 12/28 [00:22<00:30,  1.91s/it] 46%|████▋     | 13/28 [00:23<00:28,  1.91s/it] 50%|█████     | 14/28 [00:25<00:26,  1.91s/it] 54%|█████▎    | 15/28 [00:27<00:24,  1.91s/it] 57%|█████▋    | 16/28 [00:29<00:22,  1.91s/it] 61%|██████    | 17/28 [00:31<00:21,  1.91s/it] 64%|██████▍   | 18/28 [00:33<00:19,  1.91s/it] 68%|██████▊   | 19/28 [00:35<00:17,  1.91s/it] 71%|███████▏  | 20/28 [00:37<00:15,  1.91s/it] 75%|███████▌  | 21/28 [00:39<00:13,  1.91s/it] 79%|███████▊  | 22/28 [00:41<00:11,  1.91s/it] 82%|████████▏ | 23/28 [00:43<00:09,  1.91s/it] 86%|████████▌ | 24/28 [00:45<00:07,  1.91s/it] 89%|████████▉ | 25/28 [00:46<00:05,  1.91s/it] 93%|█████████▎| 26/28 [00:48<00:03,  1.91s/it] 96%|█████████▋| 27/28 [00:50<00:01,  1.91s/it]100%|██████████| 28/28 [00:52<00:00,  1.91s/it]100%|██████████| 28/28 [00:52<00:00,  1.88s/it]
+[32m[INFO][0m Requested to load AutoencodingEngine
+[32m[INFO][0m loaded completely; 21010.65 MB usable, 159.87 MB loaded, full load: True
+[32m[INFO][0m [32mPrompt executed in 59.52 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Requested to load ZImage_Control
+[32m[INFO][0m Requested to load Lumina2
+[32m[INFO][0m loaded completely; 30643.30 MB usable, 6401.49 MB loaded, full load: True
+[32m[INFO][0m loaded completely; 24190.80 MB usable, 11739.54 MB loaded, full load: True
+  0%|          | 0/28 [00:00<?, ?it/s]  4%|▎         | 1/28 [00:00<00:25,  1.04it/s]  7%|▋         | 2/28 [00:02<00:39,  1.53s/it] 11%|█         | 3/28 [00:04<00:42,  1.71s/it] 14%|█▍        | 4/28 [00:06<00:43,  1.79s/it] 18%|█▊        | 5/28 [00:08<00:42,  1.84s/it] 21%|██▏       | 6/28 [00:10<00:40,  1.86s/it] 25%|██▌       | 7/28 [00:12<00:39,  1.88s/it] 29%|██▊       | 8/28 [00:14<00:37,  1.89s/it] 32%|███▏      | 9/28 [00:16<00:36,  1.90s/it] 36%|███▌      | 10/28 [00:18<00:34,  1.90s/it] 39%|███▉      | 11/28 [00:20<00:32,  1.90s/it] 43%|████▎     | 12/28 [00:22<00:30,  1.91s/it] 46%|████▋     | 13/28 [00:23<00:28,  1.91s/it] 50%|█████     | 14/28 [00:25<00:26,  1.91s/it] 54%|█████▎    | 15/28 [00:27<00:24,  1.91s/it] 57%|█████▋    | 16/28 [00:29<00:22,  1.91s/it] 61%|██████    | 17/28 [00:31<00:21,  1.91s/it] 64%|██████▍   | 18/28 [00:33<00:19,  1.91s/it] 68%|██████▊   | 19/28 [00:35<00:17,  1.91s/it] 71%|███████▏  | 20/28 [00:37<00:15,  1.91s/it] 75%|███████▌  | 21/28 [00:39<00:13,  1.91s/it] 79%|███████▊  | 22/28 [00:41<00:11,  1.91s/it] 82%|████████▏ | 23/28 [00:43<00:09,  1.91s/it] 86%|████████▌ | 24/28 [00:44<00:07,  1.91s/it] 89%|████████▉ | 25/28 [00:46<00:05,  1.91s/it] 93%|█████████▎| 26/28 [00:48<00:03,  1.91s/it] 96%|█████████▋| 27/28 [00:50<00:01,  1.91s/it]100%|██████████| 28/28 [00:52<00:00,  1.91s/it]100%|██████████| 28/28 [00:52<00:00,  1.88s/it]
+[32m[INFO][0m Requested to load AutoencodingEngine
+[32m[INFO][0m loaded completely; 21010.65 MB usable, 159.87 MB loaded, full load: True
+[32m[INFO][0m [32mPrompt executed in 57.69 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Requested to load ZImage_Control
+[32m[INFO][0m Requested to load Lumina2
+[32m[INFO][0m loaded completely; 30643.30 MB usable, 6401.49 MB loaded, full load: True
+[32m[INFO][0m loaded completely; 24190.80 MB usable, 11739.54 MB loaded, full load: True
+  0%|          | 0/28 [00:00<?, ?it/s]  4%|▎         | 1/28 [00:00<00:25,  1.05it/s]  7%|▋         | 2/28 [00:02<00:39,  1.52s/it] 11%|█         | 3/28 [00:04<00:42,  1.70s/it] 14%|█▍        | 4/28 [00:06<00:42,  1.79s/it] 18%|█▊        | 5/28 [00:08<00:42,  1.83s/it] 21%|██▏       | 6/28 [00:10<00:40,  1.86s/it] 25%|██▌       | 7/28 [00:12<00:39,  1.88s/it] 29%|██▊       | 8/28 [00:14<00:37,  1.89s/it] 32%|███▏      | 9/28 [00:16<00:36,  1.90s/it] 36%|███▌      | 10/28 [00:18<00:34,  1.90s/it] 39%|███▉      | 11/28 [00:20<00:32,  1.91s/it] 43%|████▎     | 12/28 [00:22<00:30,  1.91s/it] 46%|████▋     | 13/28 [00:23<00:28,  1.91s/it] 50%|█████     | 14/28 [00:25<00:26,  1.91s/it] 54%|█████▎    | 15/28 [00:27<00:24,  1.91s/it] 57%|█████▋    | 16/28 [00:29<00:22,  1.91s/it] 61%|██████    | 17/28 [00:31<00:21,  1.91s/it] 64%|██████▍   | 18/28 [00:33<00:19,  1.91s/it] 68%|██████▊   | 19/28 [00:35<00:17,  1.91s/it] 71%|███████▏  | 20/28 [00:37<00:15,  1.91s/it] 75%|███████▌  | 21/28 [00:39<00:13,  1.91s/it] 79%|███████▊  | 22/28 [00:41<00:11,  1.91s/it] 82%|████████▏ | 23/28 [00:43<00:09,  1.91s/it] 86%|████████▌ | 24/28 [00:44<00:07,  1.91s/it] 89%|████████▉ | 25/28 [00:46<00:05,  1.91s/it] 93%|█████████▎| 26/28 [00:48<00:03,  1.91s/it] 96%|█████████▋| 27/28 [00:50<00:01,  1.91s/it]100%|██████████| 28/28 [00:52<00:00,  1.91s/it]100%|██████████| 28/28 [00:52<00:00,  1.88s/it]
+[32m[INFO][0m Requested to load AutoencodingEngine
+[32m[INFO][0m loaded completely; 21010.65 MB usable, 159.87 MB loaded, full load: True
+[32m[INFO][0m [32mPrompt executed in 57.67 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Requested to load ZImage_Control
+[32m[INFO][0m Requested to load Lumina2
+[32m[INFO][0m loaded completely; 30643.30 MB usable, 6401.49 MB loaded, full load: True
+[32m[INFO][0m loaded completely; 24190.80 MB usable, 11739.54 MB loaded, full load: True
+  0%|          | 0/28 [00:00<?, ?it/s]  4%|▎         | 1/28 [00:00<00:25,  1.04it/s]  7%|▋         | 2/28 [00:02<00:39,  1.53s/it] 11%|█         | 3/28 [00:04<00:42,  1.70s/it] 14%|█▍        | 4/28 [00:06<00:42,  1.79s/it] 18%|█▊        | 5/28 [00:08<00:42,  1.83s/it] 21%|██▏       | 6/28 [00:10<00:40,  1.86s/it] 25%|██▌       | 7/28 [00:12<00:39,  1.88s/it] 29%|██▊       | 8/28 [00:14<00:37,  1.89s/it] 32%|███▏      | 9/28 [00:16<00:36,  1.90s/it] 36%|███▌      | 10/28 [00:18<00:34,  1.90s/it] 39%|███▉      | 11/28 [00:20<00:32,  1.91s/it] 43%|████▎     | 12/28 [00:22<00:30,  1.91s/it] 46%|████▋     | 13/28 [00:23<00:28,  1.91s/it] 50%|█████     | 14/28 [00:25<00:26,  1.91s/it] 54%|█████▎    | 15/28 [00:27<00:24,  1.91s/it] 57%|█████▋    | 16/28 [00:29<00:22,  1.91s/it] 61%|██████    | 17/28 [00:31<00:21,  1.91s/it] 64%|██████▍   | 18/28 [00:33<00:19,  1.92s/it] 68%|██████▊   | 19/28 [00:35<00:17,  1.92s/it] 71%|███████▏  | 20/28 [00:37<00:15,  1.92s/it] 75%|███████▌  | 21/28 [00:39<00:13,  1.92s/it] 79%|███████▊  | 22/28 [00:41<00:11,  1.92s/it] 82%|████████▏ | 23/28 [00:43<00:09,  1.91s/it] 86%|████████▌ | 24/28 [00:45<00:07,  1.91s/it] 89%|████████▉ | 25/28 [00:46<00:05,  1.91s/it] 93%|█████████▎| 26/28 [00:48<00:03,  1.91s/it] 96%|█████████▋| 27/28 [00:50<00:01,  1.91s/it]100%|██████████| 28/28 [00:52<00:00,  1.91s/it]100%|██████████| 28/28 [00:52<00:00,  1.88s/it]
+[32m[INFO][0m Requested to load AutoencodingEngine
+[32m[INFO][0m loaded completely; 21010.65 MB usable, 159.87 MB loaded, full load: True
+[32m[INFO][0m [32mPrompt executed in 57.78 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Requested to load ZImage_Control
+[32m[INFO][0m Requested to load Lumina2
+[32m[INFO][0m loaded completely; 30643.30 MB usable, 1923.20 MB loaded, full load: True
+[32m[INFO][0m loaded completely; 28705.10 MB usable, 11739.54 MB loaded, full load: True
+  0%|          | 0/28 [00:00<?, ?it/s]  4%|▎         | 1/28 [00:00<00:06,  4.29it/s]  7%|▋         | 2/28 [00:01<00:24,  1.05it/s] 11%|█         | 3/28 [00:03<00:29,  1.18s/it] 14%|█▍        | 4/28 [00:04<00:30,  1.28s/it] 18%|█▊        | 5/28 [00:06<00:30,  1.34s/it] 21%|██▏       | 6/28 [00:07<00:30,  1.37s/it] 25%|██▌       | 7/28 [00:08<00:29,  1.40s/it] 29%|██▊       | 8/28 [00:10<00:28,  1.41s/it] 32%|███▏      | 9/28 [00:11<00:26,  1.42s/it] 36%|███▌      | 10/28 [00:13<00:25,  1.43s/it] 39%|███▉      | 11/28 [00:14<00:24,  1.43s/it] 43%|████▎     | 12/28 [00:16<00:22,  1.44s/it] 46%|████▋     | 13/28 [00:17<00:21,  1.44s/it] 50%|█████     | 14/28 [00:19<00:20,  1.44s/it] 54%|█████▎    | 15/28 [00:20<00:18,  1.44s/it] 57%|█████▋    | 16/28 [00:21<00:17,  1.44s/it] 61%|██████    | 17/28 [00:23<00:15,  1.44s/it] 64%|██████▍   | 18/28 [00:24<00:14,  1.44s/it] 68%|██████▊   | 19/28 [00:26<00:12,  1.44s/it] 71%|███████▏  | 20/28 [00:27<00:11,  1.44s/it] 75%|███████▌  | 21/28 [00:29<00:10,  1.44s/it] 79%|███████▊  | 22/28 [00:30<00:08,  1.44s/it] 82%|████████▏ | 23/28 [00:31<00:07,  1.44s/it] 86%|████████▌ | 24/28 [00:33<00:05,  1.44s/it] 89%|████████▉ | 25/28 [00:34<00:04,  1.44s/it] 93%|█████████▎| 26/28 [00:36<00:02,  1.44s/it] 96%|█████████▋| 27/28 [00:37<00:01,  1.44s/it]100%|██████████| 28/28 [00:39<00:00,  1.44s/it]100%|██████████| 28/28 [00:39<00:00,  1.40s/it]
+[32m[INFO][0m Requested to load AutoencodingEngine
+[32m[INFO][0m loaded completely; 21010.65 MB usable, 159.87 MB loaded, full load: True
+[32m[INFO][0m [32mPrompt executed in 44.61 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Requested to load ZImage_Control
+[32m[INFO][0m Requested to load Lumina2
+[32m[INFO][0m loaded completely; 30643.30 MB usable, 1923.20 MB loaded, full load: True
+[32m[INFO][0m loaded completely; 28705.10 MB usable, 11739.54 MB loaded, full load: True
+  0%|          | 0/28 [00:00<?, ?it/s]  4%|▎         | 1/28 [00:00<00:06,  4.30it/s]  7%|▋         | 2/28 [00:01<00:24,  1.06it/s] 11%|█         | 3/28 [00:03<00:29,  1.17s/it] 14%|█▍        | 4/28 [00:04<00:30,  1.28s/it] 18%|█▊        | 5/28 [00:06<00:30,  1.34s/it] 21%|██▏       | 6/28 [00:07<00:30,  1.37s/it] 25%|██▌       | 7/28 [00:08<00:29,  1.39s/it] 29%|██▊       | 8/28 [00:10<00:28,  1.41s/it] 32%|███▏      | 9/28 [00:11<00:26,  1.42s/it] 36%|███▌      | 10/28 [00:13<00:25,  1.43s/it] 39%|███▉      | 11/28 [00:14<00:24,  1.43s/it] 43%|████▎     | 12/28 [00:16<00:22,  1.43s/it] 46%|████▋     | 13/28 [00:17<00:21,  1.44s/it] 50%|█████     | 14/28 [00:18<00:20,  1.44s/it] 54%|█████▎    | 15/28 [00:20<00:18,  1.44s/it] 57%|█████▋    | 16/28 [00:21<00:17,  1.44s/it] 61%|██████    | 17/28 [00:23<00:15,  1.44s/it] 64%|██████▍   | 18/28 [00:24<00:14,  1.44s/it] 68%|██████▊   | 19/28 [00:26<00:12,  1.44s/it] 71%|███████▏  | 20/28 [00:27<00:11,  1.44s/it] 75%|███████▌  | 21/28 [00:29<00:10,  1.44s/it] 79%|███████▊  | 22/28 [00:30<00:08,  1.44s/it] 82%|████████▏ | 23/28 [00:31<00:07,  1.44s/it] 86%|████████▌ | 24/28 [00:33<00:05,  1.44s/it] 89%|████████▉ | 25/28 [00:34<00:04,  1.44s/it] 93%|█████████▎| 26/28 [00:36<00:02,  1.44s/it] 96%|█████████▋| 27/28 [00:37<00:01,  1.44s/it]100%|██████████| 28/28 [00:39<00:00,  1.44s/it]100%|██████████| 28/28 [00:39<00:00,  1.40s/it]
+[32m[INFO][0m Requested to load AutoencodingEngine
+[32m[INFO][0m loaded completely; 21010.65 MB usable, 159.87 MB loaded, full load: True
+[32m[INFO][0m [32mPrompt executed in 43.76 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m [32mPrompt executed in 0.83 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m [32mPrompt executed in 0.10 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m [32mPrompt executed in 0.09 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m [32mPrompt executed in 0.12 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m [32mPrompt executed in 0.10 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m [32mPrompt executed in 0.10 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m [32mPrompt executed in 0.09 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m [32mPrompt executed in 0.14 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m [32mPrompt executed in 0.11 seconds[0m

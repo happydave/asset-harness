@@ -1,0 +1,44 @@
+{
+  "name": "E_P_turbo_A_s2",
+  "prompt_id": "1829a72f-51f2-4917-a16a-1069d21eb78b",
+  "graph": {
+    "30": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "P_turbo_A_s2.png"
+      }
+    },
+    "31": {
+      "class_type": "Canny",
+      "inputs": {
+        "image": [
+          "30",
+          0
+        ],
+        "low_threshold": 0.4,
+        "high_threshold": 0.8
+      }
+    },
+    "20": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "31",
+          0
+        ],
+        "filename_prefix": "wi2872/E_P_turbo_A_s2"
+      }
+    }
+  },
+  "exec_seconds": 0.832,
+  "client_seconds": 1.0,
+  "cached_nodes": [],
+  "outputs": [
+    {
+      "filename": "E_P_turbo_A_s2_00001_.png",
+      "subfolder": "wi2872",
+      "type": "output"
+    }
+  ],
+  "finished": "2026-12-01T10:05:56-0700"
+}

@@ -1,0 +1,1 @@
+1034098 sh -c ps -o pid=,args= -p $$ > ~/wi2872/logs/batch.pid; bash ~/wi2872/code/run_batch.sh
