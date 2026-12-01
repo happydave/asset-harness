@@ -1,0 +1,7 @@
+chest 1
+head 1
+knock 1
+static 1
+chest 2
+head 2
+knock 2

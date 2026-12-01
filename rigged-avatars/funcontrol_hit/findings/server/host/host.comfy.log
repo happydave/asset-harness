@@ -1,0 +1,159 @@
+[32m[INFO][0m setup plugin alembic.autogenerate.schemas
+[32m[INFO][0m setup plugin alembic.autogenerate.tables
+[32m[INFO][0m setup plugin alembic.autogenerate.types
+[32m[INFO][0m setup plugin alembic.autogenerate.constraints
+[32m[INFO][0m setup plugin alembic.autogenerate.defaults
+[32m[INFO][0m setup plugin alembic.autogenerate.comments
+[32m[INFO][0m Adding extra search path diffusion_models /home/notdave/wi2579/models/diffusion_models
+[32m[INFO][0m Setting output directory to: /home/notdave/wi2850/output
+[32m[INFO][0m Setting input directory to: /home/notdave/wi2850/input
+[32m[INFO][0m Setting user directory to: /home/notdave/wi2850/user
+/opt/amdgpu/share/libdrm/amdgpu.ids: No such file or directory
+/opt/amdgpu/share/libdrm/amdgpu.ids: No such file or directory
+[32m[INFO][0m Found comfy_kitchen backend eager: {'available': True, 'disabled': False, 'unavailable_reason': None, 'capabilities': ['apply_rope', 'apply_rope1', 'apply_rope_split_half', 'apply_rope_split_half1', 'dequantize_mxfp8', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'gemv_awq_w4a16', 'quantize_mxfp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8', 'quantize_svdquant_w4a4', 'scaled_mm_mxfp8', 'scaled_mm_nvfp4', 'scaled_mm_svdquant_w4a4', 'stochastic_rounding_fp8']}
+[32m[INFO][0m Found comfy_kitchen backend cuda: {'available': True, 'disabled': True, 'unavailable_reason': None, 'capabilities': ['apply_rope', 'apply_rope1', 'apply_rope_split_half', 'apply_rope_split_half1', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'gemv_awq_w4a16', 'quantize_mxfp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8', 'quantize_svdquant_w4a4', 'scaled_mm_svdquant_w4a4', 'stochastic_rounding_fp8']}
+[32m[INFO][0m Found comfy_kitchen backend triton: {'available': True, 'disabled': True, 'unavailable_reason': None, 'capabilities': ['apply_rope', 'apply_rope1', 'apply_rope_split_half', 'apply_rope_split_half1', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'quantize_mxfp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8']}
+[32m[INFO][0m Checkpoint files will always be loaded safely.
+[32m[INFO][0m Total VRAM 32624 MB, total RAM 94167 MB
+[32m[INFO][0m pytorch version: 2.10.0+rocm7.0
+[32m[INFO][0m Set: torch.backends.cudnn.enabled = False for better AMD performance.
+[32m[INFO][0m AMD arch: gfx1201
+[32m[INFO][0m ROCm version: (7, 0)
+[32m[INFO][0m Set vram state to: NORMAL_VRAM
+[32m[INFO][0m Device: cuda:0 AMD Radeon Graphics : native
+[32m[INFO][0m Device: cuda:1 AMD Ryzen 9 9950X3D 16-Core Processor : native
+[32m[INFO][0m Using async weight offloading with 2 streams
+[32m[INFO][0m Enabled pinned memory 84750.0
+[32m[INFO][0m Using pytorch attention
+[32m[INFO][0m Python version: 3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]
+[32m[INFO][0m ComfyUI version: 0.22.0
+[32m[INFO][0m comfy-aimdo version: 0.4.5
+[32m[INFO][0m comfy-kitchen version: 0.2.10
+[32m[INFO][0m Setting temp directory to: /home/notdave/wi2850/temp/temp
+[32m[INFO][0m comfyui-frontend-package version: 1.44.19
+[32m[INFO][0m comfyui-workflow-templates version: 0.9.91
+[32m[INFO][0m comfyui-embedded-docs version: 0.5.1
+[32m[INFO][0m comfy-kitchen version: 0.2.10
+[32m[INFO][0m comfy-aimdo version: 0.4.5
+[32m[INFO][0m [Prompt Server] web root: /opt/comfyui-env/lib/python3.12/site-packages/comfyui_frontend_package/static
+[32m[INFO][0m Asset seeder disabled
+[32m[INFO][0m Skipping loading of custom nodes
+[32m[INFO][0m Context impl SQLiteImpl.
+[32m[INFO][0m Will assume non-transactional DDL.
+[1m[31m[ERROR][0m Failed to initialize database. Please ensure you have installed the latest requirements. If the error persists, please report this as in future the database will be required: [Errno 13] Permission denied: '/opt/comfyui/user/comfyui.db.lock'
+[32m[INFO][0m Using RAM pressure cache.
+[32m[INFO][0m Starting server
+
+[32m[INFO][0m To see the GUI go to: http://127.0.0.1:7124
+[32m[INFO][0m got prompt
+[32m[INFO][0m Using split attention in VAE
+[32m[INFO][0m Using split attention in VAE
+[32m[INFO][0m VAE load device: cuda:0, offload device: cpu, dtype: torch.bfloat16
+[32m[INFO][0m Found quantization metadata version 1
+[32m[INFO][0m Using MixedPrecisionOps for text encoder
+[32m[INFO][0m CLIP/text encoder model load device: cuda:0, offload device: cpu, current: cpu, dtype: torch.float16
+[32m[INFO][0m Requested to load WanTEModel
+[32m[INFO][0m loaded completely; 31340.80 MB usable, 6419.48 MB loaded, full load: True
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m loaded completely; 30671.42 MB usable, 242.03 MB loaded, full load: True
+[32m[INFO][0m Found quantization metadata version 1
+[32m[INFO][0m Detected mixed precision quantization
+[32m[INFO][0m Using mixed precision operations
+[32m[INFO][0m Native ops: float8_e5m2, float8_e4m3fn , emulated ops: nvfp4, mxfp8
+[32m[INFO][0m model weight dtype torch.float16, manual cast: torch.float16
+[32m[INFO][0m model_type FLOW
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m loaded completely; 29113.89 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/8 [00:00<?, ?it/s] 12%|█▎        | 1/8 [00:04<00:34,  4.98s/it] 25%|██▌       | 2/8 [00:18<01:00, 10.01s/it] 38%|███▊      | 3/8 [00:32<00:58, 11.65s/it] 50%|█████     | 4/8 [00:45<00:49, 12.41s/it] 62%|██████▎   | 5/8 [00:59<00:38, 12.82s/it] 75%|███████▌  | 6/8 [01:12<00:26, 13.08s/it] 88%|████████▊ | 7/8 [01:26<00:13, 13.24s/it]100%|██████████| 8/8 [01:39<00:00, 13.34s/it]100%|██████████| 8/8 [01:39<00:00, 12.49s/it]
+[32m[INFO][0m Found quantization metadata version 1
+[32m[INFO][0m Detected mixed precision quantization
+[32m[INFO][0m Using mixed precision operations
+[32m[INFO][0m Native ops: float8_e5m2, float8_e4m3fn , emulated ops: nvfp4, mxfp8
+[32m[INFO][0m model weight dtype torch.float16, manual cast: torch.float16
+[32m[INFO][0m model_type FLOW
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m loaded completely; 28941.89 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/12 [00:00<?, ?it/s]  8%|▊         | 1/12 [00:04<00:52,  4.75s/it] 17%|█▋        | 2/12 [00:18<01:39,  9.94s/it] 25%|██▌       | 3/12 [00:31<01:44, 11.59s/it] 33%|███▎      | 4/12 [00:45<01:38, 12.37s/it] 42%|████▏     | 5/12 [00:59<01:29, 12.80s/it] 50%|█████     | 6/12 [01:12<01:18, 13.06s/it] 58%|█████▊    | 7/12 [01:26<01:06, 13.22s/it] 67%|██████▋   | 8/12 [01:39<00:53, 13.33s/it] 75%|███████▌  | 9/12 [01:53<00:40, 13.40s/it] 83%|████████▎ | 10/12 [02:06<00:26, 13.45s/it] 92%|█████████▏| 11/12 [02:20<00:13, 13.48s/it]100%|██████████| 12/12 [02:33<00:00, 13.49s/it]100%|██████████| 12/12 [02:33<00:00, 12.82s/it]
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m loaded completely; 26197.97 MB usable, 242.03 MB loaded, full load: True
+[32m[INFO][0m [32mPrompt executed in 292.94 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Requested to load WanTEModel
+[32m[INFO][0m loaded completely; 30708.80 MB usable, 6419.48 MB loaded, full load: True
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m loaded completely; 30385.42 MB usable, 242.03 MB loaded, full load: True
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m loaded completely; 28939.89 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/8 [00:00<?, ?it/s] 12%|█▎        | 1/8 [00:04<00:33,  4.75s/it] 25%|██▌       | 2/8 [00:18<00:59,  9.96s/it] 38%|███▊      | 3/8 [00:31<00:58, 11.62s/it] 50%|█████     | 4/8 [00:45<00:49, 12.39s/it] 62%|██████▎   | 5/8 [00:59<00:38, 12.82s/it] 75%|███████▌  | 6/8 [01:12<00:26, 13.08s/it] 88%|████████▊ | 7/8 [01:26<00:13, 13.25s/it]100%|██████████| 8/8 [01:39<00:00, 13.35s/it]100%|██████████| 8/8 [01:39<00:00, 12.48s/it]
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m loaded completely; 28939.89 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/12 [00:00<?, ?it/s]  8%|▊         | 1/12 [00:04<00:52,  4.74s/it] 17%|█▋        | 2/12 [00:18<01:39,  9.94s/it] 25%|██▌       | 3/12 [00:31<01:44, 11.60s/it] 33%|███▎      | 4/12 [00:45<01:39, 12.38s/it] 42%|████▏     | 5/12 [00:59<01:29, 12.81s/it] 50%|█████     | 6/12 [01:12<01:18, 13.07s/it] 58%|█████▊    | 7/12 [01:26<01:06, 13.23s/it] 67%|██████▋   | 8/12 [01:39<00:53, 13.34s/it] 75%|███████▌  | 9/12 [01:53<00:40, 13.41s/it] 83%|████████▎ | 10/12 [02:06<00:26, 13.45s/it] 92%|█████████▏| 11/12 [02:20<00:13, 13.49s/it]100%|██████████| 12/12 [02:33<00:00, 13.51s/it]100%|██████████| 12/12 [02:33<00:00, 12.83s/it]
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m loaded completely; 26195.97 MB usable, 242.03 MB loaded, full load: True
+[32m[INFO][0m [32mPrompt executed in 287.24 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Requested to load WanTEModel
+[32m[INFO][0m loaded completely; 30708.80 MB usable, 6419.48 MB loaded, full load: True
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m loaded completely; 30385.42 MB usable, 242.03 MB loaded, full load: True
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m loaded completely; 28939.89 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/8 [00:00<?, ?it/s] 12%|█▎        | 1/8 [00:04<00:33,  4.76s/it] 25%|██▌       | 2/8 [00:18<00:59,  9.95s/it] 38%|███▊      | 3/8 [00:31<00:58, 11.61s/it] 50%|█████     | 4/8 [00:45<00:49, 12.40s/it] 62%|██████▎   | 5/8 [00:59<00:38, 12.83s/it] 75%|███████▌  | 6/8 [01:12<00:26, 13.08s/it] 88%|████████▊ | 7/8 [01:26<00:13, 13.25s/it]100%|██████████| 8/8 [01:39<00:00, 13.35s/it]100%|██████████| 8/8 [01:39<00:00, 12.48s/it]
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m loaded completely; 28939.89 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/12 [00:00<?, ?it/s]  8%|▊         | 1/12 [00:04<00:52,  4.75s/it] 17%|█▋        | 2/12 [00:18<01:39,  9.95s/it] 25%|██▌       | 3/12 [00:31<01:44, 11.61s/it] 33%|███▎      | 4/12 [00:45<01:39, 12.38s/it] 42%|████▏     | 5/12 [00:59<01:29, 12.81s/it] 50%|█████     | 6/12 [01:12<01:18, 13.07s/it] 58%|█████▊    | 7/12 [01:26<01:06, 13.23s/it] 67%|██████▋   | 8/12 [01:39<00:53, 13.34s/it] 75%|███████▌  | 9/12 [01:53<00:40, 13.41s/it] 83%|████████▎ | 10/12 [02:06<00:26, 13.46s/it] 92%|█████████▏| 11/12 [02:20<00:13, 13.49s/it]100%|██████████| 12/12 [02:33<00:00, 13.50s/it]100%|██████████| 12/12 [02:33<00:00, 12.83s/it]
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m loaded completely; 26195.97 MB usable, 242.03 MB loaded, full load: True
+[32m[INFO][0m [32mPrompt executed in 285.58 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Requested to load WanTEModel
+[32m[INFO][0m loaded completely; 30708.80 MB usable, 6419.48 MB loaded, full load: True
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m loaded completely; 30385.42 MB usable, 242.03 MB loaded, full load: True
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m loaded completely; 28939.89 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/8 [00:00<?, ?it/s] 12%|█▎        | 1/8 [00:04<00:33,  4.75s/it] 25%|██▌       | 2/8 [00:18<00:59,  9.95s/it] 38%|███▊      | 3/8 [00:31<00:58, 11.61s/it] 50%|█████     | 4/8 [00:45<00:49, 12.39s/it] 62%|██████▎   | 5/8 [00:59<00:38, 12.83s/it] 75%|███████▌  | 6/8 [01:12<00:26, 13.08s/it] 88%|████████▊ | 7/8 [01:26<00:13, 13.25s/it]100%|██████████| 8/8 [01:39<00:00, 13.36s/it]100%|██████████| 8/8 [01:39<00:00, 12.48s/it]
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m loaded completely; 28939.89 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/12 [00:00<?, ?it/s]  8%|▊         | 1/12 [00:04<00:52,  4.75s/it] 17%|█▋        | 2/12 [00:18<01:39,  9.95s/it] 25%|██▌       | 3/12 [00:31<01:44, 11.61s/it] 33%|███▎      | 4/12 [00:45<01:39, 12.39s/it] 42%|████▏     | 5/12 [00:59<01:29, 12.82s/it] 50%|█████     | 6/12 [01:12<01:18, 13.07s/it] 58%|█████▊    | 7/12 [01:26<01:06, 13.24s/it] 67%|██████▋   | 8/12 [01:39<00:53, 13.34s/it] 75%|███████▌  | 9/12 [01:53<00:40, 13.41s/it] 83%|████████▎ | 10/12 [02:06<00:26, 13.45s/it] 92%|█████████▏| 11/12 [02:20<00:13, 13.49s/it]100%|██████████| 12/12 [02:34<00:00, 13.50s/it]100%|██████████| 12/12 [02:34<00:00, 12.83s/it]
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m loaded completely; 26195.97 MB usable, 242.03 MB loaded, full load: True
+[32m[INFO][0m [32mPrompt executed in 285.43 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m loaded completely; 28939.89 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/8 [00:00<?, ?it/s] 12%|█▎        | 1/8 [00:04<00:33,  4.76s/it] 25%|██▌       | 2/8 [00:18<00:59,  9.96s/it] 38%|███▊      | 3/8 [00:31<00:58, 11.62s/it] 50%|█████     | 4/8 [00:45<00:49, 12.40s/it] 62%|██████▎   | 5/8 [00:59<00:38, 12.83s/it] 75%|███████▌  | 6/8 [01:12<00:26, 13.08s/it] 88%|████████▊ | 7/8 [01:26<00:13, 13.25s/it]100%|██████████| 8/8 [01:39<00:00, 13.36s/it]100%|██████████| 8/8 [01:39<00:00, 12.48s/it]
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m loaded completely; 28939.89 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/12 [00:00<?, ?it/s]  8%|▊         | 1/12 [00:04<00:52,  4.75s/it] 17%|█▋        | 2/12 [00:18<01:39,  9.95s/it] 25%|██▌       | 3/12 [00:31<01:44, 11.60s/it] 33%|███▎      | 4/12 [00:45<01:39, 12.38s/it] 42%|████▏     | 5/12 [00:59<01:29, 12.81s/it] 50%|█████     | 6/12 [01:12<01:18, 13.07s/it] 58%|█████▊    | 7/12 [01:26<01:06, 13.24s/it] 67%|██████▋   | 8/12 [01:39<00:53, 13.34s/it] 75%|███████▌  | 9/12 [01:53<00:40, 13.42s/it] 83%|████████▎ | 10/12 [02:06<00:26, 13.46s/it] 92%|█████████▏| 11/12 [02:20<00:13, 13.50s/it]100%|██████████| 12/12 [02:34<00:00, 13.51s/it]100%|██████████| 12/12 [02:34<00:00, 12.84s/it]
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m loaded completely; 26195.97 MB usable, 242.03 MB loaded, full load: True
+[32m[INFO][0m [32mPrompt executed in 283.06 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Requested to load WanTEModel
+[32m[INFO][0m loaded completely; 30708.80 MB usable, 6419.48 MB loaded, full load: True
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m loaded completely; 30385.42 MB usable, 242.03 MB loaded, full load: True
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m loaded completely; 28939.89 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/8 [00:00<?, ?it/s] 12%|█▎        | 1/8 [00:04<00:33,  4.75s/it] 25%|██▌       | 2/8 [00:18<00:59,  9.95s/it] 38%|███▊      | 3/8 [00:31<00:58, 11.61s/it] 50%|█████     | 4/8 [00:45<00:49, 12.40s/it] 62%|██████▎   | 5/8 [00:59<00:38, 12.83s/it] 75%|███████▌  | 6/8 [01:12<00:26, 13.09s/it] 88%|████████▊ | 7/8 [01:26<00:13, 13.25s/it]100%|██████████| 8/8 [01:39<00:00, 13.35s/it]100%|██████████| 8/8 [01:39<00:00, 12.48s/it]
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m loaded completely; 28939.89 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/12 [00:00<?, ?it/s]  8%|▊         | 1/12 [00:04<00:52,  4.75s/it] 17%|█▋        | 2/12 [00:18<01:39,  9.95s/it] 25%|██▌       | 3/12 [00:31<01:44, 11.61s/it] 33%|███▎      | 4/12 [00:45<01:39, 12.38s/it] 42%|████▏     | 5/12 [00:59<01:29, 12.81s/it] 50%|█████     | 6/12 [01:12<01:18, 13.07s/it] 58%|█████▊    | 7/12 [01:26<01:06, 13.23s/it] 67%|██████▋   | 8/12 [01:39<00:53, 13.34s/it] 75%|███████▌  | 9/12 [01:53<00:40, 13.41s/it] 83%|████████▎ | 10/12 [02:06<00:26, 13.46s/it] 92%|█████████▏| 11/12 [02:20<00:13, 13.48s/it]100%|██████████| 12/12 [02:33<00:00, 13.51s/it]100%|██████████| 12/12 [02:33<00:00, 12.83s/it]
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m loaded completely; 26195.97 MB usable, 242.03 MB loaded, full load: True
+[32m[INFO][0m [32mPrompt executed in 285.27 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Requested to load WanTEModel
+[32m[INFO][0m loaded completely; 30708.80 MB usable, 6419.48 MB loaded, full load: True
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m loaded completely; 30385.42 MB usable, 242.03 MB loaded, full load: True
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m loaded completely; 28939.89 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/8 [00:00<?, ?it/s] 12%|█▎        | 1/8 [00:04<00:33,  4.76s/it] 25%|██▌       | 2/8 [00:18<00:59,  9.95s/it] 38%|███▊      | 3/8 [00:31<00:58, 11.61s/it] 50%|█████     | 4/8 [00:45<00:49, 12.39s/it] 62%|██████▎   | 5/8 [00:59<00:38, 12.82s/it] 75%|███████▌  | 6/8 [01:12<00:26, 13.08s/it] 88%|████████▊ | 7/8 [01:26<00:13, 13.24s/it]100%|██████████| 8/8 [01:39<00:00, 13.35s/it]100%|██████████| 8/8 [01:39<00:00, 12.48s/it]
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m loaded completely; 28939.89 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/12 [00:00<?, ?it/s]  8%|▊         | 1/12 [00:04<00:52,  4.74s/it] 17%|█▋        | 2/12 [00:18<01:39,  9.94s/it] 25%|██▌       | 3/12 [00:31<01:44, 11.60s/it] 33%|███▎      | 4/12 [00:45<01:39, 12.38s/it] 42%|████▏     | 5/12 [00:59<01:29, 12.81s/it] 50%|█████     | 6/12 [01:12<01:18, 13.07s/it] 58%|█████▊    | 7/12 [01:26<01:06, 13.24s/it] 67%|██████▋   | 8/12 [01:39<00:53, 13.34s/it] 75%|███████▌  | 9/12 [01:53<00:40, 13.41s/it] 83%|████████▎ | 10/12 [02:06<00:26, 13.45s/it] 92%|█████████▏| 11/12 [02:20<00:13, 13.48s/it]100%|██████████| 12/12 [02:33<00:00, 13.50s/it]100%|██████████| 12/12 [02:33<00:00, 12.83s/it]
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m loaded completely; 26195.97 MB usable, 242.03 MB loaded, full load: True
+[32m[INFO][0m [32mPrompt executed in 285.11 seconds[0m

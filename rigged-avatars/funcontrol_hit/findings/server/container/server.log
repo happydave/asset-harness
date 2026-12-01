@@ -1,0 +1,150 @@
+[32m[INFO][0m setup plugin alembic.autogenerate.schemas
+[32m[INFO][0m setup plugin alembic.autogenerate.tables
+[32m[INFO][0m setup plugin alembic.autogenerate.types
+[32m[INFO][0m setup plugin alembic.autogenerate.constraints
+[32m[INFO][0m setup plugin alembic.autogenerate.defaults
+[32m[INFO][0m setup plugin alembic.autogenerate.comments
+[32m[INFO][0m setup plugin alembic.ext.checkconstraint_byname
+[32m[INFO][0m Adding extra search path diffusion_models /wi2579models/diffusion_models
+[32m[INFO][0m Adding extra search path loras /wi2579models/loras
+[32m[INFO][0m Adding extra search path text_encoders /wi2579models/text_encoders
+[32m[INFO][0m Adding extra search path vae /wi2579models/vae
+[32m[INFO][0m Adding extra search path latent_upscale_models /wi2579models/latent_upscale_models
+[32m[INFO][0m Found comfy_kitchen backend triton: {'available': True, 'disabled': True, 'unavailable_reason': None, 'capabilities': ['adaln', 'apply_rope', 'apply_rope1', 'apply_rope1_', 'apply_rope_', 'apply_rope_split_half', 'apply_rope_split_half1', 'apply_rope_split_half1_', 'apply_rope_split_half_', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'int8_linear', 'na3d', 'quantize_and_rotate_rowwise', 'quantize_int8_rowwise', 'quantize_mxfp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8', 'rms_adaln', 'rms_rope', 'rms_rope1', 'rms_rope1_', 'rms_rope_', 'rms_rope_split_half', 'rms_rope_split_half1', 'rms_rope_split_half1_', 'rms_rope_split_half_', 'w4a8_int8_linear']}
+[32m[INFO][0m Found comfy_kitchen backend cuda: {'available': True, 'disabled': True, 'unavailable_reason': None, 'capabilities': ['adaln', 'apply_rope', 'apply_rope1', 'apply_rope1_', 'apply_rope_', 'apply_rope_split_half', 'apply_rope_split_half1', 'apply_rope_split_half1_', 'apply_rope_split_half_', 'convrot_w4a4_linear', 'dequantize_convrot_w4a4_weight', 'dequantize_int8_convrot_weight', 'dequantize_int8_convrot_weight_dtype', 'dequantize_int8_simple', 'dequantize_int8_simple_dtype', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'dequantize_w4a8_int8_weight', 'gemv_awq_w4a16', 'na3d', 'prepare_int4_weight_for_int8_linear', 'quantize_and_rotate_rowwise', 'quantize_convrot_w4a4_weight', 'quantize_int8_convrot_weight', 'quantize_int8_rowwise', 'quantize_int8_tensorwise', 'quantize_mxfp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8', 'quantize_svdquant_w4a4', 'quantize_w4a8_int8_weight', 'rms_adaln', 'rms_rope', 'rms_rope1', 'rms_rope1_', 'rms_rope_', 'rms_rope_split_half', 'rms_rope_split_half1', 'rms_rope_split_half1_', 'rms_rope_split_half_', 'rotate_int8_convrot_weight', 'scaled_mm_svdquant_w4a4', 'stochastic_rounding_fp8', 'w4a8_int8_linear']}
+[32m[INFO][0m Found comfy_kitchen backend eager: {'available': True, 'disabled': False, 'unavailable_reason': None, 'capabilities': ['adaln', 'apply_rope', 'apply_rope1', 'apply_rope1_', 'apply_rope_', 'apply_rope_split_half', 'apply_rope_split_half1', 'apply_rope_split_half1_', 'apply_rope_split_half_', 'convrot_w4a4_linear', 'dequantize_convrot_w4a4_weight', 'dequantize_int8_convrot_weight', 'dequantize_int8_convrot_weight_dtype', 'dequantize_int8_embedding', 'dequantize_int8_simple', 'dequantize_int8_simple_dtype', 'dequantize_mxfp8', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'dequantize_w4a8_int8_weight', 'gemv_awq_w4a16', 'int8_linear', 'na3d', 'prepare_int4_weight_for_int8_linear', 'quantize_and_rotate_rowwise', 'quantize_convrot_w4a4_weight', 'quantize_int8_convrot_weight', 'quantize_int8_rowwise', 'quantize_int8_tensorwise', 'quantize_mxfp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8', 'quantize_svdquant_w4a4', 'quantize_w4a8_int8_weight', 'rms_adaln', 'rms_rope', 'rms_rope1', 'rms_rope1_', 'rms_rope_', 'rms_rope_split_half', 'rms_rope_split_half1', 'rms_rope_split_half1_', 'rms_rope_split_half_', 'rotate_int8_convrot_weight', 'scaled_mm_mxfp8', 'scaled_mm_nvfp4', 'scaled_mm_svdquant_w4a4', 'stochastic_rounding_fp8', 'w4a8_int8_linear']}
+[32m[INFO][0m Found comfy_kitchen backend hip: {'available': True, 'disabled': False, 'unavailable_reason': None, 'capabilities': ['adaln', 'apply_rope', 'apply_rope1', 'apply_rope1_', 'apply_rope_', 'apply_rope_split_half', 'apply_rope_split_half1', 'apply_rope_split_half1_', 'apply_rope_split_half_', 'convrot_w4a4_linear', 'dequantize_convrot_w4a4_weight', 'dequantize_int8_convrot_weight_dtype', 'dequantize_int8_simple_dtype', 'dequantize_per_tensor_fp8', 'dequantize_w4a8_int8_weight', 'gemv_awq_w4a16', 'int8_linear', 'na3d', 'quantize_and_rotate_rowwise', 'quantize_convrot_w4a4_weight', 'quantize_int8_convrot_weight', 'quantize_int8_rowwise', 'quantize_int8_tensorwise', 'quantize_per_tensor_fp8', 'quantize_svdquant_w4a4', 'quantize_w4a8_int8_weight', 'rms_adaln', 'rms_rope', 'rms_rope1', 'rms_rope1_', 'rms_rope_', 'rms_rope_split_half', 'rms_rope_split_half1', 'rms_rope_split_half1_', 'rms_rope_split_half_', 'scaled_mm_svdquant_w4a4', 'stochastic_rounding_fp8', 'w4a8_int8_linear']}
+[32m[INFO][0m Checkpoint files will always be loaded safely.
+[32m[INFO][0m Total VRAM 32624 MB, total RAM 94167 MB
+[32m[INFO][0m pytorch version: 2.10.0+rocm7.2.4.git3d3aa833
+[32m[INFO][0m Set: torch.backends.cudnn.enabled = False for better AMD performance.
+[32m[INFO][0m AMD arch: gfx1201
+[32m[INFO][0m ROCm version: (7, 2)
+[32m[INFO][0m Set vram state to: NORMAL_VRAM
+[32m[INFO][0m Device: cuda:0 AMD Radeon Graphics : native
+[32m[INFO][0m Using async weight offloading with 2 streams
+[32m[INFO][0m Enabled pinned memory 84750.0
+[32m[INFO][0m Using pytorch attention
+[32m[INFO][0m Python version: 3.12.3 (main, Mar 23 2026, 19:04:32) [GCC 13.3.0]
+[32m[INFO][0m ComfyUI version: 0.34.6
+[32m[INFO][0m comfy-aimdo version: 0.4.15
+[32m[INFO][0m comfy-kitchen version: 0.2.31
+[32m[INFO][0m comfyui-frontend-package version: 1.49.6
+[32m[INFO][0m comfyui-workflow-templates version: 0.11.55
+[32m[INFO][0m comfyui-embedded-docs version: 0.5.10
+[32m[INFO][0m comfy-kitchen version: 0.2.31
+[32m[INFO][0m comfy-aimdo version: 0.4.15
+[32m[INFO][0m [Prompt Server] web root: /opt/venv/lib/python3.12/site-packages/comfyui_frontend_package/static
+[32m[INFO][0m Asset seeder disabled
+[32m[INFO][0m No OpenGL_accelerate module loaded: No module named 'OpenGL_accelerate'
+[32m[INFO][0m ### Loading: ComfyUI-Impact-Subpack (V1.3.5)
+[32m[INFO][0m [Impact Pack/Subpack] Using folder_paths to determine whitelist path: /opt/comfyui/user/default/ComfyUI-Impact-Subpack/model-whitelist.txt
+[32m[INFO][0m [Impact Pack/Subpack] Ensured whitelist directory exists: /opt/comfyui/user/default/ComfyUI-Impact-Subpack
+[32m[INFO][0m [Impact Pack/Subpack] Loaded 0 model(s) from whitelist: /opt/comfyui/user/default/ComfyUI-Impact-Subpack/model-whitelist.txt
+WARNING ⚠️ user config directory '/root/.config/Ultralytics' is not writable, using '/tmp/Ultralytics'. Set YOLO_CONFIG_DIR to override.
+Creating new Ultralytics Settings v0.0.8 file ✅ 
+View Ultralytics Settings with 'yolo settings' or at '/tmp/Ultralytics/settings.json'
+Update Settings with 'yolo settings key=value', i.e. 'yolo settings runs_dir=path/to/dir'. For help see https://docs.ultralytics.com/usage/settings.
+[32m[INFO][0m [Impact Subpack] ultralytics_bbox: /opt/comfyui/models/ultralytics/bbox
+[32m[INFO][0m [Impact Subpack] ultralytics_segm: /opt/comfyui/models/ultralytics/segm
+[32m[INFO][0m ### Loading: ComfyUI-Impact-Pack (V8.28.3)
+[1m[33m[WARNING][0m 
+----------------------------------------------------------------------------
+[Impact Pack] The SAM2 functionality is unavailable because the `facebook/sam2` dependency is not installed.
+
+Installation command:
+/opt/venv/bin/python -m pip install git+https://github.com/facebookresearch/sam2
+----------------------------------------------------------------------------
+
+[1m[33m[WARNING][0m 
+----------------------------------------------------------------------------
+[Impact Pack] The SAM2 functionality is unavailable because the `facebook/sam2` dependency is not installed.
+
+Installation command:
+/opt/venv/bin/python -m pip install git+https://github.com/facebookresearch/sam2
+----------------------------------------------------------------------------
+
+[32m[INFO][0m [Impact Pack] Wildcard total size (0.00 MB) is within cache limit (50.00 MB). Using full cache mode.
+[32m[INFO][0m [Impact Pack] Wildcards loading done.
+[32m[INFO][0m 
+Import times for custom nodes:
+[32m[INFO][0m    0.0 seconds: /opt/comfyui/custom_nodes/websocket_image_save.py
+[32m[INFO][0m    0.0 seconds: /opt/comfyui/custom_nodes/ComfyUI-Impact-Pack
+[32m[INFO][0m    0.0 seconds: /opt/comfyui/custom_nodes/ComfyUI-Impact-Subpack
+[32m[INFO][0m 
+[32m[INFO][0m Context impl SQLiteImpl.
+[32m[INFO][0m Will assume non-transactional DDL.
+[32m[INFO][0m Using RAM pressure cache.
+[32m[INFO][0m Starting server
+
+[32m[INFO][0m To see the GUI go to: http://0.0.0.0:8188
+[32m[INFO][0m got prompt
+[32m[INFO][0m Using split attention in VAE
+[32m[INFO][0m Using split attention in VAE
+[32m[INFO][0m VAE load device: cuda:0, offload device: cpu, dtype: torch.bfloat16
+[32m[INFO][0m Found quantization metadata version 1
+[32m[INFO][0m Using MixedPrecisionOps for text encoder
+[32m[INFO][0m CLIP/text encoder model load device: cuda:0, offload device: cpu, current: cpu, dtype: torch.float16
+[32m[INFO][0m Requested to load WanTEModel
+[32m[INFO][0m loaded completely; 31340.80 MB usable, 6419.48 MB loaded, full load: True
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m loaded completely; 24224.86 MB usable, 242.03 MB loaded, full load: True
+[32m[INFO][0m Found quantization metadata version 1
+[32m[INFO][0m Detected mixed precision quantization
+[32m[INFO][0m Using mixed precision operations
+[32m[INFO][0m Native ops: int8_tensorwise, asym_w4a8_int8, convrot_w4a4, float8_e5m2, float8_e4m3fn , emulated ops: nvfp4, mxfp8
+[32m[INFO][0m model weight dtype torch.float16, manual cast: torch.float16
+[32m[INFO][0m model_type FLOW
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m loaded completely; 22430.47 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/8 [00:00<?, ?it/s] 12%|█▎        | 1/8 [00:00<00:02,  2.67it/s] 25%|██▌       | 2/8 [00:13<00:47,  7.98s/it] 38%|███▊      | 3/8 [00:27<00:52, 10.50s/it] 50%|█████     | 4/8 [00:40<00:46, 11.71s/it] 62%|██████▎   | 5/8 [00:54<00:37, 12.39s/it] 75%|███████▌  | 6/8 [01:07<00:25, 12.80s/it] 88%|████████▊ | 7/8 [01:21<00:13, 13.07s/it]100%|██████████| 8/8 [01:35<00:00, 13.24s/it]100%|██████████| 8/8 [01:35<00:00, 11.90s/it]
+[32m[INFO][0m Found quantization metadata version 1
+[32m[INFO][0m Detected mixed precision quantization
+[32m[INFO][0m Using mixed precision operations
+[32m[INFO][0m Native ops: int8_tensorwise, asym_w4a8_int8, convrot_w4a4, float8_e5m2, float8_e4m3fn , emulated ops: nvfp4, mxfp8
+[32m[INFO][0m model weight dtype torch.float16, manual cast: torch.float16
+[32m[INFO][0m model_type FLOW
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m Unloaded partially: 2679.68 MB freed, 10955.99 MB remains loaded, 125.03 MB buffer reserved, lowvram patches: 0
+[32m[INFO][0m loaded completely; 17818.76 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/12 [00:00<?, ?it/s]  8%|▊         | 1/12 [00:06<01:15,  6.90s/it] 17%|█▋        | 2/12 [00:20<01:48, 10.87s/it] 25%|██▌       | 3/12 [00:34<01:49, 12.14s/it] 33%|███▎      | 4/12 [00:47<01:41, 12.74s/it] 42%|████▏     | 5/12 [01:01<01:31, 13.07s/it] 50%|█████     | 6/12 [01:15<01:19, 13.27s/it] 58%|█████▊    | 7/12 [01:28<01:06, 13.39s/it] 67%|██████▋   | 8/12 [01:42<00:53, 13.48s/it] 75%|███████▌  | 9/12 [01:56<00:40, 13.53s/it] 83%|████████▎ | 10/12 [02:09<00:27, 13.57s/it] 92%|█████████▏| 11/12 [02:23<00:13, 13.59s/it]100%|██████████| 12/12 [02:37<00:00, 13.61s/it]100%|██████████| 12/12 [02:37<00:00, 13.09s/it]
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m loaded completely; 2724.01 MB usable, 242.03 MB loaded, full load: True
+[1m[33m[WARNING][0m Warning: Ran out of memory when regular VAE decoding, retrying with tiled VAE decoding.
+[32m[INFO][0m [32mPrompt executed in 293.37 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Requested to load WanTEModel
+[32m[INFO][0m Unloaded partially: 1725.68 MB freed, 9230.31 MB remains loaded, 125.03 MB buffer reserved, lowvram patches: 0
+[32m[INFO][0m loaded completely; 7140.91 MB usable, 6419.48 MB loaded, full load: True
+[32m[INFO][0m Unloaded partially: 3051.20 MB freed, 6179.12 MB remains loaded, 125.03 MB buffer reserved, lowvram patches: 0
+[1m[33m[WARNING][0m Warning: Ran out of memory when regular VAE encoding, retrying with tiled VAE encoding.
+[32m[INFO][0m Unloaded partially: 2129.47 MB freed, 11506.20 MB remains loaded, 125.03 MB buffer reserved, lowvram patches: 0
+[32m[INFO][0m loaded completely; 17180.49 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/8 [00:00<?, ?it/s] 12%|█▎        | 1/8 [00:06<00:47,  6.83s/it] 25%|██▌       | 2/8 [00:20<01:04, 10.82s/it] 38%|███▊      | 3/8 [00:34<01:00, 12.12s/it] 50%|█████     | 4/8 [00:47<00:50, 12.72s/it] 62%|██████▎   | 5/8 [01:01<00:39, 13.06s/it] 75%|███████▌  | 6/8 [01:15<00:26, 13.26s/it] 88%|████████▊ | 7/8 [01:28<00:13, 13.40s/it]100%|██████████| 8/8 [01:42<00:00, 13.48s/it]100%|██████████| 8/8 [01:42<00:00, 12.80s/it]
+[32m[INFO][0m Unloaded partially: 1829.35 MB freed, 11806.32 MB remains loaded, 125.03 MB buffer reserved, lowvram patches: 0
+[32m[INFO][0m loaded completely; 16655.27 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/12 [00:00<?, ?it/s]  8%|▊         | 1/12 [00:06<01:11,  6.48s/it] 17%|█▋        | 2/12 [00:18<01:40, 10.02s/it] 25%|██▌       | 3/12 [00:31<01:39, 11.02s/it] 33%|███▎      | 4/12 [00:43<01:31, 11.48s/it] 42%|████▏     | 5/12 [00:55<01:22, 11.74s/it] 50%|█████     | 6/12 [01:07<01:11, 11.89s/it] 58%|█████▊    | 7/12 [01:19<00:59, 11.99s/it] 67%|██████▋   | 8/12 [01:32<00:48, 12.06s/it] 75%|███████▌  | 9/12 [01:44<00:36, 12.10s/it] 83%|████████▎ | 10/12 [01:56<00:24, 12.13s/it] 92%|█████████▏| 11/12 [02:08<00:12, 12.15s/it]100%|██████████| 12/12 [02:20<00:00, 12.16s/it]100%|██████████| 12/12 [02:20<00:00, 11.75s/it]
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m Unloaded partially: 75.03 MB freed, 11731.29 MB remains loaded, 125.03 MB buffer reserved, lowvram patches: 0
+[32m[INFO][0m loaded completely; 2400.68 MB usable, 242.03 MB loaded, full load: True
+[1m[33m[WARNING][0m Warning: Ran out of memory when regular VAE decoding, retrying with tiled VAE decoding.
+/opt/comfyui/nodes.py:1698: RuntimeWarning: invalid value encountered in cast
+  img = Image.fromarray(np.clip(i, 0, 255).astype(np.uint8))
+[32m[INFO][0m [32mPrompt executed in 272.48 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Requested to load WanTEModel
+[32m[INFO][0m Unloaded partially: 2525.99 MB freed, 9205.30 MB remains loaded, 125.03 MB buffer reserved, lowvram patches: 0
+[32m[INFO][0m loaded completely; 7166.92 MB usable, 6419.48 MB loaded, full load: True
+[32m[INFO][0m Unloaded partially: 3026.19 MB freed, 6179.12 MB remains loaded, 125.03 MB buffer reserved, lowvram patches: 0
+[1m[33m[WARNING][0m Warning: Ran out of memory when regular VAE encoding, retrying with tiled VAE encoding.
+[32m[INFO][0m Unloaded partially: 2129.47 MB freed, 11506.20 MB remains loaded, 125.03 MB buffer reserved, lowvram patches: 0
+[32m[INFO][0m loaded completely; 17180.49 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/8 [00:00<?, ?it/s] 12%|█▎        | 1/8 [00:06<00:48,  6.89s/it] 25%|██▌       | 2/8 [00:20<01:05, 10.87s/it] 38%|███▊      | 3/8 [00:34<01:00, 12.14s/it] 50%|█████     | 4/8 [00:47<00:50, 12.74s/it] 62%|██████▎   | 5/8 [01:01<00:39, 13.07s/it] 75%|███████▌  | 6/8 [01:15<00:26, 13.27s/it] 88%|████████▊ | 7/8 [01:28<00:13, 13.40s/it]100%|██████████| 8/8 [01:42<00:00, 13.48s/it]100%|██████████| 8/8 [01:42<00:00, 12.81s/it]
+[32m[INFO][0m Unloaded partially: 1829.35 MB freed, 11806.32 MB remains loaded, 125.03 MB buffer reserved, lowvram patches: 0
+[32m[INFO][0m loaded completely; 16655.27 MB usable, 13633.30 MB loaded, full load: True
+  0%|          | 0/12 [00:00<?, ?it/s]  8%|▊         | 1/12 [00:06<01:11,  6.48s/it] 17%|█▋        | 2/12 [00:18<01:40, 10.03s/it] 25%|██▌       | 3/12 [00:31<01:39, 11.02s/it] 33%|███▎      | 4/12 [00:43<01:31, 11.49s/it] 42%|████▏     | 5/12 [00:55<01:22, 11.74s/it] 50%|█████     | 6/12 [01:07<01:11, 11.90s/it] 58%|█████▊    | 7/12 [01:20<00:59, 12.00s/it] 67%|██████▋   | 8/12 [01:32<00:48, 12.06s/it] 75%|███████▌  | 9/12 [01:44<00:36, 12.11s/it] 83%|████████▎ | 10/12 [01:56<00:24, 12.14s/it] 92%|█████████▏| 11/12 [02:08<00:12, 12.16s/it]100%|██████████| 12/12 [02:21<00:00, 12.17s/it]100%|██████████| 12/12 [02:21<00:00, 11.75s/it]
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m Unloaded partially: 75.03 MB freed, 11731.29 MB remains loaded, 125.03 MB buffer reserved, lowvram patches: 0
+[32m[INFO][0m loaded completely; 2400.68 MB usable, 242.03 MB loaded, full load: True
+[1m[33m[WARNING][0m Warning: Ran out of memory when regular VAE decoding, retrying with tiled VAE decoding.
+[32m[INFO][0m [32mPrompt executed in 273.28 seconds[0m

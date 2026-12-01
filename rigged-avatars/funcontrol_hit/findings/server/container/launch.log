@@ -1,0 +1,8 @@
+2026-12-01T03:59:04-07:00
+$ ~/wi2579/launch.sh
+preflight: no /home/notdave/wi1611/ComfyUI/user/comfyui.db.lock
+preflight: GPU probe passed (silu sum 845.468994140625)
+fd556fb37643998a13cec8e22b06afdafa56187222266619acf007af520de4c5
+launch exit 0
+system_stats after 4 s
+[podman run -d --name wi2579 --device /dev/kfd --device /dev/dri --group-add keep-groups --ipc=host -e ROCR_VISIBLE_DEVICES=0 -e HSA_ENABLE_SDMA=0 -p 127.0.0.1:7124:8188 -v /home/notdave/wi1611/ComfyUI:/opt/comfyui -v /opt/comfyui/models/text_encoders:/opt/comfyui/models/text_encoders:ro -v /opt/comfyui/models/vae:/opt/comfyui/models/vae:ro -v /opt/comfyui/models/loras:/opt/comfyui/models/loras:ro -v /home/notdave/wi2579/models:/wi2579models:ro -v /home/notdave/wi2579/extra_models.yaml:/wi2579/extra_models.yaml:ro -v /home/notdave/wi2579/input:/opt/comfyui/input -v /home/notdave/wi2579/output:/opt/comfyui/output localhost/wi1611-comfyui:0.34.6 python main.py --listen 0.0.0.0 --port 8188 --disable-mmap --extra-model-paths-config /wi2579/extra_models.yaml]

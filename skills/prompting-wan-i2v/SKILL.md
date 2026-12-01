@@ -128,6 +128,10 @@ A figure's motion on the `--no-lora` recipe, side-on, on a key colour:
     the beat count, so cut one beat from a 33 f clip.
   - Count a repeated move from every frame: a sheet of every second or third frame misses most retractions.
 - **Hit reaction:** not usable; it breaks down after ~15 frames. Use a motion source.
+  - Fun-A14B-Control driven by a control render of a CC0 hit clip from a guard is not usable either (WI 2850). It
+    reacts once at the control's moment, with no breakdown later. But a one-frame snap into a 6–8 frame clip comes out
+    as a cut with smeared gloves, and the torso does not follow the control.
+  - Run LoRA-free Fun-Control on the host install: the `wi1611` container gave black clips in 2 of 3 (WI 2871).
 
 ```bash
 python3 generate_clip.py --server http://127.0.0.1:7124 --no-lora --frames 81 --high-steps 8 --width 480 --height 832 \

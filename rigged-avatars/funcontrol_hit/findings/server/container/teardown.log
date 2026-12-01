@@ -1,0 +1,10 @@
+--- teardown 2026-12-01T04:14:49-07:00
+time="2026-12-01T04:14:59-07:00" level=warning msg="StopSignal SIGTERM failed to stop container wi2579 in 10 seconds, resorting to SIGKILL"
+wi2579
+rm exit 0
+preflight: removed a dead container's empty /home/notdave/wi1611/ComfyUI/user/comfyui.db.lock
+preflight: GPU probe passed (silu sum 865.1114501953125)
+preflight exit 0
+0
+comfyui.db
+default
