@@ -8,15 +8,14 @@
 #   preflight.sh --checkout <dir> [--replace <name>] [--image <ref>] [-- <launcher> [args...]]
 
 COMFYUI_IMAGE=${COMFYUI_IMAGE:-localhost/wi1611-comfyui:0.34.6}
-# WI 1064's ROCm flags, carried through WIs 1600/1611/1626/2579: what makes the R9700 work in the container.
+# WI 1064's ROCm flags: what makes the R9700 work in the container.
 COMFYUI_GPU_FLAGS=(--device /dev/kfd --device /dev/dri --group-add keep-groups --ipc=host
   -e ROCR_VISIBLE_DEVICES=0 -e HSA_ENABLE_SDMA=0)
 COMFYUI_PROBE_TIMEOUT=${COMFYUI_PROBE_TIMEOUT:-180}
 COMFYUI_EXIT_USAGE=2
 COMFYUI_EXIT_PROBE=3
 
-# The probe that faulted at 19:59:10 on 2026-11-29 and passed at 23:28 (WI 2833 evidence), with its sum tagged
-# `silu` as WI 2789's 23:14 probes printed it, so a warning on the merged output cannot pose as the result.
+# ops WI 2833's probe. The sum is tagged so a warning on the merged output cannot pose as the result.
 COMFYUI_PROBE_PY='
 import torch
 print(torch.__version__, torch.cuda.is_available(), flush=True)
