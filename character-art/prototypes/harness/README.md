@@ -74,7 +74,7 @@ Plain `python3`, no pytest, non-zero exit on failure — the track's convention.
 python3 test_provenance.py   # the master guard
 python3 test_roster.py       # loading, validation, the not-deliverable rule
 python3 test_cast_recipes.py # the cast rows against WI 1599's recorded recipes
-python3 test_tokens.py       # sizes, formats, the no-baked-border rule, alpha polarity
+python3 test_tokens.py       # sizes, formats, the no-baked-border rule, alpha polarity, framing
 python3 test_chain.py        # pixel comparison, mask reading, the four-cell verdict, graph shape, matte polarity
 python3 test_run_batch.py    # the driver against a fake ComfyUI: verdicts, re-run, failure paths
 
