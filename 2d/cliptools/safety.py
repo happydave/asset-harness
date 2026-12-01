@@ -46,7 +46,8 @@ def may_write_under(out, targets, protected, reads=(), makes=()):
     when any target, resolved, is not strictly inside the resolved `out` (a link leading out, a `..` or absolute name),
     is refused by `may_write` (it reaches a protected folder, is hard-linked, or loops), or resolves to a file in
     `reads`. Also refuses two targets that are one file, an `out` that `mkdir` cannot make, and a target whose folder
-    neither exists nor is `out` or one of `makes`, the folders the command creates."""
+    neither exists nor is `out` or one of `makes`, the folders the command creates, and a target the user may not
+    write (`can_write`)."""
     ok, reason = may_write(out, protected)
     if not ok:
         return ok, reason
@@ -66,6 +67,10 @@ def may_write_under(out, targets, protected, reads=(), makes=()):
     ok, reason = folders_exist(out, targets, makes)
     if not ok:
         return ok, reason
+    for t in targets:
+        ok, reason = can_write(t)
+        if not ok:
+            return ok, reason
     return spares_reads(targets, reads)
 
 
@@ -124,9 +129,15 @@ def folders_exist(out, targets, makes=()):
     return True, "ok"
 
 
+MAX_LINKS = 40   # Linux's limit on the links one path lookup follows
+
+
 def may_write_file(path, protected, reads=()):
-    """(allowed, reason) for writing one named file. Refuses what `may_write` refuses, and a file whose folder is not
-    an existing folder: the parent of the resolved path, and the parent of the path as given."""
+    """(allowed, reason) for writing one named file. Refuses what `may_write` refuses; a file whose folder is not an
+    existing folder: the parent of the resolved path, and the parent of the path as given; a path that is a folder, or
+    a link to one; a link, or a link in its chain, whose target's folder as written is not an existing folder (resolving
+    folds `gone/..` away, but the write walks `gone`); a chain of more than MAX_LINKS links; and what `can_write`
+    refuses."""
     ok, reason = may_write(path, protected, reads)
     if not ok:
         return ok, reason
@@ -136,6 +147,42 @@ def may_write_file(path, protected, reads=()):
     for folder in (r.parent, Path(path).parent):
         if not os.path.isdir(folder):
             return False, f"{path} needs the folder {folder}, which is not a folder that exists"
+    if os.path.isdir(r):
+        return False, f"{path} is a folder"
+    hop = str(path)
+    for _ in range(MAX_LINKS):
+        if not os.path.islink(hop):
+            break
+        nxt = os.path.join(os.path.dirname(hop), os.readlink(hop))
+        folder = os.path.dirname(nxt) or "."
+        if not os.path.isdir(folder):
+            return False, f"{path} links to {nxt}, whose folder {folder} is not a folder that exists"
+        hop = nxt
+    else:
+        if os.path.islink(hop):
+            return False, f"{path} passes through more than {MAX_LINKS} links"
+    return can_write(path)
+
+
+def can_write(path):
+    """(allowed, reason). Whether the user may write the file `path`, resolved: an existing file or device must be
+    writable; an existing folder is not opened, so it passes; otherwise the file is created, and the first existing
+    folder of its parent and their parents, where the file or the missing folders are made, must be writable and
+    searchable. A path whose stat fails counts as absent. Reads the file system only to resolve, stat and `access`."""
+    r, err = _resolve(path)
+    if err:
+        return False, err
+    if os.path.exists(r):
+        if os.path.isdir(r):
+            return True, "ok"
+        if not os.access(r, os.W_OK):
+            return False, f"{path} is not writable"
+        return True, "ok"
+    for p in r.parents:
+        if os.path.exists(p):
+            if not os.access(p, os.W_OK | os.X_OK):
+                return False, f"{path} needs write permission in {p}"
+            return True, "ok"
     return True, "ok"
 
 

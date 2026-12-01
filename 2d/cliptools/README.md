@@ -39,7 +39,9 @@ python3 -m venv 2d/cliptools/.venv
   a link to a path the step writes. `run` refuses an atlas name whose files would be another of its outputs (`--name
   palette`, `profile` or `report`, or a frame under `frames/`), and an atlas name with a folder part (`sub/x`) needs that
   folder to exist, as does the folder of the file `profile` or `palette` writes. An output folder that is, or lies below,
-  a link to nothing is refused.
+  a link to nothing is refused. So is a file `profile` or `palette` writes that is a folder, a link whose target names a
+  missing folder (as `gone/../p.json` does), or a chain of more than 40 links. A step also refuses a write you may not
+  make: a file you cannot write, or a new file or folder in a folder you cannot write.
 - **`--target-height`** is the figure's height in working pixels.
 - **Profile:** the first `run` writes `OUT/profile.json`, which records the scale, the foot and head pivots, the key, the
   working size, and the anchor's path and sha256. Pass it to every later clip of the character with `--profile`, in place of

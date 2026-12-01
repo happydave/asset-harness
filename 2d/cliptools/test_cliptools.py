@@ -8,6 +8,7 @@ Exits 0 when every check passes, 1 otherwise. Fixtures are synthetic and built i
 import hashlib
 import json
 import math
+import os
 import subprocess
 import sys
 import tempfile
@@ -26,7 +27,7 @@ import matte  # noqa: E402
 import qc  # noqa: E402
 import register  # noqa: E402
 from clipio import ClipError, load_clip, save_frames  # noqa: E402
-from safety import distinct, folders_exist, may_write, may_write_file, may_write_under, spares_reads  # noqa: E402
+from safety import can_write, distinct, folders_exist, may_write, may_write_file, may_write_under, spares_reads  # noqa: E402
 from vendor.comfy_sprite_lab import palette as palettes  # noqa: E402
 
 MAGENTA = (255, 0, 255)
@@ -1110,6 +1111,223 @@ def test_folder_paths_cli(tmp):
           r.returncode == 0 and len(list(real.glob("*.png"))) == 12, r.stderr.strip()[-200:])
 
 
+def _locked(path, mode):
+    """Sets `path`'s mode and returns whether the user is now denied writing it: a run as root is not, so a check
+    built on it would pass for nothing."""
+    path.chmod(mode)
+    return not os.access(path, os.W_OK | os.X_OK) if path.is_dir() else not os.access(path, os.W_OK)
+
+
+def _chain(folder, n, end):
+    """n absolute links in `folder`, l0 -> l1 -> ... -> `end`; returns l0."""
+    for i in range(n):
+        (folder / f"l{i}").symlink_to(folder / f"l{i + 1}" if i + 1 < n else end)
+    return folder / "l0"
+
+
+def test_residual_paths(tmp):
+    """A named output that is a folder, a named link whose target passes through a missing folder, and a write the
+    user may not make are refused; their accepted neighbours are not."""
+    tmp = tmp / "residual"; tmp.mkdir()
+    clip = tmp / "clip"; clip.mkdir(); prot = [clip]
+    S = tmp / "S"; S.mkdir(); D = tmp / "D"; D.mkdir()
+    ok, reason = may_write_file(S, prot)
+    check("dir 1: a named output that is a folder is refused", not ok and f"{S} is a folder" in reason, reason)
+    LS = tmp / "LS"; LS.symlink_to(S)
+    ok, reason = may_write_file(LS, prot)
+    check("dir 2: a named output linked to a folder is refused", not ok and "is a folder" in reason, reason)
+    ok, reason = may_write_file(D / "new.json", prot)
+    check("dir 3: a new named file in a folder is allowed", ok, reason)
+    ok, reason = may_write_file(D / "gone" / "..", prot)
+    check("dir 4: a named folder through a missing folder keeps the missing folder's refusal",
+          not ok and f"needs the folder {D / 'gone'}," in reason, reason)
+    ok, reason = may_write_file(clip, prot)
+    check("dir 5: a named folder that is protected keeps the protected refusal",
+          not ok and "is the protected folder" in reason, reason)
+
+    (D / "q.json").symlink_to("gone/../r.json")
+    ok, reason = may_write_file(D / "q.json", prot)
+    check("link 1: a named link through a missing folder and .. is refused",
+          not ok and f"{D / 'q.json'} links to" in reason and f"folder {D / 'gone'}/.. is not" in reason, reason)
+    (D / "sub2").mkdir(); (D / "q2.json").symlink_to("sub2/../r2.json")
+    ok, reason = may_write_file(D / "q2.json", prot)
+    check("link 2: a named link through an existing folder and .. is allowed", ok, reason)
+    E = tmp / "E"; E.mkdir(); (D / "c.json").symlink_to(E / "s.json"); (E / "s.json").symlink_to("gone/../r.json")
+    ok, reason = may_write_file(D / "c.json", prot)
+    check("link 3: the second link of a chain through a missing folder is refused",
+          not ok and f"folder {E / 'gone'}/.. is not" in reason, reason)
+    D2 = tmp / "D2"; D2.mkdir(); (D / "ok.json").symlink_to(D2 / "new.json")
+    ok, reason = may_write_file(D / "ok.json", prot)
+    check("link 4: a dangling named link into an existing folder is allowed", ok, reason)
+    c40 = tmp / "c40"; c40.mkdir(); c41 = tmp / "c41"; c41.mkdir()
+    ok, reason = may_write_file(_chain(c40, 40, c40 / "final.json"), prot)
+    check("link 5: a chain of 40 links is allowed", ok, reason)
+    ok, reason = may_write_file(_chain(c41, 41, c41 / "final.json"), prot)
+    check("link 6: a chain of 41 links is refused", not ok and "more than 40 links" in reason, reason)
+    here = os.getcwd()
+    try:
+        os.chdir(D); Path("ok3.json").symlink_to("new3.json")
+        ok, reason = may_write_file("ok3.json", prot)
+    finally:
+        os.chdir(here)
+    check("link 7: a bare-name link to a bare name in the working folder is allowed", ok, reason)
+
+    RO = tmp / "RO"; RO.mkdir(); W = tmp / "W"; W.mkdir(); (W / "ro.json").write_text("x")
+    RO2 = tmp / "RO2"; RO2.mkdir(); (RO2 / "p.json").write_text("x")
+    RP = tmp / "RP"; RP.mkdir(); ROP = tmp / "ROP"; (ROP / "sub").mkdir(parents=True); X = tmp / "X"; X.mkdir()
+    (RO / "q.json").symlink_to("gone/../r.json")
+    locked = [RO, RO2, RP, ROP, X]
+    try:
+        fixtures = (_locked(RO, 0o555) and _locked(W / "ro.json", 0o444) and _locked(RO2, 0o555)
+                    and _locked(RP, 0o555) and _locked(ROP, 0o555) and _locked(X, 0o655))
+        check("perm: the read-only fixtures deny this user", fixtures, f"euid {os.geteuid()}")
+        ok, reason = can_write(RO / "p.json")
+        check("perm 1: a new file in a read-only folder is refused", not ok and f"permission in {RO}" in reason, reason)
+        ok, reason = can_write(W / "p.json")
+        check("perm 2: a new file in a writable folder is allowed", ok, reason)
+        ok, reason = can_write(W / "ro.json")
+        check("perm 3: a read-only file in a writable folder is refused", not ok and "ro.json is not writable" in reason,
+              reason)
+        ok, reason = can_write(RO2 / "p.json")
+        check("perm 4: a writable file in a read-only folder is allowed", ok, reason)
+        ok, reason = can_write(RP / "new" / "x.png")
+        check("perm 5: a file in a missing folder under a read-only folder is refused",
+              not ok and f"permission in {RP}" in reason, reason)
+        ok, reason = can_write(ROP / "sub" / "x.png")
+        check("perm 6: a file in a writable folder under a read-only one is allowed", ok, reason)
+        ok, reason = can_write(X / "p.json")
+        check("perm 7: a new file in a folder that cannot be searched is refused",
+              not ok and f"permission in {X}" in reason, reason)
+        ok, reason = may_write_under(RO, [RO / "x.png"], prot)
+        check("perm 8: may_write_under refuses a target the user may not write",
+              not ok and f"permission in {RO}" in reason, reason)
+        ok, reason = may_write_file(RO / "p.json", prot)
+        check("perm 9: may_write_file refuses a file the user may not write",
+              not ok and f"permission in {RO}" in reason, reason)
+        ok, reason = can_write(S)
+        check("perm 10: an existing folder target is allowed", ok, reason)
+        ok, reason = can_write("/dev/null")
+        check("perm 11: a writable device in a read-only folder is allowed", ok, reason)
+        ok, reason = may_write_under(RO, [RO / "sub" / "x.png"], prot)
+        check("perm 12: may_write_under refuses a missing folder before permission",
+              not ok and f"needs the folder {RO / 'sub'}," in reason, reason)
+        ok, reason = may_write_under(W, [W / "ro.json"], prot, reads=[W / "ro.json"])
+        check("perm 13: may_write_under refuses permission before a file it reads",
+              not ok and "ro.json is not writable" in reason, reason)
+        ok, reason = may_write_file(RO / "NOPE" / "p.json", prot)
+        check("perm 14: may_write_file refuses a missing folder before permission",
+              not ok and f"needs the folder {RO / 'NOPE'}," in reason, reason)
+        ok, reason = may_write_file(RO / "q.json", prot)
+        check("perm 15: may_write_file refuses a link through a missing folder before permission",
+              not ok and f"{RO / 'q.json'} links to" in reason, reason)
+    finally:
+        for p in locked:
+            p.chmod(0o755)
+        (W / "ro.json").chmod(0o644)
+
+
+def test_residual_paths_cli(tmp):
+    """Each of the three refusals reaches the CLI with a message and nothing written; the neighbours accepted before
+    still write."""
+    tmp = tmp / "residualcli"; tmp.mkdir()
+    clip = synthetic_clip(tmp / "clip")
+    anc = tmp / "anchors"; anc.mkdir(); A = anc / "start.png"; Image.open(clip / "f_0.png").save(A)
+    down = ("--kcentroid", 8, "--erode", 0)
+    run_args = ("--anchor", A, "--target-height", 144, *down, "--frames", 6)
+    ref = tmp / "ref"
+    r = cli("run", clip, ref, *run_args)
+    check("residual: a reference run succeeds", r.returncode == 0, r.stderr.strip()[-200:])
+    if r.returncode != 0:
+        return
+    fin, prof = ref / "frames", ref / "profile.json"
+    m = tmp / "m"; cli("matte", clip, m)
+
+    def refused(name, args, folder):
+        """Exit 2 with a refusal and no traceback, and `folder` holding what it held before."""
+        before = tree_state(folder)
+        r = cli(*args)
+        check(name, r.returncode == 2 and "refusing to write" in r.stderr and "Traceback" not in r.stderr
+              and tree_state(folder) == before, r.stderr.strip()[-200:])
+
+    D = tmp / "D"; D.mkdir(); (D / "q.json").symlink_to("gone/../r.json")
+    refused("residual cli 1: profile through a link via a missing folder and .. is refused",
+            ("profile", A, D / "q.json", "--target-height", 144), D)
+    refused("residual cli 1: palette through a link via a missing folder and .. is refused",
+            ("palette", D / "q.json", fin), D)
+    S = tmp / "S"; S.mkdir()
+    refused("residual cli 2: profile into an existing folder's name is refused", ("profile", A, S, "--target-height", 144), S)
+    refused("residual cli 2: palette into an existing folder's name is refused", ("palette", S, fin), S)
+
+    RO = tmp / "RO"; RO.mkdir(); W = tmp / "W"; W.mkdir(); (W / "ro.json").write_text("x")
+    outs = {sub: (tmp / f"ro_{sub}", tmp / f"rp_{sub}") for sub in ("matte", "register", "finish", "atlas", "run")}
+    M = tmp / "frames444"; cli("matte", clip, M)
+    locked = [RO, *(p for pair in outs.values() for p in pair)]
+    try:
+        for p in locked[1:]:
+            p.mkdir()
+        ok = all(_locked(p, 0o555) for p in locked) and _locked(W / "ro.json", 0o444)
+        ok = all([_locked(f, 0o444) for f in M.iterdir()]) and ok
+        check("residual cli: the read-only fixtures deny this user", ok, f"euid {os.geteuid()}")
+        refused("residual cli 3: profile into a read-only folder is refused",
+                ("profile", A, RO / "p.json", "--target-height", 144), RO)
+        refused("residual cli 3: palette into a read-only folder is refused", ("palette", RO / "p.json", fin), RO)
+        refused("residual cli 3: profile over a read-only file is refused",
+                ("profile", A, W / "ro.json", "--target-height", 144), W)
+        for sub, (ro, rp) in outs.items():
+            args = {"matte": ("matte", clip), "register": ("register", m), "finish": ("finish", clip),
+                    "atlas": ("atlas",), "run": ("run", clip)}[sub]
+            tail = {"register": ("--profile", prof), "finish": down, "atlas": ("x", fin), "run": run_args}.get(sub, ())
+            refused(f"residual cli 4: {sub} into a read-only folder is refused", (*args, ro, *tail), ro)
+            refused(f"residual cli 4: {sub} into a new folder under a read-only one is refused", (*args, rp / "new", *tail), rp)
+        sums = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in M.iterdir()}
+        refused("residual cli 5: matte over read-only frames is refused", ("matte", clip, M), M)
+        check("residual cli 5: the read-only frames are unchanged",
+              sums == {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in M.iterdir()})
+    finally:
+        for p in locked:
+            p.chmod(0o755)
+        (W / "ro.json").chmod(0o644)
+        for f in (M.iterdir() if M.is_dir() else ()):
+            f.chmod(0o644)
+
+    D2 = tmp / "D2"; D2.mkdir(); (D / "ok.json").symlink_to(D2 / "new.json")
+    r = cli("profile", A, D / "ok.json", "--target-height", 144)
+    check("residual cli 6: profile through a dangling link into an existing folder writes",
+          r.returncode == 0 and (D2 / "new.json").is_file(), r.stderr.strip()[-200:])
+    (D / "sub2").mkdir(); (D / "ok2.json").symlink_to("sub2/../new2.json")
+    r = cli("profile", A, D / "ok2.json", "--target-height", 144)
+    check("residual cli 6: profile through a link via an existing folder and .. writes",
+          r.returncode == 0 and (D / "new2.json").is_file(), r.stderr.strip()[-200:])
+    for name, args in (("profile", ("profile", A, "/dev/null", "--target-height", 144)), ("palette", ("palette", "/dev/null", fin))):
+        r = cli(*args)
+        check(f"residual cli 6: {name} into /dev/null succeeds", r.returncode == 0, r.stderr.strip()[-200:])
+    c40 = tmp / "c40"; c40.mkdir()
+    r = cli("profile", A, _chain(c40, 40, c40 / "final.json"), "--target-height", 144)
+    check("residual cli 6: profile through a chain of 40 links writes", r.returncode == 0 and (c40 / "final.json").is_file(),
+          r.stderr.strip()[-200:])
+    RO2 = tmp / "RO2"; RO2.mkdir(); (RO2 / "p.json").write_text("x")
+    M2 = tmp / "rw_frames"; cli("matte", clip, M2)
+    ROP = tmp / "ROP"; (ROP / "sub").mkdir(parents=True)
+    try:
+        ok = _locked(RO2, 0o555) and _locked(M2, 0o555) and _locked(ROP, 0o555)
+        check("residual cli 6: the read-only fixtures deny this user", ok, f"euid {os.geteuid()}")
+        r = cli("profile", A, RO2 / "p.json", "--target-height", 144)
+        check("residual cli 6: profile over a writable file in a read-only folder rewrites it",
+              r.returncode == 0 and (RO2 / "p.json").read_text() != "x", r.stderr.strip()[-200:])
+        before = {f.name: f.stat().st_mtime_ns for f in M2.iterdir()}
+        r = cli("matte", clip, M2)
+        after = {f.name: f.stat().st_mtime_ns for f in M2.iterdir()}
+        check("residual cli 6: matte into a read-only folder holding every frame rewrites them",
+              r.returncode == 0 and before.keys() == after.keys() and all(before[k] != after[k] for k in before),
+              r.stderr.strip()[-200:])
+        r = cli("matte", clip, ROP / "sub")
+        check("residual cli 6: matte into a writable folder under a read-only one writes",
+              r.returncode == 0 and len(list((ROP / "sub").glob("*.png"))) == 12, r.stderr.strip()[-200:])
+    finally:
+        for p in (RO2, M2, ROP):
+            p.chmod(0o755)
+
+
 def main():
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
@@ -1132,6 +1350,8 @@ def main():
         test_name_paths_cli(tmp)
         test_folder_paths(tmp)
         test_folder_paths_cli(tmp)
+        test_residual_paths(tmp)
+        test_residual_paths_cli(tmp)
     failed = _results.count(False)
     print(f"\n{len(_results) - failed}/{len(_results)} checks passed")
     return 1 if failed else 0
