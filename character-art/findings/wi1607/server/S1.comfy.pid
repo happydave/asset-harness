@@ -1,0 +1,1 @@
+1031339 /opt/comfyui-env/bin/python /opt/comfyui/main.py --listen 127.0.0.1 --port 7124 --disable-mmap --disable-all-custom-nodes --disable-auto-launch --input-directory /home/notdave/wi1607/input --output-directory /home/notdave/wi1607/output --user-directory /home/notdave/wi1607/user --temp-directory /home/notdave/wi1607/temp

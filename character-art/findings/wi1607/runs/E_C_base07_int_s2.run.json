@@ -1,0 +1,44 @@
+{
+  "name": "E_C_base07_int_s2",
+  "prompt_id": "e437df90-f428-45d4-8e86-b5386b3f3fcc",
+  "graph": {
+    "30": {
+      "class_type": "LoadImage",
+      "inputs": {
+        "image": "C_base07_int_s2.png"
+      }
+    },
+    "31": {
+      "class_type": "Canny",
+      "inputs": {
+        "image": [
+          "30",
+          0
+        ],
+        "low_threshold": 0.4,
+        "high_threshold": 0.8
+      }
+    },
+    "20": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "31",
+          0
+        ],
+        "filename_prefix": "wi1607/E_C_base07_int_s2"
+      }
+    }
+  },
+  "exec_seconds": 0.05,
+  "client_seconds": 1.0,
+  "cached_nodes": [],
+  "outputs": [
+    {
+      "filename": "E_C_base07_int_s2_00001_.png",
+      "subfolder": "wi1607",
+      "type": "output"
+    }
+  ],
+  "finished": "2026-12-01T05:24:46-0700"
+}

@@ -1,0 +1,132 @@
+{
+  "name": "T9_char_s1",
+  "prompt_id": "5f25460f-52de-491a-a965-0a08ec577a8f",
+  "graph": {
+    "1": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen_3_4b.safetensors",
+        "type": "lumina2",
+        "device": "default"
+      }
+    },
+    "2": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": "Three-quarter bust portrait of an adult tiefling warlock. Her skin is a deep crimson\npigment; two thick, spiralling ram horns emerge from her temples and curve back over\nher hair; her eyes are solid gold with no pupils and no visible whites. Waist-length\nblack hair, braided at one side. She wears blackened scale mail over a high-collared\noxblood coat, with a single tarnished brass clasp at the throat. Her expression is\nguarded and level. Behind her, an out-of-focus stone hall lit by a low fire.\nSoft warm key light from the lower left, cool ambient fill from the right.\nPainterly Western fantasy illustration, visible brushwork, muted earth palette with\ncrimson and gold accents. The image is a painting, not a photograph.",
+        "clip": [
+          "1",
+          0
+        ]
+      }
+    },
+    "3": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": "blurry, jpeg artifacts, watermark, text, caption, title, deformed, extra limbs, bad anatomy, photograph, photorealistic, 3d render, cgi, plastic skin",
+        "clip": [
+          "1",
+          0
+        ]
+      }
+    },
+    "4": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "z_image_turbo_bf16.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "5": {
+      "class_type": "ModelSamplingAuraFlow",
+      "inputs": {
+        "model": [
+          "4",
+          0
+        ],
+        "shift": 3.0
+      }
+    },
+    "6": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "ae.safetensors"
+      }
+    },
+    "13": {
+      "class_type": "EmptySD3LatentImage",
+      "inputs": {
+        "width": 832,
+        "height": 1216,
+        "batch_size": 1
+      }
+    },
+    "14": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": [
+          "5",
+          0
+        ],
+        "seed": 1,
+        "steps": 9,
+        "cfg": 1.0,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "positive": [
+          "2",
+          0
+        ],
+        "negative": [
+          "3",
+          0
+        ],
+        "latent_image": [
+          "13",
+          0
+        ],
+        "denoise": 1.0
+      }
+    },
+    "15": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "14",
+          0
+        ],
+        "vae": [
+          "6",
+          0
+        ]
+      }
+    },
+    "20": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "15",
+          0
+        ],
+        "filename_prefix": "wi1607/T9_char_s1"
+      }
+    }
+  },
+  "exec_seconds": 14.061,
+  "client_seconds": 15.02,
+  "cached_nodes": [
+    "1",
+    "2",
+    "3",
+    "6",
+    "13"
+  ],
+  "outputs": [
+    {
+      "filename": "T9_char_s1_00001_.png",
+      "subfolder": "wi1607",
+      "type": "output"
+    }
+  ],
+  "finished": "2026-12-01T05:14:50-0700"
+}

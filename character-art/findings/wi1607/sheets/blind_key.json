@@ -1,0 +1,36 @@
+{
+  "blind_steps_char_s1": {
+    "A": "36 steps",
+    "B": "20 steps",
+    "C": "28 steps"
+  },
+  "blind_steps_char_s2": {
+    "A": "28 steps",
+    "B": "36 steps",
+    "C": "20 steps"
+  },
+  "blind_steps_int_s1": {
+    "A": "20 steps",
+    "B": "28 steps",
+    "C": "36 steps"
+  },
+  "blind_steps_int_s2": {
+    "A": "36 steps",
+    "B": "28 steps",
+    "C": "20 steps"
+  },
+  "blind_variety_char": {
+    "A": "H45",
+    "B": "B28",
+    "C": "H55",
+    "D": "T9",
+    "E": "H35"
+  },
+  "blind_variety_int": {
+    "A": "H45",
+    "B": "B28",
+    "C": "H55",
+    "D": "T9",
+    "E": "H35"
+  }
+}

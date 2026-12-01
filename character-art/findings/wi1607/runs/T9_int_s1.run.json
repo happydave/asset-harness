@@ -1,0 +1,132 @@
+{
+  "name": "T9_int_s1",
+  "prompt_id": "c4b50047-07d9-4120-9ee3-00347d5e185a",
+  "graph": {
+    "1": {
+      "class_type": "CLIPLoader",
+      "inputs": {
+        "clip_name": "qwen_3_4b.safetensors",
+        "type": "lumina2",
+        "device": "default"
+      }
+    },
+    "2": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": "Wide interior view, at a low eye level, of a crowded roadside tavern at night. A hewn stone fireplace burns on the left wall; soot-blackened oak beams cross a low plaster ceiling hung with dried herbs and an iron ring chandelier of candles. A long oak bar runs along the right side, backed by shelves of green and brown bottles and three wooden kegs. Patrons in travelling cloaks sit at rough trestle tables with pewter tankards; a dog sleeps by the hearth. Warm firelight and candlelight against deep blue shadow in the corners. Painterly Western fantasy illustration, visible brushwork, muted earth palette with amber accents. The image is a painting, not a photograph.",
+        "clip": [
+          "1",
+          0
+        ]
+      }
+    },
+    "3": {
+      "class_type": "CLIPTextEncode",
+      "inputs": {
+        "text": "blurry, jpeg artifacts, watermark, text, caption, title, deformed, extra limbs, bad anatomy, photograph, photorealistic, 3d render, cgi, plastic skin",
+        "clip": [
+          "1",
+          0
+        ]
+      }
+    },
+    "4": {
+      "class_type": "UNETLoader",
+      "inputs": {
+        "unet_name": "z_image_turbo_bf16.safetensors",
+        "weight_dtype": "default"
+      }
+    },
+    "5": {
+      "class_type": "ModelSamplingAuraFlow",
+      "inputs": {
+        "model": [
+          "4",
+          0
+        ],
+        "shift": 3.0
+      }
+    },
+    "6": {
+      "class_type": "VAELoader",
+      "inputs": {
+        "vae_name": "ae.safetensors"
+      }
+    },
+    "13": {
+      "class_type": "EmptySD3LatentImage",
+      "inputs": {
+        "width": 1280,
+        "height": 720,
+        "batch_size": 1
+      }
+    },
+    "14": {
+      "class_type": "KSampler",
+      "inputs": {
+        "model": [
+          "5",
+          0
+        ],
+        "seed": 1,
+        "steps": 9,
+        "cfg": 1.0,
+        "sampler_name": "euler",
+        "scheduler": "simple",
+        "positive": [
+          "2",
+          0
+        ],
+        "negative": [
+          "3",
+          0
+        ],
+        "latent_image": [
+          "13",
+          0
+        ],
+        "denoise": 1.0
+      }
+    },
+    "15": {
+      "class_type": "VAEDecode",
+      "inputs": {
+        "samples": [
+          "14",
+          0
+        ],
+        "vae": [
+          "6",
+          0
+        ]
+      }
+    },
+    "20": {
+      "class_type": "SaveImage",
+      "inputs": {
+        "images": [
+          "15",
+          0
+        ],
+        "filename_prefix": "wi1607/T9_int_s1"
+      }
+    }
+  },
+  "exec_seconds": 9.85,
+  "client_seconds": 10.06,
+  "cached_nodes": [
+    "1",
+    "3",
+    "4",
+    "5",
+    "6"
+  ],
+  "outputs": [
+    {
+      "filename": "T9_int_s1_00001_.png",
+      "subfolder": "wi1607",
+      "type": "output"
+    }
+  ],
+  "finished": "2026-12-01T05:15:30-0700"
+}

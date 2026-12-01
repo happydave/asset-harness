@@ -1,0 +1,28 @@
+{
+  "control_edge_pixels": 7224,
+  "C_turbo_int_s2": {
+    "recall_3px": 0.568,
+    "precision_3px": 0.873,
+    "edge_pixels": 4410
+  },
+  "C_base10_int_s2": {
+    "recall_3px": 0.0,
+    "precision_3px": 0.0,
+    "edge_pixels": 22
+  },
+  "C_base07_int_s2": {
+    "recall_3px": 0.0,
+    "precision_3px": 0.0,
+    "edge_pixels": 0
+  },
+  "S28_int_s2": {
+    "recall_3px": 0.1066,
+    "precision_3px": 0.0642,
+    "edge_pixels": 13111
+  },
+  "T9_int_s2": {
+    "recall_3px": 0.3007,
+    "precision_3px": 0.2313,
+    "edge_pixels": 9425
+  }
+}
