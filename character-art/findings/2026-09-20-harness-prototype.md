@@ -12,6 +12,11 @@
 > unrelated framing defect the corrected tokens then revealed is
 > WI 1638 (`tickets/docs/pending/1638-ah-token-crop-decapitates-the-figure/workitem.md`).
 > Everything from the master through the house-style pass is unaffected.
+>
+> **Correction, 2026-12-01 (WI 1638).** That framing defect is fixed: the token crop began at a
+> fixed fraction of the canvas, below the top of every head in the cast. `tokens.token_window` now
+> frames the head and upper body from the matte's alpha, under the rule recorded as D13 in
+> `design-character-art.md`. Before and after: `1638-tokens-reframed.png`.
 
 ## Goal
 

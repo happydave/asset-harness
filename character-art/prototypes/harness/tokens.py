@@ -39,18 +39,46 @@ FOUNDRY_RINGS = TokenSpec("foundry_rings", 512, "WEBP", "webp", rings=True)
 SPECS = {s.name: s for s in (ROLL20, FOUNDRY, FOUNDRY_RINGS)}
 
 
+FIGURE_ALPHA = 128      # alpha at or above this is figure
+SIDE_OF_HEIGHT = 0.38   # window side as a fraction of the figure's height: head and upper body
+HEADROOM = 0.06         # space above the figure's top, as a fraction of the side
+
+
+def token_window(img: Image.Image) -> tuple[int, int, int, int]:
+    """The square (left, top, right, bottom) a token is cut from an RGBA image, located by its
+    alpha channel.
+
+    The framing rule is design-character-art.md D13. It assumes a full-length figure: one cut off
+    by the canvas bottom is measured by its visible height. The window is not clamped to the
+    canvas; PIL fills the part outside with transparent pixels, the same as a matte's background.
+    """
+    mask = img.getchannel("A").point(lambda v: 255 if v >= FIGURE_ALPHA else 0)
+    box = mask.getbbox()
+    if box is None:
+        raise ValueError(f"no figure to frame: no pixel has alpha >= {FIGURE_ALPHA}")
+    fig_top, fig_bottom = box[1], box[3]
+    side = max(1, round(SIDE_OF_HEIGHT * (fig_bottom - fig_top)))
+    top = fig_top - round(HEADROOM * side)
+
+    # Centre on the figure's mass within the window's rows, not on its bounding box, which a
+    # weapon, wing or tail pulls sideways. A box-filtered resize to one row gives column means.
+    band = mask.crop((0, max(top, 0), img.width, min(top + side, img.height)))
+    cols = list(band.convert("F").resize((img.width, 1), Image.BOX).getdata())
+    total = sum(cols)
+    centre = sum(x * w for x, w in enumerate(cols)) / total + 0.5
+    left = round(centre - side / 2)
+    return left, top, left + side, top + side
+
+
 def render_token(image: Image.Image, spec: TokenSpec) -> bytes:
-    """Square-crop, resize to the spec and encode. Never composites a border.
+    """Frame the figure's head and upper body, resize to the spec and encode. Never composites a
+    border.
 
     No border is drawn in any path, not only the ring path: a baked border cannot be removed
     downstream, and the VTT draws its own.
     """
     img = image.convert("RGBA")
-    side = min(img.size)
-    left = (img.width - side) // 2
-    top = 0 if img.height <= side else (img.height - side) // 4  # bias up: heads beat feet
-    img = img.crop((left, top, left + side, top + side)).resize(
-        (spec.size, spec.size), Image.LANCZOS)
+    img = img.crop(token_window(img)).resize((spec.size, spec.size), Image.LANCZOS)
 
     buf = io.BytesIO()
     if spec.fmt == "WEBP":
