@@ -477,9 +477,9 @@ if not FAST:
           r.returncode == 0 and side.get("accepted_arm") == "generic" and gen.get("blender", {}).get("debris_islands_dropped", 0) >= 1,
           (r.stdout + r.stderr)[-300:])
 
-    # a 0.5 cube from z 0.12345 over a speck from z 0. Normalised, the speck's bottom is at 0 and the prop doubles; the
-    # speck is under the area floor, so the parts arm builds the cube alone as a box whose bottom is at 0.2469. A round
-    # height would not catch a lift rounded to the millimetre
+    # a 0.5 cube from z 0.12345 over a 0.01 speck from z 0: normalised, the prop doubles with the speck's bottom at 0, and
+    # the speck is under the 1 % area floor, so the parts arm builds the cube alone, a box from 0.2469. A round height
+    # would pass a lift rounded to the millimetre
     stilt = os.path.join(TMP, "stilt.glb")
     export_yup(trimesh.util.concatenate([cube(0.5, (0, 0, 0.37345)), cube(0.01, (0, 0, 0.005))]), stilt)
     json.dump(lane, open(stilt + ".lane.json", "w"))
@@ -495,7 +495,7 @@ if not FAST:
     foot_row = ((par.get("gate") or {}).get("foot_on_ground") or {}).get("value")
     detail = (f"exit {r.returncode} {[(t['arm'], t.get('failed')) for t in side.get('arms_tried', [])]} "
               f"foot_lifted {lifted} foot {foot_row} {(r.stdout + r.stderr)[-200:]}")
-    check("a box over a dropped speck is lifted by exactly its height: the parts arm's foot_lifted is -0.2469",
+    check("a box standing 0.2469 over a dropped speck is lowered by exactly that: the parts arm's foot_lifted is -0.2469",
           lifted == -0.2469, detail)
     check("and its lifted foot reads 0.0", foot_row == 0.0, detail)
 
