@@ -45,8 +45,8 @@ def may_write_under(out, targets, protected, reads=(), makes=()):
     """(allowed, reason) for writing each of `targets` under the output folder `out`. Refuses when `out` is refused, and
     when any target, resolved, is not strictly inside the resolved `out` (a link leading out, a `..` or absolute name),
     is refused by `may_write` (it reaches a protected folder, is hard-linked, or loops), or resolves to a file in
-    `reads`. Also refuses two targets that are one file, and a target whose folder neither exists nor is `out` or one of
-    `makes`, the folders the command creates."""
+    `reads`. Also refuses two targets that are one file, an `out` that `mkdir` cannot make, and a target whose folder
+    neither exists nor is `out` or one of `makes`, the folders the command creates."""
     ok, reason = may_write(out, protected)
     if not ok:
         return ok, reason
@@ -83,16 +83,30 @@ def distinct(targets):
     return True, "ok"
 
 
+def makeable(folder):
+    """(allowed, reason). Whether `mkdir(parents=True, exist_ok=True)` can create or keep `folder`: the first of the path
+    as given and its parents that exists, even as a link, must be a folder. A dangling link or a file there is refused."""
+    for p in (Path(folder), *Path(folder).parents):
+        if os.path.lexists(p):
+            if os.path.isdir(p):
+                return True, "ok"
+            return False, f"{folder} cannot be made: {p} is not a folder"
+    return True, "ok"
+
+
 def folders_exist(out, targets, makes=()):
-    """(allowed, reason). Refuses a target whose folder is not `out`, not a folder in `makes` that `mkdir` can create or
-    keep (absent, or already a folder), and not an existing folder. Both the parent of the resolved path and the parent
-    of the path as given are checked: resolving folds `sub/..` away, but the write still walks `sub`."""
+    """(allowed, reason). Refuses an `out` that `mkdir` cannot make, and a target whose folder is not `out`, not a
+    folder in `makes` that `mkdir` can make, and not an existing folder. Both the parent of the resolved path and the
+    parent of the path as given are checked: resolving folds `sub/..` away, but the write still walks `sub`."""
+    ok, reason = makeable(out)
+    if not ok:
+        return ok, reason
     o, err = _resolve(out)
     if err:
         return False, err
     made, named = {o}, {Path(out)}
     for m in makes:
-        if os.path.lexists(m) and not os.path.isdir(m):
+        if not makeable(m)[0]:
             continue
         q, err = _resolve(m)
         if err:
@@ -107,6 +121,21 @@ def folders_exist(out, targets, makes=()):
         p = Path(t).parent
         if p not in named and not os.path.isdir(p):
             return False, f"{t} needs the folder {p}, which is not a folder that exists or is made"
+    return True, "ok"
+
+
+def may_write_file(path, protected, reads=()):
+    """(allowed, reason) for writing one named file. Refuses what `may_write` refuses, and a file whose folder is not
+    an existing folder: the parent of the resolved path, and the parent of the path as given."""
+    ok, reason = may_write(path, protected, reads)
+    if not ok:
+        return ok, reason
+    r, err = _resolve(path)
+    if err:
+        return False, err
+    for folder in (r.parent, Path(path).parent):
+        if not os.path.isdir(folder):
+            return False, f"{path} needs the folder {folder}, which is not a folder that exists"
     return True, "ok"
 
 

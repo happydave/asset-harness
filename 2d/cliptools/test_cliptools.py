@@ -26,7 +26,7 @@ import matte  # noqa: E402
 import qc  # noqa: E402
 import register  # noqa: E402
 from clipio import ClipError, load_clip, save_frames  # noqa: E402
-from safety import distinct, folders_exist, may_write, may_write_under, spares_reads  # noqa: E402
+from safety import distinct, folders_exist, may_write, may_write_file, may_write_under, spares_reads  # noqa: E402
 from vendor.comfy_sprite_lab import palette as palettes  # noqa: E402
 
 MAGENTA = (255, 0, 255)
@@ -849,7 +849,7 @@ def test_read_paths_cli(tmp):
     check("reads 10: re-runs, and runs reading an earlier run's profile and palette, succeed",
           all(r.returncode == 0 for r in rs), [r.returncode for r in rs] + [r.stderr.strip()[-160:] for r in rs if r.returncode])
 
-    real_w, real_u = cliptools.may_write, cliptools.may_write_under
+    real_w, real_u, real_f = cliptools.may_write, cliptools.may_write_under, cliptools.may_write_file
     real_open, real_img, real_rt, real_rb = builtins.open, Image.open, Path.read_text, Path.read_bytes
 
     def reads_were_checked(name, argv):
@@ -860,6 +860,9 @@ def test_read_paths_cli(tmp):
         def rec_u(o, targets, protected, reads=(), makes=()):
             reads = list(reads); checked.update(Path(p).resolve() for p in reads)
             return real_u(o, targets, protected, reads, makes)
+        def rec_f(o, protected, reads=()):
+            reads = list(reads); checked.update(Path(p).resolve() for p in reads)
+            return real_f(o, protected, reads)
         def rec_open(file, mode="r", *a, **k):
             if isinstance(file, (str, os.PathLike)) and not set(mode) & set("wax+"):
                 opened.add(Path(file).resolve())
@@ -872,12 +875,12 @@ def test_read_paths_cli(tmp):
             opened.add(self.resolve()); return real_rt(self, *a, **k)
         def rec_rb(self):
             opened.add(self.resolve()); return real_rb(self)
-        cliptools.may_write, cliptools.may_write_under = rec_w, rec_u
+        cliptools.may_write, cliptools.may_write_under, cliptools.may_write_file = rec_w, rec_u, rec_f
         builtins.open, Image.open, Path.read_text, Path.read_bytes = rec_open, rec_img, rec_rt, rec_rb
         try:
             rc = cliptools.main([str(v) for v in argv])
         finally:
-            cliptools.may_write, cliptools.may_write_under = real_w, real_u
+            cliptools.may_write, cliptools.may_write_under, cliptools.may_write_file = real_w, real_u, real_f
             builtins.open, Image.open, Path.read_text, Path.read_bytes = real_open, real_img, real_rt, real_rb
         missing = sorted(str(p) for p in opened - checked)
         check(name, rc == 0 and opened and not missing, (rc, len(opened), missing[:4]))
@@ -1003,6 +1006,110 @@ def test_name_paths_cli(tmp):
           r.returncode == 0 and "frames" in json.loads((o / "palette.json").read_text()), r.stderr.strip()[-200:])
 
 
+def test_folder_paths(tmp):
+    """An output folder that mkdir cannot make, and a named file whose folder does not exist, are refused."""
+    tmp = tmp / "folders"; tmp.mkdir()
+    clip = tmp / "clip"; clip.mkdir(); prot = [clip]
+    L = tmp / "L"; L.symlink_to(tmp / "missing")
+    ok, reason = may_write_under(L, [L / "x.png"], prot)
+    check("folders 1: an output folder that is a dangling link is refused", not ok and f"{L} is not a folder" in reason, reason)
+    ok, reason = may_write_under(L / "sub", [L / "sub" / "x.png"], prot)
+    check("folders 2: an output folder below a dangling link is refused", not ok and f"{L} is not a folder" in reason, reason)
+    real = tmp / "real"; real.mkdir(); LD = tmp / "LD"; LD.symlink_to(real)
+    ok, reason = may_write_under(LD, [LD / "x.png"], prot)
+    check("folders 3: an output folder linked to an existing folder is allowed", ok, reason)
+    ok, reason = may_write_under(tmp / "n1" / "n2", [tmp / "n1" / "n2" / "x.png"], prot)
+    check("folders 4: an output folder whose parents are missing too is allowed", ok, reason)
+    F = tmp / "F"; F.write_bytes(b"file")
+    ok, reason = folders_exist(F / "sub", [F / "sub" / "x.png"])
+    check("folders 5: an output folder below a file is refused", not ok and f"{F} is not a folder" in reason, reason)
+    ok, reason = may_write_under(L / ".." / "x", [L / ".." / "x" / "a.png"], prot)
+    check("folders 6: an output folder named with .. through a dangling link is refused",
+          not ok and f"{L} is not a folder" in reason, reason)
+    ok, reason = may_write_under(F, [F / "x.png"], prot)
+    check("folders 7: an output folder that is a file is refused per target first", not ok and "cannot be read" in reason,
+          reason)
+
+    D = tmp / "D"; D.mkdir()
+    ok, reason = may_write_file(tmp / "NOPE" / "p.json", prot)
+    check("file 1: a named file in a missing folder is refused", not ok and "NOPE, which is not a folder" in reason, reason)
+    ok, reason = may_write_file(D / "p.json", prot)
+    check("file 2: a named file in an existing folder is allowed", ok, reason)
+    (D / "l.json").symlink_to(tmp / "gone" / "p.json")
+    ok, reason = may_write_file(D / "l.json", prot)
+    check("file 3: a named file linked into a missing folder is refused", not ok and "gone, which is not a folder" in reason,
+          reason)
+    ok, reason = may_write_file(D / "sub" / ".." / "p.json", prot)
+    check("file 4: a named file whose name passes through a missing folder is refused",
+          not ok and "sub/.., which is not a folder" in reason, reason)
+    ok, reason = may_write_file(L / "p.json", prot)
+    check("file 5: a named file below a dangling link is refused", not ok and "which is not a folder" in reason, reason)
+    ok, reason = may_write_file(clip / "p.json", prot)
+    check("file 6: a named file inside a protected folder is refused", not ok and "inside the protected folder" in reason,
+          reason)
+    ok, reason = may_write_file("p.json", prot)
+    check("file 7: a bare file name in the working folder is allowed", ok, reason)
+    D2 = tmp / "D2"; D2.mkdir(); (D / "q.json").symlink_to(D2 / "q.json")
+    ok, reason = may_write_file(D / "q.json", prot)
+    check("file 8: a named file that is a dangling link into an existing folder is allowed", ok, reason)
+    ok, reason = may_write_file(F / "p.json", prot)
+    check("file 9: a named file under a file is refused by may_write first", not ok and "cannot be read" in reason, reason)
+
+
+def test_folder_paths_cli(tmp):
+    """Each subcommand refuses a named file in a missing folder or an output folder mkdir cannot make, writing nothing."""
+    tmp = tmp / "folderscli"; tmp.mkdir()
+    clip = synthetic_clip(tmp / "clip")
+    anc = tmp / "anchors"; anc.mkdir(); Image.open(clip / "f_0.png").save(anc / "start.png")
+    down = ("--kcentroid", 8, "--erode", 0)
+    run_args = ("--anchor", anc / "start.png", "--target-height", 144, *down, "--frames", 6)
+    missing = tmp / "missing"
+    L = tmp / "L"; L.symlink_to(missing)
+
+    def refused_nothing(name, args, absent):
+        """Refused with a message, no traceback, `absent` still absent and `L` still a dangling link."""
+        r = cli(*args)
+        check(name, r.returncode != 0 and "refusing to write" in r.stderr and "Traceback" not in r.stderr
+              and not absent.exists() and L.is_symlink() and not missing.exists(), r.stderr.strip()[-200:])
+
+    ref = tmp / "ref"
+    r = cli("run", clip, ref, *run_args)
+    check("folders: a reference run succeeds", r.returncode == 0, r.stderr.strip()[-200:])
+    if r.returncode != 0:
+        return
+    m = tmp / "m"; cli("matte", clip, m)
+
+    refused_nothing("folders cli 1: profile into a missing folder is refused",
+                    ("profile", anc / "start.png", tmp / "NOPE1" / "p.json", "--target-height", 144), tmp / "NOPE1")
+    refused_nothing("folders cli 2: palette into a missing folder is refused",
+                    ("palette", tmp / "NOPE2" / "p.json", ref / "frames"), tmp / "NOPE2")
+    for sub, args in (("matte", ("matte", clip, L)),
+                      ("register", ("register", m, L, "--profile", ref / "profile.json")),
+                      ("finish", ("finish", clip, L, *down)),
+                      ("atlas", ("atlas", L, "x", ref / "frames")),
+                      ("run", ("run", clip, L, *run_args))):
+        refused_nothing(f"folders cli 3: {sub} into a dangling link is refused", args, missing)
+    refused_nothing("folders cli 4: matte below a dangling link is refused", ("matte", clip, L / "sub"), missing)
+    D = tmp / "D5"; D.mkdir(); (D / "p.json").symlink_to(tmp / "gone" / "p.json")
+    refused_nothing("folders cli 5: profile through a link into a missing folder is refused",
+                    ("profile", anc / "start.png", D / "p.json", "--target-height", 144), tmp / "gone")
+
+    D = tmp / "D6"; D.mkdir()
+    r = cli("profile", anc / "start.png", D / "p.json", "--target-height", 144)
+    check("folders cli 6: profile into an existing folder succeeds", r.returncode == 0 and (D / "p.json").is_file(),
+          r.stderr.strip()[-200:])
+    r = cli("palette", D / "pal.json", ref / "frames")
+    check("folders cli 6: palette into an existing folder succeeds", r.returncode == 0 and (D / "pal.json").is_file(),
+          r.stderr.strip()[-200:])
+    r = cli("matte", clip, tmp / "n1" / "n2")
+    check("folders cli 6: matte into missing nested folders succeeds",
+          r.returncode == 0 and len(list((tmp / "n1" / "n2").glob("*.png"))) == 12, r.stderr.strip()[-200:])
+    real = tmp / "real"; real.mkdir(); LD = tmp / "LD"; LD.symlink_to(real)
+    r = cli("matte", clip, LD)
+    check("folders cli 6: matte into a link to an existing folder succeeds",
+          r.returncode == 0 and len(list(real.glob("*.png"))) == 12, r.stderr.strip()[-200:])
+
+
 def main():
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
@@ -1023,6 +1130,8 @@ def main():
         test_read_paths_cli(tmp)
         test_name_paths(tmp)
         test_name_paths_cli(tmp)
+        test_folder_paths(tmp)
+        test_folder_paths_cli(tmp)
     failed = _results.count(False)
     print(f"\n{len(_results) - failed}/{len(_results)} checks passed")
     return 1 if failed else 0

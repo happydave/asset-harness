@@ -27,7 +27,7 @@ import matte
 import qc
 import register
 from clipio import ClipError, is_matted, load_clip, save_frames
-from safety import may_write, may_write_under
+from safety import may_write, may_write_file, may_write_under
 from vendor.comfy_sprite_lab import palette as palettes
 
 
@@ -52,9 +52,13 @@ def _down(a):
     return {"mode": "smooth", "f": None, "size": (w, h), "step": 1}
 
 
-def _guard(out, protected, targets=None, reads=(), makes=()):
-    ok, reason = (may_write(out, protected, reads) if targets is None
-                  else may_write_under(out, targets, protected, reads, makes))
+def _guard(out, protected, targets=None, reads=(), makes=(), file=False):
+    if file:
+        ok, reason = may_write_file(out, protected, reads)
+    elif targets is None:
+        ok, reason = may_write(out, protected, reads)
+    else:
+        ok, reason = may_write_under(out, targets, protected, reads, makes)
     if not ok:
         raise ClipError(f"refusing to write: {reason}")
 
@@ -94,7 +98,7 @@ def cmd_cycle(a):
 
 
 def cmd_profile(a):
-    _guard(a.out, [Path(a.anchor).parent], reads=[a.anchor])
+    _guard(a.out, [Path(a.anchor).parent], reads=[a.anchor], file=True)
     prof = register.build_profile(_anchor_matted(a.anchor, a), a.anchor, a.target_height, a.key)
     register.save_profile(prof, a.out)
     return prof
@@ -129,10 +133,10 @@ def cmd_finish(a):
 
 
 def cmd_palette(a):
-    _guard(a.out, a.clips)
+    _guard(a.out, a.clips, file=True)
     clips = [load_clip(c) for c in a.clips]
     pal = finish.build_palette([frames for _, frames in clips], a.colors, a.merge)
-    _guard(a.out, a.clips, reads=[p for paths, _ in clips for p in paths])
+    _guard(a.out, a.clips, reads=[p for paths, _ in clips for p in paths], file=True)
     palettes.save(pal, a.out)
     return {"colours": len(pal), "out": a.out}
 
