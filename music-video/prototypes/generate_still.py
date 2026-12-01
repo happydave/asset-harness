@@ -11,6 +11,9 @@ Graph (node ids kept small; learned from run_zimage_controlnet.py, verified via 
   UNETLoader(z_image_bf16 | z-anime-base-bf16) -> ModelSamplingAuraFlow(shift 3)
   EmptySD3LatentImage(w,h,1) -> KSampler(euler/simple, cfg, steps) -> VAEDecode(ae) -> SaveImage (RGB)
 
+Presets: base 28 steps / cfg 4 (WI 1607: 20 drops prompt details, 36 adds nothing visible); zanime
+20 / cfg 4, unmeasured.
+
 Non-distilled ("base"/"zanime") regime only: real cfg + a genuinely encoded negative. Turbo (cfg 1,
 zeroed negative) is available but base gives better storytelling stills. Stdlib + requests only.
 
@@ -31,7 +34,7 @@ CLIP_TYPE = "lumina2"
 VAE = "ae.safetensors"
 
 MODELS = {
-    "base": {"unet": "z_image_bf16.safetensors", "steps": 20, "cfg": 4.0,
+    "base": {"unet": "z_image_bf16.safetensors", "steps": 28, "cfg": 4.0,
              "sampler": "euler", "scheduler": "simple", "shift": 3.0},
     "zanime": {"unet": "z-anime-base-bf16.safetensors", "steps": 20, "cfg": 4.0,
                "sampler": "euler", "scheduler": "simple", "shift": 3.0},

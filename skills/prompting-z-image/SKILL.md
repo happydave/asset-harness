@@ -16,7 +16,7 @@ seed frames for [`prompting-wan-i2v`](../prompting-wan-i2v/SKILL.md), or standal
 | Setting | Value |
 |---|---|
 | Model | `base` (best for storytelling; `zanime` for illustrated) |
-| Steps / cfg | 28 / 4.0 (vendor range 28–50; pass `--steps 28` to `generate_still.py`, whose default is still 20) |
+| Steps / cfg | 28 / 4.0 (vendor range 28–50; `generate_still.py`'s `base` default; its `zanime` stays at 20, unmeasured) |
 | Sampler / shift | euler / simple, ModelSamplingAuraFlow shift 3.0 |
 | Encoder / VAE | `qwen_3_4b` (type `lumina2`) / `ae` |
 | Output | opaque RGB — **no ControlNet, no matte tail** |
