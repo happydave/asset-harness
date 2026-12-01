@@ -32,7 +32,7 @@ paths = comfy_client.run_job(server, graph, out_stem, kinds=("videos",), backsto
 
 - **`run_brief.py`** — the driver (WI 1180): brief JSON → every stage in order, resumable via
   `run.json`; assisted pauses (exit 3) / provisional drafts; re-pick handling. `brief.schema.json` +
-  `inputs/*.brief.json`. **`test_run_brief.py`** — 53 checks.
+  `inputs/*.brief.json`. **`test_run_brief.py`** — 57 checks.
 - **`preflight.py`** — run before a session: server, `--disable-mmap`, queue + load-hang fingerprint,
   last-job-was-Wan, recipe artifacts (names imported from the generators), workstation ffmpeg, track
   venvs. Every failure prints its fix; exit 1 on any FAIL. Read-only, stdlib + requests.
@@ -75,7 +75,9 @@ paths = comfy_client.run_job(server, graph, out_stem, kinds=("videos",), backsto
   **and** the keyframe-boundary norm; audio for discontinuity at the boundary and level across the
   dissolve) and reports the codec padding. **`test_loop.py`** — 49 checks (`python3 test_loop.py`),
   GPU-free.
-- **`timeline.py`** — the lyric timeline (JSON + LRC); every alignment route emits it.
+- **`timeline.py`** — the lyric timeline (JSON + LRC); every alignment route emits it. Its
+  `repeat_consistency` compares a repeated section's renditions. **`test_align_replay.py`** replays
+  `fixtures/asr_words/` through the aligner's reconcile (no GPU, no venv).
 - **`manifest.py`** — the shot-list manifest schema (timeline → shots); the track's durable artifact.
   Carries the optional `loop` block (length, crossfade, search, blend_at) that makes a loop cut a
   re-render rather than a hand edit, and the optional **candidate layer** (WI 1175): per-shot and

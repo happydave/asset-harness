@@ -126,6 +126,76 @@ with tempfile.TemporaryDirectory() as d:
     check("writes .lrc", l.exists() and l.name == "song.lrc")
     check("written json reloads", len(T.from_json(j.read_text()).lines) == 4)
 
+print("\nrepeat_consistency")
+CH = ["Hold the line, hold the line", "Take what we can carry", "One more street, one more night", "We are going home"]
+
+
+def song(chorus_starts, verse_texts=("a b", "c d"), low=(), extra=()):
+    """verse, chorus, verse, chorus[, chorus …]; low = global line indices to mark low."""
+    lines, t = [], 1.0
+    for ci, starts in enumerate(chorus_starts):
+        vt = verse_texts[min(ci, len(verse_texts) - 1)]
+        for k in range(2):
+            lines.append((("verse", f"{vt} {k}"), t)); t += 2.0
+        for txt, s in zip(CH, starts):
+            lines.append((("chorus", txt), s))
+        t = starts[-1] + 3.0
+    for e in extra:
+        lines.append(e)
+    tl = T.Timeline(audio="a.flac", duration=400.0, route="demucs-whisperx", lines=[])
+    for i, ((sec, txt), s) in enumerate(lines):
+        tl.lines.append(T.Line(index=i, section=sec, text=txt, start=round(s, 3), end=round(s + 0.5, 3),
+                               confidence="low" if i in low else "high"))
+    return tl
+
+
+C1 = [23.90, 26.92, 29.24, 32.08]            # WI 1001's published chorus starts
+C2 = [56.62, 59.60, 61.90, 64.72]
+r = T.repeat_consistency(song([C1, C2], verse_texts=("first verse", "second verse")))
+check("WI 1001 choruses: one repeated section, the chorus", [x["section"] for x in r] == ["chorus"], r)
+check("WI 1001 choruses: max difference 0.04 s over 3/3", r and r[0]["max_difference"] == 0.04
+      and (r[0]["measured"], r[0]["comparable"]) == (3, 3), r)
+check("WI 1001 choruses: per-interval differences 0.04/0.02/0.02", r and r[0]["differences"] == [[0.04, 0.02, 0.02]], r)
+check("verses with different text are not compared", all(x["section"] != "verse" for x in r))
+same_verse = T.repeat_consistency(song([C1, C2], verse_texts=("same", "same")))
+check("verses with the same text are compared", sorted(x["section"] for x in same_verse) == ["chorus", "verse"], same_verse)
+
+# chorus 2's second line is interpolated, at a placeholder start far from where it was sung
+low = song([C1, C2], low=(9,))             # lines 8-11 are chorus 2
+low.lines[9].start = 63.40
+r = T.repeat_consistency(low)
+check("a low line: the two intervals touching it are unmeasured", r and r[0]["differences"] == [[None, None, 0.02]], r)
+check("a low line: max over the measured interval only, 1/3", r and r[0]["max_difference"] == 0.02
+      and (r[0]["measured"], r[0]["comparable"]) == (1, 3), r)
+all_low = T.repeat_consistency(song([C1, C2], low=(8, 9, 10, 11)))
+check("every interval unmeasured: max is None", all_low and all_low[0]["max_difference"] is None and all_low[0]["measured"] == 0, all_low)
+
+C3 = [90.00, 93.10, 95.42, 98.26]            # intervals 3.10/2.32/2.84: 0.08 from chorus 1, 0.12 from chorus 2
+r = T.repeat_consistency(song([C1, C2, C3]))
+check("three renditions: two comparisons, each against the first",
+      r and r[0]["differences"] == [[0.04, 0.02, 0.02], [0.08, 0.0, 0.0]], r)
+check("three renditions: x3 in the printed line", T.format_repeat_consistency(r)[0].startswith("chorus x3:"), r)
+
+single = song([C1, C2], extra=[(("outro", "Home"), 70.0), (("bridge", "x"), 72.0), (("outro", "Home"), 74.0)])
+check("a one-line repeated section is skipped", [x["section"] for x in T.repeat_consistency(single)] == ["chorus"])
+check("no repeated section: empty report, nothing printed",
+      T.repeat_consistency(demo()) == [] and T.format_repeat_consistency([]) == [])
+check("printed: measured",
+      T.format_repeat_consistency(T.repeat_consistency(song([C1, C2]))) == ["chorus x2: max interval difference 0.04 s over 3/3 intervals"])
+check("printed: unmeasured", T.format_repeat_consistency(all_low) == ["chorus x2: unmeasured (low lines)"])
+
+# a performance direction on one rendition's tag ("[chorus - full choir]", aldmark_das_siebte_feuer) is the same section
+directed = song([C1, C2])
+for ln in directed.lines[8:12]:
+    ln.section = "chorus - full choir"
+r = T.repeat_consistency(directed)
+check("a directed rendition is compared under its base label",
+      [x["section"] for x in r] == ["chorus"] and r[0]["differences"] == [[0.04, 0.02, 0.02]], r)
+pre = song([C1, C2])
+for ln in pre.lines[8:12]:
+    ln.section = "pre-chorus"
+check("a hyphenated label is not a direction: pre-chorus is not chorus", T.repeat_consistency(pre) == [], T.repeat_consistency(pre))
+
 print()
 if FAILS:
     print(f"{len(FAILS)} FAILED: {', '.join(FAILS)}")

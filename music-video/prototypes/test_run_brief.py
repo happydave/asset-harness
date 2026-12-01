@@ -177,6 +177,16 @@ with tempfile.TemporaryDirectory() as td:
     tmp = Path(td)
     bpath = tmp / "brief.json"; bpath.write_text(json.dumps(BRIEF, indent=2))
 
+    # --- the repeated-section report is printed per song, and the run goes on to its cut ---
+    import io, contextlib
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = run_rc(bpath, tmp / "rep", mode="provisional", tools=FakeTools())
+    check("report: the clamor brief prints its chorus x2 line",
+          "timeline: chorus x2: max interval difference 0.00 s over 3/3 intervals" in buf.getvalue(), buf.getvalue()[-600:])
+    check("report: printing it does not change the run's outcome (rc 0, cut rendered)",
+          rc == 0 and (tmp / "rep" / "clamor_hold_the_line.mp4").exists(), rc)
+
     # --- provisional end to end ---
     out = tmp / "prov"; tools = FakeTools()
     rc = rb.run(bpath, out, mode="provisional", tools=tools)
@@ -245,6 +255,16 @@ with tempfile.TemporaryDirectory() as td:
     with contextlib.redirect_stdout(io.StringIO()):
         rc = rb.run(bde, out_de, mode="provisional", tools=tde)
     check("de brief: the re-derive after a song re-pick gets language de", rc == 0 and tde.align_languages == ["de", "de"], tde.align_languages)
+
+    _norep = json.loads(json.dumps(BRIEF))
+    _norep["song"]["lyrics"] = _norep["song"]["lyrics"].replace("One more street, one more night\nWe are going home, we are going home tonight\n",
+                                                                "One more street, one more night\nWe are going home at last\n", 1)
+    check("report: the no-repeat fixture's lyrics differ", _norep["song"]["lyrics"] != BRIEF["song"]["lyrics"])
+    bnr = tmp / "brief_norep.json"; bnr.write_text(json.dumps(_norep, indent=2))
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = rb.run(bnr, tmp / "norep", mode="provisional", tools=FakeTools())
+    check("report: a song with no repeated section prints no such line", rc == 0 and " x2:" not in buf.getvalue(), buf.getvalue()[-600:])
 
     # --- assisted: pause, fill, resume, pause, fill, resume ---
     out = tmp / "assist"; tools = FakeTools()

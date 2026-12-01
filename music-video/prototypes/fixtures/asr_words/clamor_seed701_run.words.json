@@ -1,0 +1,521 @@
+{
+ "audio": "clamor_hold_the_line_seed701.flac",
+ "duration": 75.0,
+ "words": [
+  {
+   "token": "six",
+   "start": 4.96,
+   "end": 5.28
+  },
+  {
+   "token": "of",
+   "start": 5.4,
+   "end": 5.5
+  },
+  {
+   "token": "us",
+   "start": 5.661,
+   "end": 5.881
+  },
+  {
+   "token": "went",
+   "start": 5.961,
+   "end": 6.281
+  },
+  {
+   "token": "out",
+   "start": 6.721,
+   "end": 6.901
+  },
+  {
+   "token": "at",
+   "start": 7.142,
+   "end": 7.282
+  },
+  {
+   "token": "first",
+   "start": 7.462,
+   "end": 8.623
+  },
+  {
+   "token": "light",
+   "start": 8.703,
+   "end": 9.223
+  },
+  {
+   "token": "counting",
+   "start": 9.983,
+   "end": 10.504
+  },
+  {
+   "token": "every",
+   "start": 10.824,
+   "end": 11.124
+  },
+  {
+   "token": "step",
+   "start": 11.184,
+   "end": 11.585
+  },
+  {
+   "token": "and",
+   "start": 11.705,
+   "end": 11.825
+  },
+  {
+   "token": "every",
+   "start": 12.025,
+   "end": 12.445
+  },
+  {
+   "token": "round",
+   "start": 12.525,
+   "end": 12.985
+  },
+  {
+   "token": "the",
+   "start": 14.847,
+   "end": 14.947
+  },
+  {
+   "token": "colony",
+   "start": 14.987,
+   "end": 15.947
+  },
+  {
+   "token": "is",
+   "start": 16.068,
+   "end": 16.168
+  },
+  {
+   "token": "waiting",
+   "start": 16.248,
+   "end": 16.848
+  },
+  {
+   "token": "on",
+   "start": 17.068,
+   "end": 17.188
+  },
+  {
+   "token": "the",
+   "start": 17.248,
+   "end": 17.348
+  },
+  {
+   "token": "far",
+   "start": 17.489,
+   "end": 18.609
+  },
+  {
+   "token": "side",
+   "start": 18.729,
+   "end": 19.21
+  },
+  {
+   "token": "of",
+   "start": 19.75,
+   "end": 19.83
+  },
+  {
+   "token": "a",
+   "start": 19.89,
+   "end": 19.93
+  },
+  {
+   "token": "city",
+   "start": 19.99,
+   "end": 20.43
+  },
+  {
+   "token": "that",
+   "start": 20.491,
+   "end": 20.751
+  },
+  {
+   "token": "has",
+   "start": 20.811,
+   "end": 21.071
+  },
+  {
+   "token": "forgotten",
+   "start": 21.131,
+   "end": 21.771
+  },
+  {
+   "token": "how",
+   "start": 21.891,
+   "end": 22.212
+  },
+  {
+   "token": "to",
+   "start": 22.252,
+   "end": 22.412
+  },
+  {
+   "token": "make",
+   "start": 22.492,
+   "end": 23.052
+  },
+  {
+   "token": "a",
+   "start": 23.372,
+   "end": 23.613
+  },
+  {
+   "token": "sound",
+   "start": 23.733,
+   "end": 24.233
+  },
+  {
+   "token": "hold",
+   "start": 24.433,
+   "end": 24.793
+  },
+  {
+   "token": "the",
+   "start": 24.853,
+   "end": 25.054
+  },
+  {
+   "token": "light",
+   "start": 25.094,
+   "end": 25.594
+  },
+  {
+   "token": "hold",
+   "start": 25.654,
+   "end": 26.034
+  },
+  {
+   "token": "the",
+   "start": 26.094,
+   "end": 26.254
+  },
+  {
+   "token": "light",
+   "start": 26.294,
+   "end": 26.775
+  },
+  {
+   "token": "take",
+   "start": 29.349,
+   "end": 29.589
+  },
+  {
+   "token": "one",
+   "start": 29.809,
+   "end": 29.929
+  },
+  {
+   "token": "we",
+   "start": 30.009,
+   "end": 30.249
+  },
+  {
+   "token": "can",
+   "start": 30.289,
+   "end": 30.549
+  },
+  {
+   "token": "carry",
+   "start": 30.589,
+   "end": 30.91
+  },
+  {
+   "token": "leave",
+   "start": 30.97,
+   "end": 31.25
+  },
+  {
+   "token": "the",
+   "start": 31.29,
+   "end": 31.53
+  },
+  {
+   "token": "rest",
+   "start": 31.73,
+   "end": 32.33
+  },
+  {
+   "token": "behind",
+   "start": 32.37,
+   "end": 39.973
+  },
+  {
+   "token": "she",
+   "start": 44.975,
+   "end": 45.135
+  },
+  {
+   "token": "has",
+   "start": 45.175,
+   "end": 45.275
+  },
+  {
+   "token": "got",
+   "start": 45.315,
+   "end": 45.475
+  },
+  {
+   "token": "the",
+   "start": 45.495,
+   "end": 45.575
+  },
+  {
+   "token": "map",
+   "start": 45.635,
+   "end": 46.095
+  },
+  {
+   "token": "and",
+   "start": 46.155,
+   "end": 46.275
+  },
+  {
+   "token": "i've",
+   "start": 46.355,
+   "end": 46.555
+  },
+  {
+   "token": "got",
+   "start": 46.595,
+   "end": 46.736
+  },
+  {
+   "token": "the",
+   "start": 46.756,
+   "end": 46.856
+  },
+  {
+   "token": "last",
+   "start": 46.896,
+   "end": 47.136
+  },
+  {
+   "token": "flare",
+   "start": 47.176,
+   "end": 47.456
+  },
+  {
+   "token": "something",
+   "start": 47.496,
+   "end": 47.836
+  },
+  {
+   "token": "in",
+   "start": 47.916,
+   "end": 47.956
+  },
+  {
+   "token": "the",
+   "start": 47.976,
+   "end": 48.036
+  },
+  {
+   "token": "stair",
+   "start": 48.076,
+   "end": 48.416
+  },
+  {
+   "token": "will",
+   "start": 48.476,
+   "end": 48.756
+  },
+  {
+   "token": "hurt",
+   "start": 48.816,
+   "end": 49.116
+  },
+  {
+   "token": "us",
+   "start": 49.196,
+   "end": 49.316
+  },
+  {
+   "token": "come",
+   "start": 49.377,
+   "end": 49.797
+  },
+  {
+   "token": "do",
+   "start": 49.997,
+   "end": 50.157
+  },
+  {
+   "token": "not",
+   "start": 50.217,
+   "end": 50.397
+  },
+  {
+   "token": "you",
+   "start": 50.457,
+   "end": 50.617
+  },
+  {
+   "token": "run",
+   "start": 50.677,
+   "end": 51.037
+  },
+  {
+   "token": "do",
+   "start": 51.097,
+   "end": 51.217
+  },
+  {
+   "token": "not",
+   "start": 51.257,
+   "end": 51.377
+  },
+  {
+   "token": "you",
+   "start": 51.417,
+   "end": 51.557
+  },
+  {
+   "token": "make",
+   "start": 51.597,
+   "end": 51.757
+  },
+  {
+   "token": "a",
+   "start": 51.777,
+   "end": 51.797
+  },
+  {
+   "token": "sound",
+   "start": 51.857,
+   "end": 52.218
+  },
+  {
+   "token": "out",
+   "start": 52.338,
+   "end": 52.458
+  },
+  {
+   "token": "there",
+   "start": 52.498,
+   "end": 52.778
+  },
+  {
+   "token": "count",
+   "start": 52.818,
+   "end": 53.018
+  },
+  {
+   "token": "it",
+   "start": 53.058,
+   "end": 53.118
+  },
+  {
+   "token": "down",
+   "start": 53.158,
+   "end": 53.478
+  },
+  {
+   "token": "and",
+   "start": 53.558,
+   "end": 53.698
+  },
+  {
+   "token": "take",
+   "start": 53.738,
+   "end": 54.018
+  },
+  {
+   "token": "them",
+   "start": 54.078,
+   "end": 54.318
+  },
+  {
+   "token": "one",
+   "start": 54.518,
+   "end": 54.638
+  },
+  {
+   "token": "by",
+   "start": 54.719,
+   "end": 54.979
+  },
+  {
+   "token": "one",
+   "start": 55.259,
+   "end": 55.419
+  },
+  {
+   "token": "hold",
+   "start": 56.906,
+   "end": 57.286
+  },
+  {
+   "token": "the",
+   "start": 57.346,
+   "end": 57.526
+  },
+  {
+   "token": "line",
+   "start": 57.586,
+   "end": 58.087
+  },
+  {
+   "token": "hold",
+   "start": 58.167,
+   "end": 58.547
+  },
+  {
+   "token": "the",
+   "start": 58.587,
+   "end": 58.707
+  },
+  {
+   "token": "line",
+   "start": 58.747,
+   "end": 59.327
+  },
+  {
+   "token": "take",
+   "start": 61.828,
+   "end": 62.128
+  },
+  {
+   "token": "what",
+   "start": 62.188,
+   "end": 62.429
+  },
+  {
+   "token": "we",
+   "start": 62.489,
+   "end": 62.769
+  },
+  {
+   "token": "can",
+   "start": 62.809,
+   "end": 63.029
+  },
+  {
+   "token": "carry",
+   "start": 63.109,
+   "end": 63.689
+  },
+  {
+   "token": "leave",
+   "start": 63.749,
+   "end": 64.009
+  },
+  {
+   "token": "the",
+   "start": 64.069,
+   "end": 64.269
+  },
+  {
+   "token": "rest",
+   "start": 64.349,
+   "end": 64.83
+  },
+  {
+   "token": "behind",
+   "start": 64.87,
+   "end": 67.571
+  }
+ ]
+}

@@ -339,6 +339,8 @@ def run(brief_path: Path, out: Path, *, mode: str = "assisted", tools: Tools | N
         raise Stop(f"the timeline has {len(tl.lines)} lines but the brief's shots cover "
                    f"{sum(s['lines'] for s in b['shots'])}")
     check_timeline_confidence(tl, allow_low_confidence, sheet=sheet, audio=song_audio, out=out)
+    for row in T.format_repeat_consistency(T.repeat_consistency(tl)):
+        print(f"timeline: {row}")
 
     # 4. manifest
     if st["stages"]["manifest"] != "done":

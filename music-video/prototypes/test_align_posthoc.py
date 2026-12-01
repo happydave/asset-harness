@@ -98,6 +98,23 @@ with tempfile.TemporaryDirectory() as td:
     check("main de: WhisperX loads small with language de", seen == {"model": ("small", "de"), "align_language": "de"}, seen)
     check("main de: notes name whisper=small and language=de", "whisper=small; language=de;" in notes, notes)
 
+    # a sheet with a repeated chorus prints its repeated-section line; a sheet without one does not
+    import contextlib
+    import io
+    rep = tmp / "rep.txt"
+    rep.write_text("[chorus]\nNamen im Stein\nStein und Namen\n[verse]\nx\n[chorus]\nNamen im Stein\nStein und Namen\n")
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        sys.argv = ["align_posthoc.py", "--audio", str(tmp / "a.flac"), "--lyrics", str(rep), "--out", str(tmp / "rep")]
+        ap.main()
+    check("main: a repeated chorus prints its chorus x2 line", "  chorus x2:" in out.getvalue(), out.getvalue())
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        sys.argv = ["align_posthoc.py", "--audio", str(tmp / "a.flac"), "--lyrics", str(sheet), "--out", str(tmp / "norep")]
+        ap.main()
+    check("main: a sheet with no repeated section prints no repeat line", " x2:" not in out.getvalue() and "wrote" in out.getvalue(),
+          out.getvalue())
+
     # no --language and no --model: English, small.en, and the notes name no language
     seen.clear()
     sys.argv = ["align_posthoc.py", "--audio", str(tmp / "a.flac"), "--lyrics", str(sheet), "--out", str(tmp / "en")]

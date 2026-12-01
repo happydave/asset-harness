@@ -144,6 +144,66 @@ def from_json(text: str) -> Timeline:
     return tl
 
 
+def repeat_consistency(tl: Timeline) -> list[dict]:
+    """Do the renditions of each repeated section agree on their inter-line intervals?
+
+    A rendition is a run of consecutive lines with one section label; renditions whose line texts are
+    identical (two or more lines) and whose labels agree before any " - " performance direction
+    ("chorus" and "chorus - full choir") form a repeated section, reported under that base label.
+    Each later rendition's intervals are compared with the first's. Renditions of the same words keep
+    their phrasing (WI 1001: 0.04 s on a good chorus), so a large difference points at a mis-aligned
+    line or a take that departs from its sheet. An interval touching a `low` line is unmeasured
+    (None): an interpolated start is a placeholder.
+    """
+    runs: list[list[Line]] = []
+    for ln in tl.lines:
+        if runs and runs[-1][0].section == ln.section:
+            runs[-1].append(ln)
+        else:
+            runs.append([ln])
+    groups: dict[tuple, list[list[Line]]] = {}
+    for run in runs:
+        if len(run) >= 2:
+            base = run[0].section.split(" - ")[0].strip()
+            groups.setdefault((base, tuple(l.text for l in run)), []).append(run)
+
+    def intervals(run: list[Line]) -> list[float | None]:
+        return [None if "low" in (a.confidence, b.confidence) else b.start - a.start
+                for a, b in zip(run, run[1:])]
+
+    report = []
+    for (section, _texts), rends in groups.items():
+        if len(rends) < 2:
+            continue
+        first = intervals(rends[0])
+        diffs = [[None if a is None or b is None else round(abs(b - a), 2) for a, b in zip(first, intervals(r))]
+                 for r in rends[1:]]
+        measured = [d for row in diffs for d in row if d is not None]
+        report.append({
+            "section": section,
+            "renditions": [{"first_index": r[0].index, "start": r[0].start,
+                            "intervals": [None if v is None else round(v, 2) for v in intervals(r)]} for r in rends],
+            "differences": diffs,
+            "max_difference": max(measured) if measured else None,
+            "measured": len(measured),
+            "comparable": sum(len(row) for row in diffs),
+        })
+    return report
+
+
+def format_repeat_consistency(report: list[dict]) -> list[str]:
+    """One printable line per repeated section, the same from every caller."""
+    out = []
+    for r in report:
+        head = f"{r['section']} x{len(r['renditions'])}:"
+        if r["max_difference"] is None:
+            out.append(f"{head} unmeasured (low lines)")
+        else:
+            out.append(f"{head} max interval difference {r['max_difference']:.2f} s "
+                       f"over {r['measured']}/{r['comparable']} intervals")
+    return out
+
+
 def _lrc_stamp(t: float) -> str:
     m, s = divmod(max(0.0, t), 60)
     return f"[{int(m):02d}:{s:05.2f}]"

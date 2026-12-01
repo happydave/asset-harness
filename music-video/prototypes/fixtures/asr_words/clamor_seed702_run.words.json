@@ -1,0 +1,586 @@
+{
+ "audio": "clamor_hold_the_line_seed702.flac",
+ "duration": 75.0,
+ "words": [
+  {
+   "token": "six",
+   "start": 4.894,
+   "end": 5.274
+  },
+  {
+   "token": "of",
+   "start": 5.354,
+   "end": 5.454
+  },
+  {
+   "token": "us",
+   "start": 5.595,
+   "end": 5.735
+  },
+  {
+   "token": "went",
+   "start": 5.895,
+   "end": 6.255
+  },
+  {
+   "token": "out",
+   "start": 6.415,
+   "end": 6.555
+  },
+  {
+   "token": "at",
+   "start": 6.615,
+   "end": 6.695
+  },
+  {
+   "token": "first",
+   "start": 6.835,
+   "end": 7.435
+  },
+  {
+   "token": "line",
+   "start": 7.515,
+   "end": 7.996
+  },
+  {
+   "token": "counting",
+   "start": 9.916,
+   "end": 10.477
+  },
+  {
+   "token": "every",
+   "start": 10.717,
+   "end": 11.057
+  },
+  {
+   "token": "step",
+   "start": 11.117,
+   "end": 11.497
+  },
+  {
+   "token": "and",
+   "start": 11.597,
+   "end": 11.777
+  },
+  {
+   "token": "every",
+   "start": 12.017,
+   "end": 12.377
+  },
+  {
+   "token": "round",
+   "start": 12.457,
+   "end": 12.778
+  },
+  {
+   "token": "the",
+   "start": 14.678,
+   "end": 14.838
+  },
+  {
+   "token": "colony",
+   "start": 14.919,
+   "end": 15.879
+  },
+  {
+   "token": "is",
+   "start": 16.039,
+   "end": 16.139
+  },
+  {
+   "token": "waiting",
+   "start": 16.199,
+   "end": 16.799
+  },
+  {
+   "token": "on",
+   "start": 16.999,
+   "end": 17.139
+  },
+  {
+   "token": "the",
+   "start": 17.179,
+   "end": 17.38
+  },
+  {
+   "token": "far",
+   "start": 17.48,
+   "end": 18.0
+  },
+  {
+   "token": "side",
+   "start": 18.08,
+   "end": 18.46
+  },
+  {
+   "token": "of",
+   "start": 19.48,
+   "end": 19.581
+  },
+  {
+   "token": "a",
+   "start": 19.661,
+   "end": 19.701
+  },
+  {
+   "token": "city",
+   "start": 19.801,
+   "end": 20.261
+  },
+  {
+   "token": "that",
+   "start": 20.281,
+   "end": 20.601
+  },
+  {
+   "token": "has",
+   "start": 20.621,
+   "end": 20.881
+  },
+  {
+   "token": "forgotten",
+   "start": 20.921,
+   "end": 21.481
+  },
+  {
+   "token": "how",
+   "start": 21.541,
+   "end": 21.721
+  },
+  {
+   "token": "to",
+   "start": 21.741,
+   "end": 21.821
+  },
+  {
+   "token": "make",
+   "start": 21.881,
+   "end": 22.202
+  },
+  {
+   "token": "a",
+   "start": 22.262,
+   "end": 22.382
+  },
+  {
+   "token": "sound",
+   "start": 22.442,
+   "end": 22.762
+  },
+  {
+   "token": "hold",
+   "start": 25.04,
+   "end": 25.42
+  },
+  {
+   "token": "the",
+   "start": 25.46,
+   "end": 25.62
+  },
+  {
+   "token": "line",
+   "start": 25.66,
+   "end": 26.061
+  },
+  {
+   "token": "hold",
+   "start": 26.241,
+   "end": 26.641
+  },
+  {
+   "token": "the",
+   "start": 26.681,
+   "end": 26.861
+  },
+  {
+   "token": "line",
+   "start": 26.901,
+   "end": 27.441
+  },
+  {
+   "token": "take",
+   "start": 27.461,
+   "end": 27.641
+  },
+  {
+   "token": "what",
+   "start": 27.661,
+   "end": 27.921
+  },
+  {
+   "token": "we",
+   "start": 27.941,
+   "end": 28.062
+  },
+  {
+   "token": "can",
+   "start": 28.082,
+   "end": 28.342
+  },
+  {
+   "token": "carry",
+   "start": 28.362,
+   "end": 28.542
+  },
+  {
+   "token": "and",
+   "start": 28.582,
+   "end": 28.682
+  },
+  {
+   "token": "leave",
+   "start": 28.722,
+   "end": 28.862
+  },
+  {
+   "token": "the",
+   "start": 28.882,
+   "end": 29.042
+  },
+  {
+   "token": "rest",
+   "start": 29.062,
+   "end": 29.182
+  },
+  {
+   "token": "behind",
+   "start": 29.202,
+   "end": 29.662
+  },
+  {
+   "token": "one",
+   "start": 30.063,
+   "end": 30.203
+  },
+  {
+   "token": "more",
+   "start": 30.283,
+   "end": 30.543
+  },
+  {
+   "token": "streak",
+   "start": 30.563,
+   "end": 30.843
+  },
+  {
+   "token": "one",
+   "start": 31.263,
+   "end": 31.403
+  },
+  {
+   "token": "more",
+   "start": 31.523,
+   "end": 31.843
+  },
+  {
+   "token": "time",
+   "start": 31.904,
+   "end": 32.464
+  },
+  {
+   "token": "we",
+   "start": 32.484,
+   "end": 32.624
+  },
+  {
+   "token": "are",
+   "start": 32.684,
+   "end": 32.784
+  },
+  {
+   "token": "going",
+   "start": 32.824,
+   "end": 33.084
+  },
+  {
+   "token": "home",
+   "start": 33.124,
+   "end": 33.404
+  },
+  {
+   "token": "we",
+   "start": 33.424,
+   "end": 33.544
+  },
+  {
+   "token": "are",
+   "start": 33.604,
+   "end": 33.724
+  },
+  {
+   "token": "going",
+   "start": 33.744,
+   "end": 33.865
+  },
+  {
+   "token": "home",
+   "start": 33.885,
+   "end": 34.045
+  },
+  {
+   "token": "tonight",
+   "start": 34.065,
+   "end": 34.305
+  },
+  {
+   "token": "hold",
+   "start": 34.345,
+   "end": 34.605
+  },
+  {
+   "token": "the",
+   "start": 34.645,
+   "end": 34.805
+  },
+  {
+   "token": "line",
+   "start": 34.825,
+   "end": 35.185
+  },
+  {
+   "token": "hold",
+   "start": 35.205,
+   "end": 35.325
+  },
+  {
+   "token": "the",
+   "start": 35.345,
+   "end": 40.988
+  },
+  {
+   "token": "line",
+   "start": 41.008,
+   "end": 41.088
+  },
+  {
+   "token": "take",
+   "start": 41.108,
+   "end": 41.188
+  },
+  {
+   "token": "what",
+   "start": 41.208,
+   "end": 41.288
+  },
+  {
+   "token": "we",
+   "start": 41.308,
+   "end": 41.468
+  },
+  {
+   "token": "can",
+   "start": 41.488,
+   "end": 41.548
+  },
+  {
+   "token": "carry",
+   "start": 41.568,
+   "end": 41.849
+  },
+  {
+   "token": "and",
+   "start": 41.869,
+   "end": 42.029
+  },
+  {
+   "token": "leave",
+   "start": 42.049,
+   "end": 42.149
+  },
+  {
+   "token": "the",
+   "start": 42.169,
+   "end": 42.369
+  },
+  {
+   "token": "rest",
+   "start": 42.409,
+   "end": 42.489
+  },
+  {
+   "token": "behind",
+   "start": 42.549,
+   "end": 42.829
+  },
+  {
+   "token": "one",
+   "start": 42.949,
+   "end": 43.009
+  },
+  {
+   "token": "more",
+   "start": 43.049,
+   "end": 43.73
+  },
+  {
+   "token": "streak",
+   "start": 44.95,
+   "end": 45.39
+  },
+  {
+   "token": "one",
+   "start": 45.41,
+   "end": 45.611
+  },
+  {
+   "token": "more",
+   "start": 45.631,
+   "end": 45.831
+  },
+  {
+   "token": "time",
+   "start": 45.931,
+   "end": 46.011
+  },
+  {
+   "token": "hold",
+   "start": 55.056,
+   "end": 60.4
+  },
+  {
+   "token": "the",
+   "start": 60.46,
+   "end": 60.56
+  },
+  {
+   "token": "line",
+   "start": 60.62,
+   "end": 61.081
+  },
+  {
+   "token": "hold",
+   "start": 61.201,
+   "end": 61.641
+  },
+  {
+   "token": "the",
+   "start": 61.701,
+   "end": 61.801
+  },
+  {
+   "token": "line",
+   "start": 61.861,
+   "end": 62.362
+  },
+  {
+   "token": "take",
+   "start": 62.382,
+   "end": 62.462
+  },
+  {
+   "token": "what",
+   "start": 62.502,
+   "end": 62.642
+  },
+  {
+   "token": "we",
+   "start": 62.682,
+   "end": 62.922
+  },
+  {
+   "token": "can",
+   "start": 62.942,
+   "end": 63.062
+  },
+  {
+   "token": "carry",
+   "start": 63.082,
+   "end": 63.563
+  },
+  {
+   "token": "leave",
+   "start": 63.743,
+   "end": 63.863
+  },
+  {
+   "token": "the",
+   "start": 63.883,
+   "end": 64.003
+  },
+  {
+   "token": "rest",
+   "start": 64.023,
+   "end": 64.203
+  },
+  {
+   "token": "behind",
+   "start": 64.223,
+   "end": 64.683
+  },
+  {
+   "token": "one",
+   "start": 65.044,
+   "end": 65.184
+  },
+  {
+   "token": "more",
+   "start": 65.264,
+   "end": 65.544
+  },
+  {
+   "token": "street",
+   "start": 65.584,
+   "end": 65.844
+  },
+  {
+   "token": "one",
+   "start": 66.305,
+   "end": 66.425
+  },
+  {
+   "token": "more",
+   "start": 66.505,
+   "end": 66.825
+  },
+  {
+   "token": "night",
+   "start": 66.845,
+   "end": 67.446
+  },
+  {
+   "token": "we",
+   "start": 67.506,
+   "end": 67.626
+  },
+  {
+   "token": "are",
+   "start": 67.686,
+   "end": 67.786
+  },
+  {
+   "token": "going",
+   "start": 67.826,
+   "end": 68.106
+  },
+  {
+   "token": "home",
+   "start": 68.126,
+   "end": 68.406
+  },
+  {
+   "token": "we",
+   "start": 68.426,
+   "end": 68.546
+  },
+  {
+   "token": "are",
+   "start": 68.606,
+   "end": 68.727
+  },
+  {
+   "token": "going",
+   "start": 68.767,
+   "end": 69.307
+  },
+  {
+   "token": "home",
+   "start": 69.347,
+   "end": 69.587
+  },
+  {
+   "token": "tonight",
+   "start": 69.647,
+   "end": 70.308
+  }
+ ]
+}

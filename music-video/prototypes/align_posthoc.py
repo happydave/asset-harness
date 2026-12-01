@@ -46,6 +46,9 @@ import timeline as tlmod
 
 WORD_RE = re.compile(r"[a-z0-9']+")
 
+# Fraction of a line's tokens that must match for `high` confidence.
+MIN_MATCH = 0.34
+
 ENGLISH_MODEL = "small.en"
 MULTILINGUAL_MODEL = "small"
 
@@ -229,7 +232,7 @@ def main() -> None:
                     help=f"faster-whisper model for the ASR pass (default {ENGLISH_MODEL} for en, "
                          f"{MULTILINGUAL_MODEL} otherwise)")
     ap.add_argument("--compute-type", default="int8")
-    ap.add_argument("--min-match", type=float, default=0.34,
+    ap.add_argument("--min-match", type=float, default=MIN_MATCH,
                     help="fraction of a line's tokens that must match for `high` confidence")
     ap.add_argument("--skip-separation", action="store_true",
                     help="align against the raw mix — the labelled CONTROL, not a shortcut")
@@ -276,6 +279,8 @@ def main() -> None:
         for ln in lines:
             if ln.confidence == "low":
                 print(f"    [{ln.start:6.2f}] {ln.text}")
+    for row in tlmod.format_repeat_consistency(tlmod.repeat_consistency(tl)):
+        print(f"  {row}")
 
 
 if __name__ == "__main__":
