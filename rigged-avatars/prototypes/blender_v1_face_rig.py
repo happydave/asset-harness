@@ -112,6 +112,7 @@ class Resolved:
     changes the constants between builds never reads the previous build's values."""
     eye_inset = mouth_inset = brow_cz = lid_close_z = None
     ball_r = ball_d = None
+    uv_relax = (0, 0)           # (vertices, passes) set_face_uv's relax moved
     f = {}
 
 
@@ -630,6 +631,146 @@ def set_face_uv(head):
                     q[1] += 1.0
         for li, u, v in pts:
             uv[li].uv = (u, v)
+    RES.uv_relax = (0, 0) if NEGATIVE == "uv-folded" else _relax_uv_folds(me)
+
+
+# Where the surface turns past edge-on to the projection's centre (lid creases, a strong muzzle's lip) a face
+# triangle's UVs fold over, and the texels it shares with a neighbour can be painted from a point millimetres
+# away. UV_FOLD_MM is fitted to the gap between the characters' harmless folds and harmful ones; it is not a
+# paint tolerance.
+UV_GRID = 2048                  # texel centres the two measures sample
+UV_FOLD_MM = 0.5
+UV_FOLD_REACH = 0.020           # a harmful fold relaxes every front fold this close, or the folds beside it overlap
+UV_RELAX_PASSES = 60
+
+
+def _bary(tri, pts):
+    """Barycentric weights of `pts` (n, 2) in each UV triangle of `tri` (m, 3, 2): (m, n, 3), -1 if degenerate."""
+    np = toon_paint.np
+    a, b, c = tri[:, 0, None, :], tri[:, 1, None, :], tri[:, 2, None, :]
+    den = (b[..., 1] - c[..., 1]) * (a[..., 0] - c[..., 0]) + (c[..., 0] - b[..., 0]) * (a[..., 1] - c[..., 1])
+    ok = np.abs(den) > 1e-18
+    den = np.where(ok, den, 1.0)
+    p = pts[None]
+    w0 = ((b[..., 1] - c[..., 1]) * (p[..., 0] - c[..., 0]) + (c[..., 0] - b[..., 0]) * (p[..., 1] - c[..., 1])) / den
+    w1 = ((c[..., 1] - a[..., 1]) * (p[..., 0] - c[..., 0]) + (a[..., 0] - c[..., 0]) * (p[..., 1] - c[..., 1])) / den
+    return np.where(ok[..., None], np.stack([w0, w1, 1.0 - w0 - w1], -1), -1.0)
+
+
+def _face_tris(me):
+    np = toon_paint.np
+    me.calc_loop_triangles()
+    uv = me.uv_layers.active.data
+    tris = [lt for lt in me.loop_triangles if lt.material_index == 0]
+    return (tris, np.array([[tuple(uv[li].uv) for li in lt.loops] for lt in tris]),
+            np.array([[tuple(me.vertices[v].co) for v in lt.vertices] for lt in tris]))
+
+
+def _uv_folds(me):
+    """Face loop triangles with reversed UV winding, as (vertex indices, centre depth, spread in m). The spread
+    is the farthest another face triangle's surface point lies from this one's at a shared UV, over its centre,
+    corners and the texel centres it covers; seam-shifted UVs are compared across the wrap."""
+    np = toon_paint.np
+    tris, T, P = _face_tris(me)
+    e1, e2 = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
+    lo, hi = T.min(1), T.max(1)
+    out = []
+    for t in np.nonzero(e1[:, 0] * e2[:, 1] - e2[:, 0] * e1[:, 1] < 0)[0]:
+        x0, y0 = np.floor(lo[t] * UV_GRID).astype(int)
+        x1, y1 = np.ceil(hi[t] * UV_GRID).astype(int)
+        xs, ys = np.meshgrid((np.arange(x0, x1 + 1) + 0.5) / UV_GRID, (np.arange(y0, y1 + 1) + 0.5) / UV_GRID)
+        pts = np.concatenate([np.stack([xs.ravel(), ys.ravel()], 1), T[t], T[t].mean(0)[None]])
+        w = _bary(T[t][None], pts)[0]
+        keep = (w >= -1e-9).all(1)
+        pts, own = pts[keep], w[keep] @ P[t]
+        worst = 0.0
+        if not len(pts):                        # degenerate: no area to share
+            out.append((tuple(tris[t].vertices), _depth(P[t].mean(0)), worst))
+            continue
+        for shift in (0.0, 1.0, -1.0):
+            q = pts + np.array([shift, 0.0])
+            qlo, qhi = q.min(0), q.max(0)
+            cand = np.nonzero((lo[:, 0] <= qhi[0]) & (hi[:, 0] >= qlo[0]) & (lo[:, 1] <= qhi[1])
+                              & (hi[:, 1] >= qlo[1]))[0]
+            cand = cand[cand != t]
+            for k in range(0, len(cand), 256):
+                c = cand[k:k + 256]
+                wc = _bary(T[c], q)
+                inside = (wc >= -1e-9).all(2)
+                if inside.any():
+                    d = np.linalg.norm(np.einsum("cpk,ckd->cpd", wc, P[c]) - own[None], axis=2)
+                    worst = max(worst, float(d[inside].max()))
+        out.append((tuple(tris[t].vertices), _depth(P[t].mean(0)), worst))
+    return out
+
+
+def _relax_uv_folds(me):
+    """Relax the front folds within UV_FOLD_REACH of one whose spread has exceeded UV_FOLD_MM: each of their
+    vertices takes its edge neighbours' mean UV, in place, in order of position: vertex indices differ from
+    build to build and the order is part of the result. Returns (vertices moved, passes)."""
+    np = toon_paint.np
+    loops_of, nbrs = {}, {}
+    for lp in me.loops:
+        loops_of.setdefault(lp.vertex_index, []).append(lp.index)
+    for e in me.edges:
+        a, b = e.vertices
+        nbrs.setdefault(a, set()).add(b)
+        nbrs.setdefault(b, set()).add(a)
+    uv = me.uv_layers.active.data
+    centre = lambda f: sum(np.array(me.vertices[v].co) for v in f[0]) / 3
+    moved, seeds = set(), []
+    for k in range(UV_RELAX_PASSES):
+        front = [f for f in _uv_folds(me) if f[1] > 0.03]
+        seeds += [centre(f) for f in front if f[2] > UV_FOLD_MM / 1000]
+        todo = [f for f in front if any(np.linalg.norm(centre(f) - s) <= UV_FOLD_REACH for s in seeds)]
+        if not todo:
+            return len(moved), k
+        order = lambda v: (tuple(me.vertices[v].co), sorted(tuple(me.vertices[n].co) for n in nbrs[v]))
+        for v in sorted({v for f in todo for v in f[0]}, key=order):
+            m = sum((np.array(uv[loops_of[n][0]].uv) for n in nbrs[v])) / len(nbrs[v])
+            for li in loops_of[v]:
+                uv[li].uv = tuple(m)
+            moved.add(v)
+    return len(moved), UV_RELAX_PASSES
+
+
+def _texel_spread(me):
+    """(worst m, texels over UV_FOLD_MM) over front texel centres: the largest distance between the surface
+    points of two face triangles covering one texel. A texel is on the front when any of its points is. A fold
+    shows here, and so does an overlap that folds nothing."""
+    np = toon_paint.np
+    tris, T, P = _face_tris(me)
+    T = T * UV_GRID
+    hits = []
+    for t in range(len(tris)):
+        (ax, ay), (bx, by), (cx, cy) = T[t]
+        den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if abs(den) < 1e-12:
+            continue
+        x0, y0 = np.floor(T[t].min(0)).astype(int)
+        x1, y1 = np.ceil(T[t].max(0)).astype(int)
+        xs, ys = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        w0 = ((by - cy) * (xs - cx) + (cx - bx) * (ys - cy)) / den
+        w1 = ((cy - ay) * (xs - cx) + (ax - cx) * (ys - cy)) / den
+        w2 = 1.0 - w0 - w1
+        inside = (w0 >= -1e-9) & (w1 >= -1e-9) & (w2 >= -1e-9)
+        if inside.any():
+            cell = (np.floor(ys[inside]).astype(int) % UV_GRID) * UV_GRID + np.floor(xs[inside]).astype(int) % UV_GRID
+            hits.append((cell, w0[inside, None] * P[t][0] + w1[inside, None] * P[t][1] + w2[inside, None] * P[t][2]))
+    cell = np.concatenate([h[0] for h in hits])
+    pts = np.concatenate([h[1] for h in hits])
+    shared = np.bincount(cell, minlength=UV_GRID * UV_GRID)[cell] > 1
+    cell, pts = cell[shared], pts[shared]
+    o = np.argsort(cell, kind="stable")
+    cell, pts = cell[o], pts[o]
+    starts = np.flatnonzero(np.r_[True, cell[1:] != cell[:-1]])
+    worst, over = 0.0, 0
+    for g in np.split(pts, starts[1:]):
+        if not (g[:, 1] * FACE_Y > 0.03).any():
+            continue
+        d = float(np.linalg.norm(g[:, None] - g[None], axis=2).max())
+        worst, over = max(worst, d), over + (d > UV_FOLD_MM / 1000)
+    return worst, over
 
 
 def _uv_area(me, poly):
@@ -1418,6 +1559,16 @@ def check_paint(ck, head, eyeballs, tex, again, eye_arr, spec):
     me = head.data
     zero = sum(1 for poly in me.polygons if poly.material_index == 0 and _uv_area(me, poly) < 1e-12)
     ck.add("no face poly has zero UV area", zero == 0, f"{zero} zero-area polys")
+    folds = _uv_folds(me)
+    front = [f for f in folds if f[1] > 0.03]
+    worst, over = _texel_spread(me)
+    ck.add(f"UV folds: no front texel is shared by surface points over {UV_FOLD_MM} mm apart",
+           worst <= UV_FOLD_MM / 1000,
+           f"{len(folds)} folded face triangles: {len(front)} on the front "
+           f"({sum(f[2] > UV_FOLD_MM / 1000 for f in front)} over {UV_FOLD_MM} mm), {len(folds) - len(front)} "
+           f"behind it (worst {max([f[2] for f in folds if f[1] <= 0.03], default=0.0) * 1000:.3f} mm); "
+           f"front texels worst {worst * 1000:.3f} mm, {over} over; "
+           f"relax moved {RES.uv_relax[0]} vertices in {RES.uv_relax[1]} pass{'' if RES.uv_relax[1] == 1 else 'es'}")
 
     size = tex["albedo"].shape[0]
     uv = me.uv_layers.active.data
