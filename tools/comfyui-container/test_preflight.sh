@@ -14,6 +14,18 @@ ok() { PASS=$((PASS + 1)); echo "ok   $*"; }
 bad() { FAIL=$((FAIL + 1)); echo "FAIL $*"; }
 check() { local name=$1; shift; if "$@"; then ok "$name"; else bad "$name"; fi; }
 
+# Runs a wrapper or launcher call under a deadline, so a break that blocks it fails its checks instead of hanging the
+# suite. -k: a process ignoring SIGTERM is killed. The note goes to fd 3, the suite's stderr, since checks read $T/out.
+# The probe's own timeout is lowered because it runs in its own process group, out of this deadline's reach.
+exec 3>&2
+TEST_DEADLINE=${TEST_DEADLINE:-20} TEST_KILL_AFTER=${TEST_KILL_AFTER:-5}
+bounded() {
+  local rc
+  COMFYUI_PROBE_TIMEOUT=5 timeout -k "$TEST_KILL_AFTER" "$TEST_DEADLINE" "$@" 3>&-; rc=$?
+  case $rc in 124|137) echo "test: timed out after $TEST_DEADLINE s: $*" >&3 ;; esac
+  return "$rc"
+}
+
 # shellcheck source=preflight.sh
 . "$HERE/preflight.sh"
 
@@ -113,9 +125,9 @@ rm -f "$L"
 FLAGS="${COMFYUI_GPU_FLAGS[*]}"
 home=$T/home; hl=$home/wi1611/ComfyUI/user/comfyui.db.lock
 launch() { mkdir -p "$(dirname "$hl")"; : >"$hl"; [ -f "$hl" ] && PRE=present || PRE=missing; : >"$T/podman.log"
-  HOME=$home with_double bash "$REPO/character-art/prototypes/group-shot/run_container.sh" >"$T/out" 2>&1; }
+  HOME=$home with_double bounded bash "$REPO/character-art/prototypes/group-shot/run_container.sh" >"$T/out" 2>&1; }
 wrap() { mkdir -p "$(dirname "$hl")"; : >"$hl"; [ -f "$hl" ] && PRE=present || PRE=missing; : >"$T/podman.log"
-  HOME=$home with_double bash "$HERE/preflight.sh" --checkout "$home/wi1611/ComfyUI" "$@" >"$T/out" 2>&1; }
+  HOME=$home with_double bounded bash "$HERE/preflight.sh" --checkout "$home/wi1611/ComfyUI" "$@" >"$T/out" 2>&1; }
 probe_line() { grep -n -- "--name comfyui-probe-" "$T/podman.log" | head -n 1 | cut -d: -f1; }
 lock_gone() { test "$PRE" = present && test ! -e "$hl"; }
 # The cleanup's line precedes the probe's line (pass or failure) in the output.
@@ -163,6 +175,9 @@ check "wrapper: re-probe command names the checkout" grep -qF -- "--checkout $ho
 check "wrapper: refusal says to run the launcher again after a pass" grep -q 'run the launcher again' "$T/out"
 DOUBLE_PROBE_RC=139 wrap --image other/img:1
 check "wrapper: re-probe command keeps a non-default image" grep -qF -- "--image other/img:1" "$T/out"
+DOUBLE_PROBE_SLEEP=30 wrap; rc=$?
+check "wrapper: a probe that hangs is ended by the probe's own time limit" test "$rc" = "$COMFYUI_EXIT_PROBE"
+check "wrapper: a probe that hangs is reported timed out at 5 s" grep -q 'timed out after 5 s' "$T/out"
 DOUBLE_PROBE_RC=0 wrap --replace wi2579 -- "$T/fake-launch.sh" a b; rc=$?
 check "wrapper: probe pass -> launcher run with its arguments" grep -qx 'launched a b' "$T/launched"
 check "wrapper: stale lock removed" lock_gone
@@ -172,20 +187,28 @@ check "wrapper: --replace removes the container before the probe" test "${rl:-99
 check "wrapper: probe carries the device flags in order" grep -q -- "--name comfyui-probe-[0-9]* $FLAGS localhost/wi1611-comfyui:0.34.6 python -c" "$T/podman.log"
 
 # --- 4b. error paths ------------------------------------------------------------------------------------------------
+s0=$SECONDS
+TEST_DEADLINE=1 TEST_KILL_AFTER=1 bounded bash -c "trap '' TERM; sleep 30" 3>"$T/note" 2>/dev/null; rc=$?
+check "deadline: a call ignoring SIGTERM returns within 10 s" test $((SECONDS - s0)) -lt 10
+check "deadline: a call ignoring SIGTERM is killed (137)" test "$rc" = 137
+check "deadline: the timed-out call is reported" grep -q 'timed out after 1 s: bash -c' "$T/note"
+s0=$SECONDS
+_=$( { bounded bash -c '(sleep 4 &); true' >/dev/null 2>&1; } 3>&1 )
+check "deadline: a process left behind does not hold the suite's stderr" test $((SECONDS - s0)) -lt 3
 mkdir -p "$T/alone"; cp "$REPO/character-art/prototypes/group-shot/run_container.sh" "$T/alone/"
-: >"$T/podman.log"; HOME=$home with_double bash "$T/alone/run_container.sh" >"$T/out" 2>&1; rc=$?
+: >"$T/podman.log"; HOME=$home with_double bounded bash "$T/alone/run_container.sh" >"$T/out" 2>&1; rc=$?
 check "launcher alone: non-zero exit" test "$rc" != 0
 check "launcher alone: no podman call" test ! -s "$T/podman.log"
-: >"$T/podman.log"; with_double bash "$HERE/preflight.sh" -- "$T/fake-launch.sh" >"$T/out" 2>&1; rc=$?
+: >"$T/podman.log"; with_double bounded bash "$HERE/preflight.sh" -- "$T/fake-launch.sh" >"$T/out" 2>&1; rc=$?
 check "wrapper without --checkout: usage status" test "$rc" = "$COMFYUI_EXIT_USAGE"
 check "wrapper without --checkout: no podman call" test ! -s "$T/podman.log"
 for opt in --image --replace --checkout; do
-  : >"$T/podman.log"; with_double bash "$HERE/preflight.sh" --checkout "$co" "$opt" >"$T/out" 2>&1; rc=$?
+  : >"$T/podman.log"; with_double bounded bash "$HERE/preflight.sh" --checkout "$co" "$opt" >"$T/out" 2>&1; rc=$?
   check "wrapper with $opt last: usage status" test "$rc" = "$COMFYUI_EXIT_USAGE"
   check "wrapper with $opt last: no podman call" test ! -s "$T/podman.log"
 done
 printf 'comfyui_clear_stale_lock() { :; }\ncomfyui_gpu_probe() { :; }\nCOMFYUI_GPU_FLAGS=()\n' >"$T/fake-preflight.sh"
-: >"$T/podman.log"; PREFLIGHT=$T/fake-preflight.sh HOME=$home with_double bash "$T/alone/run_container.sh" >"$T/out" 2>&1; rc=$?
+: >"$T/podman.log"; PREFLIGHT=$T/fake-preflight.sh HOME=$home with_double bounded bash "$T/alone/run_container.sh" >"$T/out" 2>&1; rc=$?
 check "launcher alone with PREFLIGHT in the environment: non-zero exit" test "$rc" != 0
 check "launcher alone with PREFLIGHT in the environment: no podman call" test ! -s "$T/podman.log"
 : >"$T/podman.log"
@@ -217,6 +240,13 @@ check "flags: none in run_container.sh" bash -c "! grep -qE '/dev/kfd|HSA_ENABLE
 check "flags: once each in preflight.sh" test "$(grep -c -- '--device /dev/kfd' "$HERE/preflight.sh"):$(grep -c HSA_ENABLE_SDMA "$HERE/preflight.sh")" = 1:1
 others=$(find "$HERE" -type f ! -name preflight.sh ! -name test_preflight.sh -print)
 check "flags: none in the rest of tools/comfyui-container" bash -c "[ -z '$others' ] || ! grep -lE '/dev/kfd|HSA_ENABLE_SDMA' $others"
+# Every call that runs the wrapper or the launcher as a program goes through the deadline. The regex sees only calls
+# written as bash with the script's path quoted from $REPO, $T/alone or $HERE.
+# shellcheck disable=SC2016
+re='bash "\$(REPO/character-art/prototypes/group-shot|T/alone)/run_container\.sh"|bash "\$HERE/preflight\.sh"'
+calls=$(grep -E "$re" "$HERE/test_preflight.sh")
+check "deadline: every wrapper and launcher call is bounded (6 sites)" \
+  test "$(grep -c . <<<"$calls"):$(grep -c 'with_double bounded bash' <<<"$calls")" = 6:6
 if [ -n "${RUNBOOK-}" ]; then
   step4=$(sed -n '/^4\. \*\*Launch\*\*/,/^5\. /p' "$RUNBOOK")
   check "flags: runbook step 4 found" test -n "$step4"
