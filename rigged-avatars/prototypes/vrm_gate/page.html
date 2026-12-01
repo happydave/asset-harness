@@ -164,24 +164,26 @@ async function simulateSprings(THREE, gltf, vrm, spec) {
     for (let i = 0; i < 30; i++) vrm.update(dt);
   }
   function run(steps, pose) {
-    const rest = {}, peak = {};
-    for (const name of Object.keys(chains)) { rest[name] = tipLocal(name); peak[name] = 0; }
-    let finite = true, clearance = Infinity;
+    const rest = {}, peak = {}, peakStep = {};
+    for (const name of Object.keys(chains)) { rest[name] = tipLocal(name); peak[name] = 0; peakStep[name] = 0; }
+    let finite = true, clearance = Infinity, clearanceStep = 0;
     for (let i = 0; i < steps; i++) {
       pose(i);
       vrm.update(dt);
       vrm.scene.updateMatrixWorld(true);
       const centre = headRaw.localToWorld(colliderOffset.clone());
       for (const [name, joints] of Object.entries(chains)) {
-        peak[name] = Math.max(peak[name], tipLocal(name).distanceTo(rest[name]));
+        const moved = tipLocal(name).distanceTo(rest[name]);
+        if (moved > peak[name]) { peak[name] = moved; peakStep[name] = i; }
         for (let k = 1; k < joints.length; k++) {           // joint k's position is joint k-1's simulated tail
           joints[k].getWorldPosition(v);
           if (!Number.isFinite(v.x + v.y + v.z)) finite = false;
-          clearance = Math.min(clearance, v.distanceTo(centre) - spec.collider.radius - spec.chains[name].hitRadius);
+          const gap = v.distanceTo(centre) - spec.collider.radius - spec.chains[name].hitRadius;
+          if (gap < clearance) { clearance = gap; clearanceStep = i; }
         }
       }
     }
-    return { peakTipMoveVsHead: peak, finite, minClearance: clearance };
+    return { steps, peakTipMoveVsHead: peak, peakStep, finite, minClearance: clearance, minClearanceStep: clearanceStep };
   }
   const ramp = (i, n) => Math.min(1, (i + 1) / n);
 

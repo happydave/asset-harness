@@ -71,6 +71,10 @@ The `consumer` stage then **runs three-vrm's own spring simulation** at a fixed 
 | whole avatar moves 3 m, eased | tips move at most 5 mm | 0.0–0.3 mm (181–305 mm with no `center`) |
 | head rolls 55° onto each shoulder | no joint more than 2 mm inside the collider surface | 1.4 mm (29.0 mm with no collider) |
 
+Each simulation row's detail except the joint count also gives the step at which each chain's peak, or the
+nearest approach to the collider, came, counted from 0 within the run. A peak on the run's last step means
+the run ended before the motion settled.
+
 The turn comes first on purpose: the last two rows assert that something does *not* happen, which a rig
 whose springs never run would also satisfy. `center` is the hips, not the head — with the head as centre the
 same turn moves the tips 0.0 mm. The roll row measures against the collider the file declares, so it cannot
@@ -94,11 +98,35 @@ kept: the exporter is not byte-deterministic (WI 1362), so a committed baseline 
 
 Left and right are the character's: an avatar facing +Z has its left eye on the right of the frame.
 
+## The fixture
+
+`test_vrm_gate.py` runs on [`fixture/v1_face_rig.vrm`](fixture/), 6.8 MB, with the manifest and evidence of
+the export it was made from. The export is `../../findings/samples-2026-09-17-spring-bones/v1_face_rig.vrm`,
+28.8 MB. [`make_fixture.py`](make_fixture.py) makes the copy. The exporter writes every morph target
+densely, one delta per vertex, and the copy stores each target's POSITION and NORMAL deltas as sparse
+accessors holding only the vertices that change. Every value reads back equal, though not bit for bit: a
+-0.0 delta is left out and reads back as +0.0. The gate's report on the copy matched the export's row for
+row on 2026-12-01, rendered pixel counts and spring figures included. The script re-reads its output and
+refuses to finish if any value differs, and the suite checks that the committed fixture is the script's copy
+of the export. `--drop-normals` makes a 2.8 MB copy that still passes, but it changes how a shape shades and
+lowers the consumer stage's changed-pixel counts by up to 45%.
+
+**Commit only the fixture, never the export.** When the archetype changes, regenerate the export, keep it
+out of git, and commit a new fixture beside it:
+
+```sh
+python3 make_fixture.py EXPORT.vrm fixture/v1_face_rig.vrm
+cp EXPORT_DIR/v1_face_rig_manifest.json EXPORT_DIR/v1_face_rig_evidence.json fixture/
+```
+
+The suite enforces this. It fails when any `.vrm` that git tracks is over 8 MB, except the two exports
+committed before the rule.
+
 ## Negative controls
 
 [`mutate.py`](mutate.py) writes a broken copy of a VRM, one named defect at a time, and re-reads the copy to
-confirm the defect landed. `test_vrm_gate.py` applies all sixteen to the committed sample and pins the exact
-set of rows each one fails.
+confirm the defect landed. `test_vrm_gate.py` applies all sixteen to the fixture and pins the exact set of
+rows each one fails.
 
 Nine more come through the real exporter rather than a file edit — `blender_v1_face_rig.py
 --negative-control old-facing | flat-morph | nonzero-stub | stray-object | blender-frame-offset |

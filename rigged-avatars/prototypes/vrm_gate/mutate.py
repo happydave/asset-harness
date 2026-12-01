@@ -141,9 +141,14 @@ def flatten(d):
             if attribute not in prim["targets"][index]:
                 continue
             acc = d.json["accessors"][prim["targets"][index][attribute]]
-            view = d.json["bufferViews"][acc["bufferView"]]
-            start = view.get("byteOffset", 0) + acc.get("byteOffset", 0)
-            d.bin[start:start + acc["count"] * 12] = bytes(acc["count"] * 12)
+            sparse = acc.get("sparse", {})
+            # a dense accessor's own view, then a sparse accessor's values
+            for where, count in ((acc, acc["count"]), (sparse.get("values"), sparse.get("count"))):
+                if not where or "bufferView" not in where:
+                    continue
+                view = d.json["bufferViews"][where["bufferView"]]
+                start = view.get("byteOffset", 0) + where.get("byteOffset", 0)
+                d.bin[start:start + count * 12] = bytes(count * 12)
             if "min" in acc:
                 acc["min"], acc["max"] = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
     return lambda o: _target_max(o, index) == 0.0

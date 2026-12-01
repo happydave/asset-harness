@@ -207,25 +207,29 @@ def _spring_rows(report, sim, asked, archetype):
                    else "the page returned no simulation")
         return
     mm = lambda scenario: {k: round(v * 1000, 1) for k, v in sim[scenario]["peakTipMoveVsHead"].items()}
+    at = lambda scenario: f"peak at step {sim[scenario].get('peakStep')} of 0..{sim[scenario].get('steps', 0) - 1}"
     expected_joints = sum(len(c["joints"]) - 1 for c in asked["chains"].values())
     report.add(st, "three-vrm simulates every joint but each chain's end marker",
                sim["joints"] == expected_joints, f"{sim['joints']} spring joints, {expected_joints} expected")
     report.add(st, "at rest the chains stay finite and still",
                sim["settle"]["finite"] and max(sim["settle"]["peakTipMoveVsHead"].values()) < 0.001,
-               f"tip movement over 120 steps {mm('settle')} mm")
+               f"tip movement over 120 steps {mm('settle')} mm, {at('settle')}")
     # Presence before absence: the two rows after this one assert that the hair does NOT move or penetrate,
     # which a rig whose springs never run would also satisfy.
     report.add(st, "a head turn swings every chain",
                min(sim["sway"]["peakTipMoveVsHead"].values()) >= SWAY_FLOOR,
-               f"tips move {mm('sway')} mm relative to the head (floor {SWAY_FLOOR * 1000:.0f} mm)")
+               f"tips move {mm('sway')} mm relative to the head (floor {SWAY_FLOOR * 1000:.0f} mm), {at('sway')}")
     report.add(st, "moving the whole avatar does not throw the chains",
                sim["translate"]["finite"] and max(sim["translate"]["peakTipMoveVsHead"].values()) <= TRANSLATE_CEILING,
-               f"tips move {mm('translate')} mm during an eased 3 m move (ceiling {TRANSLATE_CEILING * 1000:.0f} mm)")
-    worst = min(sim["tilt"]["minClearance"], sim["tiltOther"]["minClearance"])
+               f"tips move {mm('translate')} mm during an eased 3 m move (ceiling {TRANSLATE_CEILING * 1000:.0f} mm), "
+               f"{at('translate')}")
+    side = min(("tilt", "tiltOther"), key=lambda s: sim[s]["minClearance"])
+    worst = sim[side]["minClearance"]
     report.add(st, "rolling the head onto either shoulder leaves the hair outside the head collider",
                worst >= -PENETRATION_TOLERANCE,
                f"nearest joint {worst * 1000:+.1f} mm from the collider surface, hit radius included "
-               f"(tolerance {PENETRATION_TOLERANCE * 1000:.0f} mm)")
+               f"(tolerance {PENETRATION_TOLERANCE * 1000:.0f} mm), at step {sim[side].get('minClearanceStep')} of 0..{sim[side].get('steps', 0) - 1} "
+               f"of the {'+' if side == 'tilt' else '-'}55° roll about z")
 
 
 def run(report, vrm_path, v1, archetype, out_dir):

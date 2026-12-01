@@ -20,10 +20,19 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
+import make_fixture  # noqa: E402
 import mutate  # noqa: E402
 from glb import Glb, GlbError  # noqa: E402
 
-SAMPLE = HERE.parent.parent / "findings" / "samples-2026-09-17-spring-bones" / "v1_face_rig.vrm"
+# make_fixture.py's sparse copy of EXPORT, with the export's manifest and evidence beside it
+SAMPLE = HERE / "fixture" / "v1_face_rig.vrm"
+EXPORT = HERE.parent.parent / "findings" / "samples-2026-09-17-spring-bones" / "v1_face_rig.vrm"
+REPO = HERE.parents[2]
+# A committed .vrm above this is a full-resolution export; the gate's suite runs on make_fixture.py copies.
+MAX_COMMITTED_VRM = 8_000_000
+# Committed before the limit existed. Still in history, so removing them from the tree saves nothing.
+OVER_LIMIT_BEFORE_IT = {"rigged-avatars/findings/samples-2026-09-07-v1-face-rig/v1_face_rig.vrm",
+                        "rigged-avatars/findings/samples-2026-09-17-spring-bones/v1_face_rig.vrm"}
 GATE = HERE / "vrm_gate.py"
 FAST = "--fast" in sys.argv
 
@@ -334,6 +343,32 @@ def test_variants():
             check(f"{label}: fails exactly {want or 'nothing'}", failed_rows(report) == want, str(failed_rows(report)))
 
 
+def test_fixture():
+    print("the fixture and the size limit")
+    with tempfile.TemporaryDirectory() as tmp:
+        again = Path(tmp) / "again.vrm"
+        make_fixture.make_fixture(SAMPLE, again)
+        check("rebuilding the fixture from itself is byte-identical", again.read_bytes() == SAMPLE.read_bytes())
+        if EXPORT.is_file():
+            fresh = Path(tmp) / "fresh.vrm"
+            make_fixture.make_fixture(EXPORT, fresh)
+            check("the fixture is make_fixture.py's copy of the export, byte for byte",
+                  fresh.read_bytes() == SAMPLE.read_bytes())
+        else:
+            print(f"  [skip] {EXPORT} is absent; the fixture is not re-derived")
+    check("the fixture builder refuses to write over its input",
+          make_fixture.would_overwrite_input(SAMPLE, SAMPLE))
+    tracked = subprocess.run(["git", "-C", str(REPO), "ls-files", "-z", "--", "*.vrm"],
+                             capture_output=True, text=True)
+    paths = [p for p in tracked.stdout.split("\0") if p]
+    big = sorted(p for p in paths
+                 if (REPO / p).is_file() and (REPO / p).stat().st_size > MAX_COMMITTED_VRM)
+    check("git lists the committed VRMs", tracked.returncode == 0 and str(SAMPLE.relative_to(REPO)) in paths,
+          tracked.stderr.strip())
+    check(f"no committed VRM over {MAX_COMMITTED_VRM / 1e6:.0f} MB besides the two that predate the limit",
+          set(big) <= OVER_LIMIT_BEFORE_IT, str(sorted(set(big) - OVER_LIMIT_BEFORE_IT)))
+
+
 def test_mutations():
     print("negative controls" + (" (contract stage only)" if FAST else " (all stages)"))
     # The predicate is tested, never the write: with the guard broken, a test that drove mutate() at the
@@ -370,6 +405,7 @@ if __name__ == "__main__":
     test_feature_scale()
     test_toon()
     test_variants()
+    test_fixture()
     test_mutations()
     SCRATCH.cleanup()
     print(f"\n{'FAILED: ' + str(len(failures)) if failures else 'all checks passed'}")
