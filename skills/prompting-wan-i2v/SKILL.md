@@ -48,8 +48,9 @@ shared `comfyui.service`, which is disabled. Run your own on `ai2`:
    `../../rigged-avatars/wan_action/findings/server/start.sh`, with its `$d` a folder of your own on `ai2` (create
    `input`, `output`, `user`, `temp` and `logs` in it) and a log name of your own for `$tag`. Do not run the
    script: it writes to another item's `~/wi2839` and starts a VRAM sampler. Record the server's PID.
-3. **Tunnel** from `ai`, to a local port `ss -ltn` shows free: `ssh -N -L 7124:127.0.0.1:7124 ai2` (record its
-   PID); once the server's log shows it listening, `curl -s http://127.0.0.1:7124/system_stats` answers.
+3. **Tunnel** from `ai`, to a local port `ss -ltn` shows free (it is the port in `--server`):
+   `ssh -N -L 7124:127.0.0.1:7124 ai2` (record its PID); once the server's log shows it listening,
+   `curl -s http://127.0.0.1:7124/system_stats` answers.
 4. **Afterwards:** stop the server by its recorded PID, close the tunnel, `reeve release --wi <WI> ai2`.
 
 ### Before a batch

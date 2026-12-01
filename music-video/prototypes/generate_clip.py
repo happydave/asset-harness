@@ -21,6 +21,9 @@ fp8_scaled checkpoints, 1280x720 x 33 frames @ 16 fps, ~127 s per clip.
             49 f ~7 min; 1280x720 not measured
   --fp16    fp16 checkpoints: 3x slower, spills to lowvram; for precision-sensitive shots only
 
+--high-steps sets the high-noise share of the steps (8 of 20 for a figure's motion on the licence lane);
+--last-image pins the last frame, through WanFirstLastFrameToVideo in place of WanImageToVideo.
+
 LICENCE CHAIN (the repo rule is that an output's effective licence is the MOST RESTRICTIVE link, so
 the LoRAs count, not just the base model):
   Wan2.2-I2V-A14B base ................ Apache-2.0   (HF model card + LICENSE.txt)
