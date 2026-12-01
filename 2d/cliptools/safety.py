@@ -166,9 +166,9 @@ def may_write_file(path, protected, reads=()):
 
 def can_write(path):
     """(allowed, reason). Whether the user may write the file `path`, resolved: an existing file or device must be
-    writable; an existing folder is not opened, so it passes; otherwise the file is created, and the first existing
-    folder of its parent and their parents, where the file or the missing folders are made, must be writable and
-    searchable. A path whose stat fails counts as absent. Reads the file system only to resolve, stat and `access`."""
+    writable; an existing folder is not opened, so it passes; otherwise the first existing folder among its parents,
+    where the file or its missing folders are made, must be writable and searchable. A path whose stat fails counts as
+    absent. Reads the file system only to resolve, stat and `access`."""
     r, err = _resolve(path)
     if err:
         return False, err
