@@ -15,10 +15,11 @@ its master.
 from __future__ import annotations
 
 import io
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 import provenance as P
 
@@ -42,6 +43,61 @@ SPECS = {s.name: s for s in (ROLL20, FOUNDRY, FOUNDRY_RINGS)}
 FIGURE_ALPHA = 128      # alpha at or above this is figure
 SIDE_OF_HEIGHT = 0.38   # window side as a fraction of the figure's height: head and upper body
 HEADROOM = 0.06         # space above the figure's top, as a fraction of the side
+KEEP_OF_LARGEST = 0.005 # a component under this fraction of the largest one's pixels is a speck
+
+
+_RUN = re.compile(rb"\xff+")
+
+
+def figure_mask(mask: Image.Image) -> Image.Image:
+    """`mask` (mode L, 0 or 255) with every 8-connected component holding fewer than
+    KEEP_OF_LARGEST of the largest component's pixels erased.
+
+    A speck far from the figure would otherwise set the figure's top or bottom, and with it the
+    whole window. 8-connectivity keeps a one-pixel diagonal, such as a horn tip, joined to the body.
+    """
+    w, h = mask.size
+    data = mask.tobytes()
+    parent: list[int] = []
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    # Union-find over horizontal runs: a run joins each run on the row above that it touches,
+    # diagonals included.
+    runs = []
+    above: list[tuple[int, int, int]] = []
+    for y in range(h):
+        row = []
+        for m in _RUN.finditer(data, y * w, (y + 1) * w):
+            x0, x1 = m.start() - y * w, m.end() - y * w
+            i = len(parent)
+            parent.append(i)
+            runs.append((y, x0, x1, i))
+            row.append((x0, x1, i))
+            for a0, a1, j in above:
+                if a0 <= x1 and a1 >= x0:
+                    ri, rj = find(i), find(j)
+                    if ri != rj:
+                        parent[ri] = rj
+        above = row
+
+    size: dict[int, int] = {}
+    for _, x0, x1, i in runs:
+        r = find(i)
+        size[r] = size.get(r, 0) + x1 - x0
+    if not size:
+        return mask
+    floor = KEEP_OF_LARGEST * max(size.values())
+    out = mask.copy()
+    draw = ImageDraw.Draw(out)
+    for y, x0, x1, i in runs:
+        if size[find(i)] < floor:
+            draw.line([(x0, y), (x1 - 1, y)], fill=0)
+    return out
 
 
 def token_window(img: Image.Image) -> tuple[int, int, int, int]:
@@ -52,7 +108,7 @@ def token_window(img: Image.Image) -> tuple[int, int, int, int]:
     by the canvas bottom is measured by its visible height. The window is not clamped to the
     canvas; PIL fills the part outside with transparent pixels, the same as a matte's background.
     """
-    mask = img.getchannel("A").point(lambda v: 255 if v >= FIGURE_ALPHA else 0)
+    mask = figure_mask(img.getchannel("A").point(lambda v: 255 if v >= FIGURE_ALPHA else 0))
     box = mask.getbbox()
     if box is None:
         raise ValueError(f"no figure to frame: no pixel has alpha >= {FIGURE_ALPHA}")

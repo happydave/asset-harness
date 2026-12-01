@@ -13,6 +13,73 @@ def check(name, cond, detail=""):
 HEAD, BODY = (0, 200, 0, 255), (200, 40, 40, 255)
 
 
+def main_fixture():
+    """A figure low and left in a 600x1400 canvas: head, body, and a tail reaching right.
+
+    The head at alpha 200 is figure; the fringe below the feet at alpha 100 is not. Moving the
+    figure threshold above the head drops it, and below the fringe lowers the figure's bottom;
+    either changes the side and the window.
+    """
+    src = Image.new("RGBA", (600, 1400), (0, 0, 0, 0))
+    src.paste(HEAD[:3] + (200,), (160, 500, 240, 600))
+    src.paste(BODY, (100, 600, 300, 1300))
+    src.paste(BODY, (300, 1100, 560, 1300))
+    src.paste(BODY[:3] + (100,), (100, 1300, 300, 1400))
+    return src
+
+
+def speck_checks():
+    """WI 2864: a speck separated from the figure does not move the window; a separated part of
+    at least 0.5 % of the figure's largest component does. The fixture's figure is 200 000 pixels,
+    so the 999-pixel cluster is dropped and the 1000-pixel part is kept.
+    """
+    SPECK = (255, 255, 255, 200)
+    clean = T.token_window(main_fixture())
+    check("specks: the clean fixture's window is (48, 482, 352, 786)", clean == (48, 482, 352, 786),
+          f"got {clean}")
+
+    def with_(*adds):
+        img = main_fixture()
+        for box, colour in adds:
+            img.paste(colour, box)
+        return img
+
+    cases = [
+        ("a one-pixel speck above", [((590, 5, 591, 6), SPECK)], clean),
+        ("a 999-pixel speck cluster above", [((560, 20, 587, 57), SPECK)], clean),
+        ("a one-pixel speck below", [((590, 1390, 591, 1391), SPECK)], clean),
+        ("a speck cluster in the window's rows", [((560, 650, 580, 670), SPECK)], clean),
+        ("a separated 1000-pixel part above the head", [((188, 440, 213, 480), BODY)],
+         (37, 420, 364, 747)),
+    ]
+    for name, adds, want in cases:
+        got = T.token_window(with_(*adds))
+        check(f"specks: {name} -> window {want}", got == want, f"got {got}")
+
+    # A one-pixel diagonal rising from either top corner of the head touches it only at corners.
+    for corner, step, want in (("right", 1, (43, 451, 358, 766)),
+                               ("left", -1, (42, 451, 357, 766))):
+        stair = main_fixture()
+        for i in range(30):
+            stair.putpixel(((240 if step > 0 else 159) + step * i, 499 - i), HEAD)
+        got = T.token_window(stair)
+        check(f"specks: a diagonal tip joined at the head's top-{corner} corner stays figure "
+              f"-> window {want}", got == want, f"got {got}")
+
+    # A speck at the end of the row above a figure that starts at the left edge: adjacent in
+    # memory, not on the canvas.
+    edge = Image.new("RGBA", (600, 1400), (0, 0, 0, 0))
+    edge.paste(BODY, (0, 500, 200, 1300))
+    edge.putpixel((599, 499), SPECK)
+    got = T.token_window(edge)
+    check("specks: a speck at the right edge of the row above does not join a figure at the left "
+          "edge -> window (-52, 482, 252, 786)", got == (-52, 482, 252, 786), f"got {got}")
+
+    speck = with_(((590, 5, 591, 6), SPECK))
+    check("specks: the token with a speck above is byte-identical to the token without",
+          T.render_token(speck, T.ROLL20) == T.render_token(main_fixture(), T.ROLL20))
+
+
 def framing_checks():
     """WI 1638: the token frames the head and upper body of wherever the figure stands.
 
@@ -22,13 +89,7 @@ def framing_checks():
     from the rule on this fixture: figure top 500, height 800, side 304, window (48, 482, 352, 786),
     scale 280/304.
     """
-    src = Image.new("RGBA", (600, 1400), (0, 0, 0, 0))
-    # The head at alpha 200 is figure; the speck at alpha 100 is not. Moving the figure threshold
-    # to either side of them moves the window's top.
-    src.paste(HEAD[:3] + (200,), (160, 500, 240, 600))
-    src.paste(BODY, (100, 600, 300, 1300))
-    src.paste(BODY, (300, 1100, 560, 1300))
-    src.putpixel((590, 5), (255, 255, 255, 100))
+    src = main_fixture()
     tok = Image.open(io.BytesIO(T.render_token(src, T.ROLL20))).convert("RGBA")
     w, h = tok.size
     px = tok.load()
@@ -130,6 +191,7 @@ def main():
             check(f"{name}: figure is opaque", centre_a == 255, centre_a)
 
         framing_checks()
+        speck_checks()
 
         try:
             T.export(src, root, "x", ["roll20", "nosuchvtt"])
