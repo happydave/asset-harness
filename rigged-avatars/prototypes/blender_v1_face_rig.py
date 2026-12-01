@@ -22,6 +22,46 @@ The 52 names, the preset table and the stub reasons live in `arkit52.py`, which 
 imports them. Exports VRM 1.0 (master) + VRM 0.x (derived, for VSeeFace) + a game-lane `.glb` through the
 shared `vrm_export.py`, extended not forked.
 
+`--negative-control VALUE` builds with one defect so the row that guards it is seen to fail. Each value, what it
+breaks, and the row it must fail (the generator's own rows unless the gate is named):
+
+* `old-facing` -- builds the head facing +Y (FACE_Y = +1), the WI 1362 defect. Fails "the avatar faces +Z
+  (VRM 1.0)".
+* `tangled` -- skips `_untangle`, so the aperture rims keep their flipped faces. Fails "no face around an
+  aperture points into the head".
+* `uv-folded` -- skips the UV fold relax in `set_face_uv`. Fails "UV folds: no front texel is shared by surface
+  points over 0.5 mm apart" only on a head with a front fold over 0.5 mm, the threshold that also seeds the
+  relax. Which heads have one is measured, not readable here: WI 2731 ran it on the fox
+  (`characters/chars/fox_ember.json`), which also fails position registration; the mushroom is the other head
+  the relax moves; the default head has none, so nothing fails.
+* `prop-on-chest` -- skins the props to `chest` instead of `head`. Fails "every prop vertex is weighted 1.0 to
+  the head bone"; needs a `--char` whose props build a mesh (the default head has none).
+* `center-head` -- sets each hair chain's centre to `head`. Fails "every chain measures its inertia against the
+  contract's centre bone".
+* `no-center` -- sets each hair chain's centre to none. Fails the same row.
+* `no-collider` -- gives each hair chain no collider group. Fails "every chain collides with the contract's
+  collider group".
+* `collider-blender-frame` -- writes the head collider's centre in Blender's frame, un-converted, so it lands
+  at head + (dx, -dz, dy). No generator row reads the centre, so the generator passes; it must fail the gate's
+  "the head collider contains both eye bones (its offset is in the right frame)" (`vrm_gate/vrm_gate.py`).
+* `flat-morph` -- authors `mouthPucker` with zero displacement. Fails "authored morph mouthPucker reaches its
+  nominal amplitude".
+* `nonzero-stub` -- adds a `cheekPuff` shape key that moves the back of the head 10 mm and binds it, a declared
+  stub that is not flat. Fails "authored shape keys are exactly the contract's authored set", "glb re-imports
+  with every authored morph", "the authored clips are bound 1:1" and "the remaining clips are declared empty
+  stubs".
+* `compound-falloff` -- reports `browOuterUpLeft` at 35 % of its measured amplitude; the geometry is unchanged,
+  so it tests the row, not the morph. Fails "authored morph browOuterUpLeft reaches its nominal amplitude"
+  whenever the measured amplitude is under 1.7 times nominal (0.35 x amplitude against the 60 % floor).
+* `stray-object` -- adds a cube after topology is frozen and turns the exporter's purge of non-avatar objects
+  off, so the detector rather than the purge is tested. Fails "VRM 1.0 carries only the avatar" and "VRM 0.x
+  carries only the avatar".
+* `blender-frame-offset` -- writes the look-at offset in Blender's frame instead of glTF's. Fails "the gaze
+  origin matches the eye bones".
+
+The four hair values do nothing on a character built with `"hair": "none"`. The value is not validated: a
+value not listed here, a misspelling included, builds the normal avatar and passes.
+
 Licence: clean. Blender primitives + hand-authored morphs, ours; the GPL/MIT toolchain binds the tool and
 imposes nothing on exported assets. Describe the result as "ARKit-compatible" / "Perfect Sync".
 """
