@@ -37,6 +37,7 @@ names (exposure 4).
 from __future__ import annotations
 
 import argparse
+import os
 import time
 from pathlib import Path
 
@@ -102,9 +103,10 @@ def build_graph(image_name: str, prompt: str, *, width: int, height: int, frames
         g["30"]["class_type"] = "WanFirstLastFrameToVideo"
         g["30"]["inputs"]["end_image"] = ["5", 0] if end_image == image_name else ["6", 0]
 
-    # The two-stage split: the high-noise model runs the first half of the schedule and hands the
-    # partially-denoised latent to the low-noise model. `return_with_leftover_noise` on stage 1 and
-    # `add_noise=disable` on stage 2 are what make the handoff work.
+    # The two-stage split: the high-noise model runs the first `split` steps (half unless `high_steps`
+    # is given) and hands the partially-denoised latent to the low-noise model.
+    # `return_with_leftover_noise` on stage 1 and `add_noise=disable` on stage 2 are what make the
+    # handoff work.
     split = steps // 2 if high_steps is None else high_steps
     g["40"] = {"class_type": "KSamplerAdvanced",
                "inputs": {"model": ["12", 0], "add_noise": "enable", "noise_seed": seed,
@@ -178,8 +180,8 @@ def main() -> None:
     image = Path(args.image)
     last = Path(args.last_image) if args.last_image else None
     if last is not None:
-        if not last.is_file():
-            ap.error(f"--last-image {last} is not a file")
+        if not last.is_file() or not os.access(last, os.R_OK):
+            ap.error(f"--last-image {last} is not a readable file")
         same = last.resolve() == image.resolve()
         if not same and last.name == image.name:
             # upload_image overwrites by base name, so the end frame would replace the start frame on the server.

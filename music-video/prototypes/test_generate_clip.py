@@ -126,11 +126,16 @@ def test_refusals(tmp: Path) -> None:
     other_dir = tmp / "b"
     other_dir.mkdir()
     (other_dir / "still.png").write_bytes(b"x")
+    unreadable = tmp / "unreadable.png"
+    unreadable.write_bytes(b"x")
+    unreadable.chmod(0)
     cases = {
         "--high-steps 0": ["--no-lora", "--high-steps", "0"],
         "--high-steps 20 of 20": ["--no-lora", "--high-steps", "20"],
         "--high-steps 4 of 4": ["--high-steps", "4"],
+        "--high-steps 6 of --steps 6": ["--no-lora", "--steps", "6", "--high-steps", "6"],
         "--last-image missing": ["--no-lora", "--last-image", str(tmp / "nope.png")],
+        "--last-image unreadable": ["--no-lora", "--last-image", str(unreadable)],
         "--last-image same base name": ["--no-lora", "--last-image", str(other_dir / "still.png")],
     }
     for name, argv in cases.items():
@@ -142,8 +147,8 @@ def test_refusals(tmp: Path) -> None:
     rec = run_cli(["--no-lora", "--high-steps", "19"], still)
     check("--high-steps 19 of 20 builds and uploads", rec["exit"] == 0 and rec["uploads"] == [still],
           f"exit {rec['exit']} uploads {rec['uploads']}")
-    rec = run_cli(["--high-steps", "3", "--steps", "6"], still)
-    check("--high-steps bound follows --steps", rec["exit"] == 0 and split(rec["graph"]) == (3, 3, 6))
+    rec = run_cli(["--high-steps", "5", "--steps", "6"], still)
+    check("--high-steps bound follows --steps", rec["exit"] == 0 and split(rec["graph"]) == (5, 5, 6))
 
 
 def test_cli_wiring(tmp: Path) -> None:
