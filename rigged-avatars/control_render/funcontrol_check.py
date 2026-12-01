@@ -9,8 +9,10 @@ prefix, so WI 2579's files are untouched.
     funcontrol_check.py graph --out graph.json                       # the API graph, checked pose-free
     funcontrol_check.py run --server http://127.0.0.1:7124 --out DIR # queue it, wait on /history, fetch the frames
 
-`prepare` writes to a local stage folder; copying it to `~/wi2579/input/wi2790/` on ai2 and running the container
-(`~/wi2579/launch.sh`) happen under the owner's GPU claim, by the ops persona's playbooks.
+`prepare` writes to a local stage folder; copying it to `~/wi2579/input/wi2790/` on ai2 and starting the container
+happen under the owner's GPU claim, by the ops persona's playbooks. Start the container through the preflight, copied
+from `tools/comfyui-container/` into the work item's folder on ai2:
+`~/<WI>/comfyui-container/preflight.sh --checkout ~/wi1611/ComfyUI --replace wi2579 -- ~/wi2579/launch.sh`.
 """
 import argparse
 import json

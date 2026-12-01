@@ -13,11 +13,22 @@ SRC=$HOME/wi1611/ComfyUI          # ComfyUI checkout + custom nodes, shared with
 M=$HOME/wi1611/models             # detectors, upscaler, birefnet
 W=$HOME/wi1626                    # this spike's own input/output/controlnet
 
+# The preflight (tools/comfyui-container/preflight.sh) holds the device flags; copy it beside this script on ai2.
+HERE=$(dirname "$(readlink -f "$0")")
+PREFLIGHT=''
+for f in "$HERE/preflight.sh" "$HERE/../../../tools/comfyui-container/preflight.sh"; do
+  [ -f "$f" ] && { PREFLIGHT=$f; break; }
+done
+[ -n "$PREFLIGHT" ] || { echo "run_container.sh: preflight.sh not found beside this script or in the repository" >&2; exit 2; }
+# shellcheck source=../../../tools/comfyui-container/preflight.sh
+. "$PREFLIGHT"
+
 podman rm -f "$NAME" >/dev/null 2>&1
+comfyui_clear_stale_lock "$SRC"
+comfyui_gpu_probe "$IMAGE" "${COMFYUI_GPU_FLAGS[@]}" || exit $?
 
 podman run -d --name "$NAME" \
-  --device /dev/kfd --device /dev/dri --group-add keep-groups --ipc=host \
-  -e ROCR_VISIBLE_DEVICES=0 -e HSA_ENABLE_SDMA=0 \
+  "${COMFYUI_GPU_FLAGS[@]}" \
   -p "127.0.0.1:${PORT}:8188" \
   -v "$SRC:/opt/comfyui" \
   -v /opt/comfyui/models/checkpoints:/opt/comfyui/models/checkpoints:ro \

@@ -64,7 +64,11 @@ on the imported GLB.
 `funcontrol_check.py` encodes the skeleton sequence (`prepare`, ffmpeg on `ai`) and builds WI 2579's two-stage
 Fun-Control graph with our skeleton as `control_video` and the mannequin still as `ref_image`. It checks that the
 graph holds no pose-estimator node, and runs it against a ComfyUI server (`run`). The run needs the R9700 under a reeve
-claim and WI 2579's container (`~/wi2579/launch.sh`), by the ops persona's playbooks.
+claim and WI 2579's container, by the ops persona's playbooks. Start that container through the shared preflight
+([`tools/comfyui-container/preflight.sh`](../../tools/comfyui-container/preflight.sh), copied to `~/<WI>/comfyui-container/` on
+`ai2`), never by running `~/wi2579/launch.sh` directly:
+`~/<WI>/comfyui-container/preflight.sh --checkout ~/wi1611/ComfyUI --replace wi2579 -- ~/wi2579/launch.sh`. It removes a
+dead container's empty database lock, runs a GPU probe, and starts the container only if the probe passes.
 
 It was run on 2026-11-27 (`findings/2026-11-27-control-render/`): the robot's `down` walk steers Fun-Control, and the
 generated legs follow the skeleton's phase.
