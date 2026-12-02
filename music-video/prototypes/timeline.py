@@ -204,6 +204,20 @@ def format_repeat_consistency(report: list[dict]) -> list[str]:
     return out
 
 
+# A repeated section whose renditions differ by more than this, in any one inter-line interval, was
+# not sung as the sheet repeats it. A starting value: good takes measured up to 1.06 s (Doon in the
+# Deep), Clamor seed 702 sang the chorus where verse 2 should be and measured 4.91 s.
+SHEET_DEPARTURE_S = 2.0
+
+
+def sheet_departures(report: list[dict], limit: float = SHEET_DEPARTURE_S) -> list[str]:
+    """Sections of a `repeat_consistency` report whose max difference exceeds `limit`.
+
+    An unmeasured section is never a departure: there is nothing to read.
+    """
+    return [r["section"] for r in report if r["max_difference"] is not None and r["max_difference"] > limit]
+
+
 def _lrc_stamp(t: float) -> str:
     m, s = divmod(max(0.0, t), 60)
     return f"[{int(m):02d}:{s:05.2f}]"

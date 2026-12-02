@@ -196,6 +196,43 @@ for ln in pre.lines[8:12]:
     ln.section = "pre-chorus"
 check("a hyphenated label is not a direction: pre-chorus is not chorus", T.repeat_consistency(pre) == [], T.repeat_consistency(pre))
 
+# --- sheet_departures: the song stage's veto rule, one case each side of the limit ---------------------
+def _rep(*sections):
+    return [{"section": name, "renditions": [], "differences": [], "max_difference": d,
+             "measured": 0 if d is None else 3, "comparable": 3} for name, d in sections]
+
+
+check("departure limit is 2.0 s", T.SHEET_DEPARTURE_S == 2.0, T.SHEET_DEPARTURE_S)
+check("departure: exactly at the limit (2.00) is not a departure", T.sheet_departures(_rep(("chorus", 2.00))) == [])
+check("departure: just over the limit (2.01) is a departure", T.sheet_departures(_rep(("chorus", 2.01))) == ["chorus"])
+check("departure: the largest good take seen (Doon in the Deep, 1.06) is not",
+      T.sheet_departures(_rep(("chorus", 1.06))) == [])
+check("departure: an unmeasured section is not a departure", T.sheet_departures(_rep(("chorus", None))) == [])
+check("departure: no repeated section, no departure", T.sheet_departures([]) == [])
+check("departure: read per section, naming the one over the limit",
+      T.sheet_departures(_rep(("chorus", 0.04), ("refrain", 3.0))) == ["refrain"])
+
+import json
+import align_posthoc as AP
+_fix = Path(__file__).resolve().parent / "fixtures" / "asr_words"
+_clamor = T.parse_lyric_sheet(json.loads((Path(__file__).resolve().parent / "inputs" / "clamor_hold_the_line.song.json").read_text())["lyrics"])
+
+
+def _fixture_report(name):
+    d = json.loads((_fix / name).read_text())
+    lines = AP.reconcile(_clamor, d["words"], d["duration"], AP.MIN_MATCH)
+    return T.repeat_consistency(T.Timeline(audio=d["audio"], duration=d["duration"], route="demucs-whisperx", lines=lines))
+
+
+_r702, _r701, _r1001 = (_fixture_report(n) for n in ("clamor_seed702_run.words.json", "clamor_seed701_run.words.json",
+                                                      "clamor_seed701_wi1001.words.json"))
+check("departure: the seed 702 fixture departs in its chorus (4.91 s)",
+      T.sheet_departures(_r702) == ["chorus"] and _r702[0]["max_difference"] == 4.91, _r702)
+check("departure: the seed 701 run fixture does not (0.01 s over 1/3)",
+      T.sheet_departures(_r701) == [] and _r701[0]["max_difference"] == 0.01, _r701)
+check("departure: the WI 1001 fixture does not (0.04 s)",
+      T.sheet_departures(_r1001) == [] and _r1001[0]["max_difference"] == 0.04, _r1001)
+
 print()
 if FAILS:
     print(f"{len(FAILS)} FAILED: {', '.join(FAILS)}")

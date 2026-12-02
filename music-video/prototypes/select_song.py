@@ -9,6 +9,10 @@ shape as JSON: name, seconds, bpm, key, tags, lyrics):
                already on disk is reused, so a run resumes.
   2. QC gate   generate_song's save-time postprocess: the -1 dBTP ceiling (a transform, never a
                signal) plus the WI 1046 truncation check. Truncated => culled by "qc:truncation".
+               Then each kept take is aligned against the sheet (align_posthoc in the track venv,
+               one CPU ASR pass a take) and a take whose repeated sections disagree by more than
+               timeline.SHEET_DEPARTURE_S => culled by "qc:sheet-departure" (WI 2879). If the
+               check cannot read the take that would be picked, there is no pick (exit 1).
   3. score     Audiobox Aesthetics (CE/CU/PC/PQ) in the scoring venv as a subprocess
                (scoring/score_audiobox.py), with its determinism control.
   4. pick      the top-CE candidate among the unvetoed is `chosen` (picked_by machine-auto); the
@@ -37,11 +41,15 @@ from pathlib import Path
 import comfy_client
 import generate_song as gs
 import manifest as M
+import timeline as T
 
 HERE = Path(__file__).resolve().parent
 SCORING = HERE / "scoring"
 SCORER_VERSIONS_STATIC = {"audio_qc": "wi1046"}
 TRUNCATION_GATE = "qc:truncation"
+SHEET_GATE = "qc:sheet-departure"
+ALIGN_VENV_PY = HERE.parent / ".venv" / "bin" / "python"
+ALIGN_TIMEOUT_S = 1800
 
 
 def spec_hashes(spec: dict) -> dict:
@@ -121,11 +129,52 @@ def score_audiobox(paths: list[Path]) -> dict:
         return {"error": f"score_audiobox failed: {str(getattr(e, 'stderr', e))[-400:]}"}
 
 
+def align_take(audio: Path, sheet: Path, out_stem: Path, language: str) -> Path:
+    """Run align_posthoc.py in the track venv on one take; return its timeline path. Raises on failure.
+
+    Demucs's stems go under the song's own folder: they are keyed by the take's file name, which two
+    runs of one song share."""
+    if not ALIGN_VENV_PY.exists():
+        raise FileNotFoundError(f"alignment venv missing at {ALIGN_VENV_PY}")
+    r = subprocess.run([str(ALIGN_VENV_PY), str(HERE / "align_posthoc.py"), "--audio", str(audio),
+                        "--lyrics", str(sheet), "--out", str(out_stem), "--language", language,
+                        "--work", str(out_stem.parent / "work")],
+                       capture_output=True, text=True, timeout=ALIGN_TIMEOUT_S)
+    if r.returncode != 0:
+        raise RuntimeError(f"align_posthoc exit {r.returncode}: {(r.stderr or r.stdout)[-400:]}")
+    return out_stem.with_suffix(".timeline.json")
+
+
+def check_structure(spec: dict, sweep: dict[int, dict], out_dir: Path, *, align=None) -> dict[int, dict]:
+    """seed -> {"report", "departs"} for each take the truncation gate kept, or {"error"} where the
+    take could not be aligned. Never raises; a take is always re-aligned, never read from disk."""
+    align = align or align_take
+    out_dir.mkdir(parents=True, exist_ok=True)
+    sheet = out_dir / f"{spec['name']}.lyrics.txt"
+    sheet.write_text(spec["lyrics"])
+    language = gs.spec_language(spec)
+    result: dict[int, dict] = {}
+    for seed in sorted(sweep):
+        if sweep[seed]["qc"].get("truncated"):
+            continue
+        audio = Path(sweep[seed]["path"])
+        try:
+            tl = T.from_json(Path(align(audio, sheet, out_dir / f"{audio.stem}_posthoc", language)).read_text())
+            report = T.repeat_consistency(tl)
+            result[seed] = {"report": report, "departs": T.sheet_departures(report)}
+        except Exception as e:  # noqa: BLE001 -- recorded on the candidate, never silent
+            result[seed] = {"error": f"{type(e).__name__}: {e}"[:400]}
+        print(f"seed {seed}: structure " + (f"check FAILED ({result[seed]['error']})" if "error" in result[seed]
+                                             else "; ".join(T.format_repeat_consistency(result[seed]["report"])) or "no repeated section"))
+    return result
+
+
 # --- the pure core ------------------------------------------------------------------------------
 
 def build_record(spec: dict, sweep: dict[int, dict], scores: dict, *, out_dir: Path,
-                 checkpoint: str) -> dict:
-    """Candidates + pick from the sweep and the scorer output. Pure: no I/O, fully testable."""
+                 checkpoint: str, structure: dict[int, dict] | None = None) -> dict:
+    """Candidates + pick from the sweep, the scorer output and (when given) check_structure's result.
+    Pure: no I/O, fully testable."""
     ck = gs.CHECKPOINTS[checkpoint]
     prov = {**spec_hashes(spec), "checkpoint": checkpoint}
     language = gs.spec_language(spec)
@@ -140,14 +189,24 @@ def build_record(spec: dict, sweep: dict[int, dict], scores: dict, *, out_dir: P
         for axis, val in by_stem.get(stem, {}).items():
             sc[f"audiobox_{axis}"] = val
         truncated = bool(qc.get("truncated"))
+        st = (structure or {}).get(seed)
+        departs = []
+        if st and "error" in st:
+            sc["structure_check_error"] = st["error"]
+        elif st:
+            measured = [r["max_difference"] for r in st["report"] if r["max_difference"] is not None]
+            sc["repeat_max_difference_s"] = max(measured) if measured else None
+            departs = st["departs"]
+            if departs:
+                sc["sheet_departure"] = departs
         cands.append(M.Candidate(
             asset=str(Path(path).relative_to(out_dir)) if Path(path).is_relative_to(out_dir) else str(path),
             recipe={"unet": ck["unet"], "checkpoint": checkpoint, "seed": seed, "steps": ck["steps"],
                     "cfg": ck["cfg"], "tags": spec["tags"], "bpm": spec["bpm"], "key": spec["key"],
                     "seconds": spec["seconds"], "language": language},
             scores=sc,
-            verdict="culled" if truncated else "survivor",
-            culled_by=TRUNCATION_GATE if truncated else "",
+            verdict="culled" if truncated or departs else "survivor",
+            culled_by=TRUNCATION_GATE if truncated else (SHEET_GATE if departs else ""),
             provenance=prov))
 
     unvetoed = [c for c in cands if c.verdict != "culled"]
@@ -156,6 +215,9 @@ def build_record(spec: dict, sweep: dict[int, dict], scores: dict, *, out_dir: P
     reason_no_pick = None
     if not cands:
         reason_no_pick = "no candidate was generated"
+    elif not unvetoed and structure is not None:
+        reason_no_pick = (f"all {len(cands)} candidates culled by truncation or sheet departure -- "
+                          "re-roll seeds or shorten the lyrics/duration")
     elif not unvetoed:
         reason_no_pick = f"all {len(cands)} candidates truncated -- re-roll seeds or shorten the lyrics/duration"
     elif "error" in scores:
@@ -164,8 +226,10 @@ def build_record(spec: dict, sweep: dict[int, dict], scores: dict, *, out_dir: P
         reason_no_pick = "audiobox determinism control FAILED -- its ranking is not trusted for this run"
     elif not scored:
         reason_no_pick = "no unvetoed candidate has an audiobox CE score"
+    elif "structure_check_error" in (best := max(scored, key=lambda c: c.scores["audiobox_CE"])).scores:
+        reason_no_pick = (f"the structure check could not read the would-be pick {best.asset} "
+                          f"({best.scores['structure_check_error']}) -- pick by hand with repick.py --song")
     else:
-        best = max(scored, key=lambda c: c.scores["audiobox_CE"])
         for c in unvetoed:
             c.verdict = "passed-over"
         best.verdict = "chosen"
@@ -174,6 +238,8 @@ def build_record(spec: dict, sweep: dict[int, dict], scores: dict, *, out_dir: P
     versions = dict(SCORER_VERSIONS_STATIC)
     if scores.get("version"):
         versions["audiobox_aesthetics"] = scores["version"]
+    if structure is not None:
+        versions["structure"] = "wi2879"
     chosen = next((c for c in cands if c.verdict == "chosen"), None)
     return {"spec": spec, "audio": chosen.asset if chosen else None,
             "candidates": [asdict(c) for c in cands],
@@ -218,6 +284,13 @@ def print_summary(rec: dict) -> None:
         print(f"  {c['verdict']:<11} {c['asset']:<40} CE={ce if ce is not None else '-':<8} "
               f"peak={c['scores'].get('true_peak_dbtp')} dBTP"
               + (f"  [{c['culled_by']}]" if c["culled_by"] else ""))
+        sc = c["scores"]
+        if "structure_check_error" in sc:
+            print(f"    structure check could not run: {sc['structure_check_error']}")
+        elif "repeat_max_difference_s" in sc:
+            d = sc["repeat_max_difference_s"]
+            print(f"    repeated sections: max interval difference {'unmeasured' if d is None else f'{d:.2f} s'}"
+                  + (f"; departs from the sheet in {', '.join(sc['sheet_departure'])}" if sc.get("sheet_departure") else ""))
     if rec["pick"]:
         print(f"-> picked {rec['audio']} ({rec['pick']['picked_by']}: {rec['pick']['reason']})")
     else:
@@ -243,8 +316,9 @@ def main(argv: list[str] | None = None) -> int:
     ceiling = None if args.no_ceiling else gs.CEILING_DBTP
 
     sweep = generate_sweep(args.server, spec, seeds, out_dir, checkpoint=args.checkpoint, ceiling=ceiling)
+    structure = check_structure(spec, sweep, out_dir)
     scores = score_audiobox([Path(v["path"]) for _, v in sorted(sweep.items())]) if sweep else {"error": "nothing to score"}
-    rec = build_record(spec, sweep, scores, out_dir=out_dir, checkpoint=args.checkpoint)
+    rec = build_record(spec, sweep, scores, out_dir=out_dir, checkpoint=args.checkpoint, structure=structure)
     out_dir.mkdir(parents=True, exist_ok=True)
     rec_path = out_dir / f"{spec['name']}.song.json"
     rec_path.write_text(json.dumps(rec, indent=2) + "\n")

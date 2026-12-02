@@ -171,6 +171,183 @@ with tempfile.TemporaryDirectory() as td:
         check("into: missing chosen file refused", True)
     check("into: refused write left the manifest intact", M.from_json(mpath.read_text()).audio == m2.audio)
 
+# --- the structure check: a take that departs from its sheet is vetoed ------------------------------------
+import contextlib
+import io
+import align_posthoc as AP
+import timeline as T
+
+FIX = Path(__file__).resolve().parent / "fixtures" / "asr_words"
+CLAMOR = T.parse_lyric_sheet(SPEC["lyrics"])
+RUN701, RUN702, WI1001 = "clamor_seed701_run.words.json", "clamor_seed702_run.words.json", "clamor_seed701_wi1001.words.json"
+CLAMOR_CE = {701: 7.2887, 702: 7.3079, 703: 7.2506}   # the WI 1180 run's record
+
+
+def fake_align(plan: dict, calls: list):
+    """align(audio, sheet, out_stem, language): writes the timeline a fixture replays to, or raises."""
+    def align(audio, sheet, out_stem, language):
+        seed = int(Path(audio).stem.rsplit("seed", 1)[1])
+        calls.append((seed, Path(sheet), Path(out_stem), language))
+        what = plan[seed]
+        if isinstance(what, Exception):
+            raise what
+        d = json.loads((FIX / what).read_text())
+        lines = AP.reconcile(T.parse_lyric_sheet(Path(sheet).read_text()), d["words"], d["duration"], AP.MIN_MATCH)
+        path = Path(out_stem).with_suffix(".timeline.json")
+        path.write_text(T.to_json(T.Timeline(audio=d["audio"], duration=d["duration"], route="demucs-whisperx", lines=lines)))
+        return path
+    return align
+
+
+def by_seed(rec):
+    return {c["recipe"]["seed"]: c for c in rec["candidates"]}
+
+
+with tempfile.TemporaryDirectory() as td:
+    tmp = Path(td)
+    sw = sweep(tmp, [701, 702, 703], truncated=(703,))
+    sc = scores(tmp, CLAMOR_CE)
+
+    # 1. the WI 1180 Clamor record re-derived: 702 vetoed, 701 chosen
+    calls = []
+    st = ss.check_structure(SPEC, sw, tmp, align=fake_align({701: RUN701, 702: RUN702}, calls))
+    rec = ss.build_record(SPEC, sw, sc, out_dir=tmp, checkpoint="turbo", structure=st)
+    c = by_seed(rec)
+    check("structure: 702 culled by qc:sheet-departure in its chorus",
+          (c[702]["verdict"], c[702]["culled_by"], c[702]["scores"].get("sheet_departure")) == ("culled", "qc:sheet-departure", ["chorus"]),
+          c[702])
+    check("structure: 701 chosen (the top CE among the unvetoed)", c[701]["verdict"] == "chosen" and rec["audio"] == c[701]["asset"], c[701])
+    check("structure: 703 stays culled by truncation and is never aligned",
+          (c[703]["verdict"], c[703]["culled_by"]) == ("culled", "qc:truncation") and 703 not in [x[0] for x in calls], calls)
+    check("structure: repeat_max_difference_s recorded (702 4.91, 701 0.01)",
+          (c[702]["scores"].get("repeat_max_difference_s"), c[701]["scores"].get("repeat_max_difference_s")) == (4.91, 0.01))
+    check("structure: scorer_versions names the check", rec["scorer_versions"].get("structure") == "wi2879", rec["scorer_versions"])
+    check("structure: exit code 0 with a pick", ss.record_exit_code(rec) == 0)
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        ss.print_summary(rec)
+    check("structure: the summary shows the gate and the departure",
+          "[qc:sheet-departure]" in out.getvalue() and "departs from the sheet in chorus" in out.getvalue(), out.getvalue())
+
+    # 2. without the step: today's pick
+    rec0 = ss.build_record(SPEC, sw, sc, out_dir=tmp, checkpoint="turbo")
+    check("structure: without the step, 702 is chosen as before and no structure version",
+          by_seed(rec0)[702]["verdict"] == "chosen" and "structure" not in rec0["scorer_versions"], rec0["scorer_versions"])
+
+    # 3. every unvetoed candidate departs
+    st3 = ss.check_structure(SPEC, sw, tmp, align=fake_align({701: RUN702, 702: RUN702}, []))
+    rec3 = ss.build_record(SPEC, sw, sc, out_dir=tmp, checkpoint="turbo", structure=st3)
+    check("structure: all culled by truncation or departure -> no pick, exit 2, both gates named",
+          rec3["pick"] is None and ss.record_exit_code(rec3) == 2 and "truncation" in rec3["no_pick_reason"]
+          and "sheet departure" in rec3["no_pick_reason"], rec3["no_pick_reason"])
+
+    # 4. align raises for the would-be pick: fail closed
+    try:
+        st4, raised = ss.check_structure(SPEC, sw, tmp, align=fake_align({701: RUN701, 702: RuntimeError("demucs died")}, [])), None
+    except Exception as e:  # noqa: BLE001
+        st4, raised = {}, e
+    check("structure: an align error is recorded, never raised by the step", raised is None and "error" in st4.get(702, {}), raised)
+    rec4 = ss.build_record(SPEC, sw, sc, out_dir=tmp, checkpoint="turbo", structure=st4)
+    check("structure: the would-be pick unreadable -> no pick, exit 1, reason names the check and error",
+          rec4["pick"] is None and ss.record_exit_code(rec4) == 1 and "structure check" in rec4["no_pick_reason"]
+          and "demucs died" in rec4["no_pick_reason"], rec4["no_pick_reason"])
+    check("structure: the unreadable take carries its error and is not culled",
+          "demucs died" in by_seed(rec4)[702]["scores"].get("structure_check_error", "") and by_seed(rec4)[702]["verdict"] != "culled",
+          by_seed(rec4)[702])
+
+    # 4b. align raises for a take that would not be picked: recorded, printed, pick stands
+    st4b = ss.check_structure(SPEC, sw, tmp, align=fake_align({701: RuntimeError("venv broke"), 702: WI1001}, []))
+    rec4b = ss.build_record(SPEC, sw, sc, out_dir=tmp, checkpoint="turbo", structure=st4b)
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        ss.print_summary(rec4b)
+    check("structure: an error on a take not picked leaves the pick (702 by CE)",
+          by_seed(rec4b)[702]["verdict"] == "chosen" and by_seed(rec4b)[701]["verdict"] == "passed-over", rec4b["candidates"])
+    check("structure: that error is recorded and printed",
+          "venv broke" in by_seed(rec4b)[701]["scores"].get("structure_check_error", "")
+          and "structure check could not run: RuntimeError: venv broke" in out.getvalue(), out.getvalue())
+
+    # 5. the sheet, the language and the out stem
+    calls = []
+    sub = tmp / "five"
+    sub.mkdir()
+    ss.check_structure(SPEC, sweep(sub, [701, 702]), sub, align=fake_align({701: RUN701, 702: RUN701}, calls))
+    check("structure: the sheet is written once to <name>.lyrics.txt and passed to every call",
+          (sub / f"{SPEC['name']}.lyrics.txt").read_text() == SPEC["lyrics"]
+          and {x[1] for x in calls} == {sub / f"{SPEC['name']}.lyrics.txt"}, calls)
+    check("structure: an English spec aligns in en; the out stem is <take stem>_posthoc",
+          [x[3] for x in calls] == ["en", "en"] and calls[0][2] == sub / f"{SPEC['name']}_seed701_posthoc", calls)
+    calls = []
+    ss.check_structure({**SPEC, "language": "de"}, sweep(sub, [701]), sub, align=fake_align({701: RUN701}, calls))
+    check("structure: a German spec aligns in de", [x[3] for x in calls] == ["de"], calls)
+
+    # 6. the default aligner refuses a missing venv before running anything
+    real_venv, ran = ss.ALIGN_VENV_PY, []
+    real_run = ss.subprocess.run
+    ss.ALIGN_VENV_PY = tmp / "no-venv" / "python"
+    ss.subprocess.run = lambda *a, **kw: ran.append(a) or type("Ran", (), {"returncode": 0, "stdout": "", "stderr": ""})()
+    try:
+        ss.align_take(tmp / "a.flac", tmp / "s.txt", tmp / "o", "en"); err = None
+    except FileNotFoundError as e:
+        err = str(e)
+    ss.ALIGN_VENV_PY, ss.subprocess.run = real_venv, real_run
+    check("structure: align_take raises on a missing venv before running anything",
+          err is not None and "venv missing" in err and ran == [], (err, ran))
+    venv = tmp / "venv-python"
+    venv.write_text("")
+    ss.ALIGN_VENV_PY, ran = venv, []
+    ss.subprocess.run = lambda cmd, **kw: ran.append(cmd) or type("Ran", (), {"returncode": 0, "stdout": "", "stderr": ""})()
+    got = ss.align_take(tmp / "a.flac", tmp / "s.txt", tmp / "songdir" / "a_posthoc", "de")
+    ss.ALIGN_VENV_PY, ss.subprocess.run = real_venv, real_run
+    pairs = list(zip(ran[0], ran[0][1:])) if ran else []
+    check("structure: align_take puts Demucs's work under the song's folder and returns the timeline path",
+          ("--work", str(tmp / "songdir" / "work")) in pairs and ("--language", "de") in pairs
+          and got == tmp / "songdir" / "a_posthoc.timeline.json", (ran, got))
+
+    # 7. resume: a timeline already on disk is not reused
+    stale = tmp / f"{SPEC['name']}_seed701_posthoc.timeline.json"
+    d702 = json.loads((FIX / RUN702).read_text())
+    stale.write_text(T.to_json(T.Timeline(audio="x.flac", duration=75.0, route="demucs-whisperx",
+                                          lines=AP.reconcile(CLAMOR, d702["words"], 75.0, AP.MIN_MATCH))))
+    calls = []
+    st7 = ss.check_structure(SPEC, sw, tmp, align=fake_align({701: RUN701, 702: WI1001}, calls))
+    check("structure: a resumed stage re-aligns rather than reading an old timeline",
+          701 in [x[0] for x in calls] and st7[701]["departs"] == [], st7.get(701))
+
+    # 8. every align raises (the venv-missing shape)
+    boom = RuntimeError("venv missing")
+    st8 = ss.check_structure(SPEC, sw, tmp, align=fake_align({701: boom, 702: boom}, []))
+    rec8 = ss.build_record(SPEC, sw, sc, out_dir=tmp, checkpoint="turbo", structure=st8)
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        ss.print_summary(rec8)
+    check("structure: every take unreadable -> each records its error, none vetoed, no pick, exit 1",
+          all("structure_check_error" in by_seed(rec8)[s]["scores"] for s in (701, 702))
+          and not any(c["culled_by"] == "qc:sheet-departure" for c in rec8["candidates"])
+          and rec8["pick"] is None and ss.record_exit_code(rec8) == 1, rec8["no_pick_reason"])
+    check("structure: and each error is printed", out.getvalue().count("structure check could not run") == 2, out.getvalue())
+
+    # main runs the step between the sweep and the pick
+    mdir = tmp / "main"
+    real = (ss.generate_sweep, ss.score_audiobox, ss.check_structure)
+    seen_main = []
+    ss.generate_sweep = lambda server, spec, seeds, out_dir, **kw: sweep(out_dir, seeds, truncated=(703,))
+    ss.score_audiobox = lambda paths: sc
+    ss.check_structure = lambda spec, sw_, out_dir: seen_main.append(sorted(sw_)) or {
+        701: {"report": [], "departs": []}, 702: {"report": [], "departs": ["chorus"]}}
+    spec_path = tmp / "spec.json"
+    spec_path.write_text(json.dumps(SPEC))
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            mdir.mkdir()
+            rc_main = ss.main(["--spec", str(spec_path), "--out", str(mdir)])
+    finally:
+        ss.generate_sweep, ss.score_audiobox, ss.check_structure = real
+    mrec = json.loads((mdir / f"{SPEC['name']}.song.json").read_text())
+    check("structure: main runs the check and records the veto (701 chosen, 702 culled)",
+          rc_main == 0 and seen_main == [[701, 702, 703]] and by_seed(mrec)[702]["culled_by"] == "qc:sheet-departure"
+          and by_seed(mrec)[701]["verdict"] == "chosen", (rc_main, seen_main, mrec["no_pick_reason"]))
+
 print()
 if FAILURES:
     print(f"{len(FAILURES)} FAILED: {FAILURES}"); sys.exit(1)

@@ -136,8 +136,10 @@ class Tools:
     def song(self, spec: dict, seeds: list[int], out_dir: Path) -> dict:
         sweep = ss.generate_sweep(self.server, spec, seeds, out_dir, checkpoint=ss.gs.DEFAULT_CHECKPOINT,
                                   ceiling=ss.gs.CEILING_DBTP)
+        structure = ss.check_structure(spec, sweep, out_dir)
         scores = ss.score_audiobox([Path(v["path"]) for _, v in sorted(sweep.items())]) if sweep else {"error": "nothing to score"}
-        rec = ss.build_record(spec, sweep, scores, out_dir=out_dir, checkpoint=ss.gs.DEFAULT_CHECKPOINT)
+        rec = ss.build_record(spec, sweep, scores, out_dir=out_dir, checkpoint=ss.gs.DEFAULT_CHECKPOINT,
+                              structure=structure)
         (out_dir / f"{spec['name']}.song.json").write_text(json.dumps(rec, indent=2) + "\n")
         return rec
 
@@ -313,7 +315,7 @@ def run(brief_path: Path, out: Path, *, mode: str = "assisted", tools: Tools | N
             code = ss.record_exit_code(rec)
             raise Stop(f"song stage: NO PICK -- {rec['no_pick_reason']}\n"
                        + ("pick by hand once the manifest exists is not possible yet; re-roll: edit candidates.song_seeds and resume"
-                          if code == 2 else f"fix the scorer (see reason), or pick by hand after the manifest stage with repick.py --song"),
+                          if code == 2 else f"fix what the reason names (the scorer or the structure check), then resume"),
                        code)
         st["song_chosen"] = str((song_dir / rec["audio"]).resolve())
         done("song")

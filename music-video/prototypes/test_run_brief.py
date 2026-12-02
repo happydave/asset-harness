@@ -74,6 +74,30 @@ with tempfile.TemporaryDirectory() as _td:
     check("Tools.align: a de call passes --language de", ("--language", "de") in _pairs[0], _cmds[0])
     check("Tools.align: the default call passes --language en", ("--language", "en") in _pairs[1], _cmds[1])
 
+# --- Tools.song runs the structure check and hands it to build_record ------------------------------------
+with tempfile.TemporaryDirectory() as _td:
+    _d = Path(_td)
+    _sw = {}
+    for _s in (701, 702):
+        (_d / f"clamor_hold_the_line_seed{_s}.flac").write_bytes(b"fLaC")
+        _sw[_s] = {"path": _d / f"clamor_hold_the_line_seed{_s}.flac", "qc": {"truncated": False}}
+    _ce = {"scores": {f"clamor_hold_the_line_seed{_s}": {"CE": _v} for _s, _v in ((701, 7.2887), (702, 7.3079))},
+           "controls": {"audiobox_deterministic": True}, "version": "0.0.4"}
+    _seen = []
+    _real = (ss.generate_sweep, ss.score_audiobox, ss.check_structure)
+    ss.generate_sweep = lambda server, spec, seeds, out_dir, **kw: _sw
+    ss.score_audiobox = lambda paths: _ce
+    ss.check_structure = lambda spec, sweep, out_dir: _seen.append(sorted(sweep)) or {
+        701: {"report": [], "departs": []}, 702: {"report": [], "departs": ["chorus"]}}
+    try:
+        _spec = json.loads((Path(__file__).with_name("inputs") / "clamor_hold_the_line.song.json").read_text())
+        _rec = rb.Tools().song(_spec, [701, 702], _d)
+    finally:
+        ss.generate_sweep, ss.score_audiobox, ss.check_structure = _real
+    _v = {c["recipe"]["seed"]: (c["verdict"], c["culled_by"]) for c in _rec["candidates"]}
+    check("Tools.song: runs the structure check on the sweep and vetoes a departing take (701 chosen, 702 culled)",
+          _seen == [[701, 702]] and _v == {701: ("chosen", ""), 702: ("culled", "qc:sheet-departure")}, (_seen, _v))
+
 
 # --- fakes ----------------------------------------------------------------------------------------------
 class FakeTools:
