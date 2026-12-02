@@ -6,6 +6,11 @@ guard, give a usable hit reaction? **No, as tested** (tickets
 no late breakdown. But a one-frame snap into a 6–8 frame clip renders as a cut with smeared gloves, and the torso does
 not follow the control.
 
+**Correction, 2026-12-02 (tickets WI 2895):** "the torso does not follow the control" is false for `Hit_Chest` and at
+most partial for `Hit_Head`. `Hit_Chest` tilts the head up and back at frames 9–11 and never doubles over, so the
+clips' head-back is the control's; `Hit_Head` goes head-back at 9–10, then forward and down at 11–13
+(`findings/controls/chest_mannequin_sheet.jpg`, `head_mannequin_sheet.jpg`). The cut at 9–10 stands.
+
 | File | Does |
 |---|---|
 | `ual.json` | a COCO-18 keypoint table for the Quaternius UAL mannequin (CC0), for `control_render` |

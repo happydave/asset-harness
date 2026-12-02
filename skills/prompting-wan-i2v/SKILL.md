@@ -141,6 +141,10 @@ A figure's motion on the `--no-lora` recipe, side-on, on a key colour:
   - Fun-A14B-Control driven by a control render of a CC0 hit clip from a guard is not usable either (WI 2850). It
     reacts once at the control's moment, with no breakdown later. But a one-frame snap into a 6–8 frame clip comes out
     as a cut with smeared gloves, and the torso does not follow the control.
+    - **Correction, 2026-12-02 (WI 2895):** "the torso does not follow" is false for `Hit_Chest` and at most partial
+      for `Hit_Head`. `Hit_Chest` tilts the head up and back and never doubles over, so the clips' head-back is the
+      control's (`rigged-avatars/funcontrol_hit/findings/controls/chest_mannequin_sheet.jpg`,
+      `head_mannequin_sheet.jpg`). The cut stands.
   - Run LoRA-free Fun-Control on the host install: the `wi1611` container gave black clips in 2 of 3 (WI 2871).
 
 ```bash
