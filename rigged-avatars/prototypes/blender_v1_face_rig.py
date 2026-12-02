@@ -33,9 +33,9 @@ breaks, and the row it must fail (the generator's own rows unless the gate is na
   points over 0.5 mm apart" only on a head with a front fold over 0.5 mm, the threshold that also seeds the
   relax. Which heads have one is measured, not readable here: WI 2731 ran it on the fox
   (`characters/chars/fox_ember.json`), which also fails position registration; the mushroom is the other head
-  the relax moves; the default head has none, so nothing fails.
+  the relax moves. A head with no such fold, the default among them, is refused.
 * `prop-on-chest` -- skins the props to `chest` instead of `head`. Fails "every prop vertex is weighted 1.0 to
-  the head bone"; needs a `--char` whose props build a mesh (the default head has none).
+  the head bone"; a head whose props build no mesh (the default head has none) is refused.
 * `center-head` -- sets each hair chain's centre to `head`. Fails "every chain measures its inertia against the
   contract's centre bone".
 * `no-center` -- sets each hair chain's centre to none. Fails the same row.
@@ -59,8 +59,9 @@ breaks, and the row it must fail (the generator's own rows unless the gate is na
 * `blender-frame-offset` -- writes the look-at offset in Blender's frame instead of glTF's. Fails "the gaze
   origin matches the eye bones".
 
-The four hair values do nothing on a character built with `"hair": "none"`. The value is not validated: a
-value not listed here, a misspelling included, builds the normal avatar and passes.
+A value not listed here, a misspelling included, is refused before the build. So is a control whose precondition
+the character does not meet: a hair value on a character built with `"hair": "none"`, `prop-on-chest` without a
+prop mesh, and `uv-folded` without a front fold to relax.
 
 Licence: clean. Blender primitives + hand-authored morphs, ours; the GPL/MIT toolchain binds the tool and
 imposes nothing on exported assets. Describe the result as "ARKit-compatible" / "Perfect Sync".
@@ -89,6 +90,27 @@ CHAR = json.loads(Path(_arg("--char")).read_text()) if _arg("--char") else {}
 CHAR_KEYS = {"name", "about", "params", "paint", "props", "hair", "material", "metal", "outline_mm"}
 # Negative controls (plan section G): deliberately break one thing so the checks are seen to fail.
 NEGATIVE = _arg("--negative-control")
+NEGATIVE_CONTROLS = ("old-facing", "tangled", "uv-folded", "prop-on-chest", "center-head", "no-center", "no-collider",
+                     "collider-blender-frame", "flat-morph", "nonzero-stub", "compound-falloff", "stray-object",
+                     "blender-frame-offset")
+HAIR_CONTROLS = ("center-head", "no-center", "no-collider", "collider-blender-frame")
+
+
+def negative_control_refusal(value, hair=None, prop_mesh=None, front_folds=None):
+    """Why `value` cannot run as a negative control, or None. A fact left None is not known yet and refuses nothing:
+    `hair` whether the character has hair, `prop_mesh` whether its props made a mesh, `front_folds` how many front
+    UV folds would seed the relax. A control whose precondition fails would build the normal avatar and pass."""
+    if value is None:
+        return None
+    if value not in NEGATIVE_CONTROLS:
+        return f"{value!r} is not a control; use one of {', '.join(NEGATIVE_CONTROLS)}"
+    if value in HAIR_CONTROLS and hair is False:
+        return f"{value} needs hair, and this character is built with \"hair\": \"none\""
+    if value == "prop-on-chest" and prop_mesh is False:
+        return f"{value} needs a prop mesh, and this character's props build none"
+    if value == "uv-folded" and front_folds == 0:
+        return f"{value} needs a front UV fold the relax would move, and this head has none"
+    return None
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from blender_corn import corn_bone_defs, build_armature          # noqa: E402
@@ -671,6 +693,11 @@ def set_face_uv(head):
                     q[1] += 1.0
         for li, u, v in pts:
             uv[li].uv = (u, v)
+    if NEGATIVE == "uv-folded":
+        seeds = sum(f[1] > 0.03 and f[2] > UV_FOLD_MM / 1000 for f in _uv_folds(me))
+        why = negative_control_refusal(NEGATIVE, front_folds=seeds)
+        if why:
+            raise SystemExit(f"negative control: {why}")
     RES.uv_relax = (0, 0) if NEGATIVE == "uv-folded" else _relax_uv_folds(me)
 
 
@@ -963,6 +990,9 @@ def build_props(arm, pal):
     made = prop_kit.build(sys.modules[__name__], CHAR.get("props", []), MATERIAL,
                           CHAR.get("outline_mm", 2.0), pal["outline"])
     PROPS_ON = bool(made)
+    why = negative_control_refusal(NEGATIVE, prop_mesh=PROPS_ON)
+    if why:
+        raise SystemExit(f"negative control: {why}")
     if not made:
         return None
     bpy.ops.object.select_all(action='DESELECT')
@@ -2016,6 +2046,10 @@ def render_previews(head, out):
 
 # ---------------------------------------------------------------------------
 def main():
+    hair = {"none": False, "default": True}.get(CHAR.get("hair", "default"))
+    why = negative_control_refusal(NEGATIVE, hair=hair)
+    if why:
+        raise SystemExit(f"negative control: {why}")
     OUT.mkdir(parents=True, exist_ok=True)
     problems = arkit52.check_contract()
     if problems:

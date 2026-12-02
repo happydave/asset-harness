@@ -8,7 +8,9 @@ a relax of the UVs of every front fold within 20 mm. Only the fox (5 vertices at
 mushroom (20 at its mouth rim) are relaxed; the fox now passes position registration (0.30 mm-equivalent, was
 2.53), and the default head's rows, textures and UVs are unchanged. The lid-crease folds stay (under 0.3 mm),
 and so do the two at the crown and chin poles (13.6 mm, behind the front, where the default paints one
-colour), routed to WI 2870. `--negative-control uv-folded` skips the relax.
+colour), routed to WI 2870. `--negative-control uv-folded` skips the relax. An unknown `--negative-control` value,
+or a control whose precondition the character does not meet (a hair control without hair, `prop-on-chest` without a
+prop mesh, `uv-folded` without a fold to relax), is refused (WI 2880).
 
 **Clip sets from library clips (WI 2794, 2026-11-29):** [`clips/`](clips/README.md) retargets
 licence-recorded library clips onto MPFB 2's `game_engine` armature (built from MPFB's own rig file) with
