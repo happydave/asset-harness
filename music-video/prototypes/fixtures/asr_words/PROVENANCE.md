@@ -3,9 +3,13 @@
 The words WhisperX recognised on three Clamor *Hold the Line* takes, and on one German take (below).
 `test_align_replay.py` replays them through `align_posthoc.reconcile` against the song's sheet,
 without a GPU or the track venv.
-They are tool output. Do not hand-edit them: regenerate them with the command below.
+They are tool output. Do not hand-edit them: regenerate them with the command below. Since WI 2896
+the aligner separates with `--shifts 0`, so a regeneration today gives the repeatable recognition,
+not the random-shift draw these lists froze.
 A live alignment filed as a defect attaches its `<stem>.words.json`, and that file joins this folder
-when the defect is fixed (the live list below is the first).
+when the defect is fixed (the live list below is the first). Since WI 2896 the aligner runs Demucs
+with `--shifts 0` and records `demucs_shifts` in the file; a file without that key was separated with
+Demucs's default random time shift, so its words are one draw of several.
 
 | Fixture | Audio | Audio SHA-256 | Words |
 |---|---|---|---|

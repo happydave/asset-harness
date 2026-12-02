@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import align_posthoc as ap
+REAL_SEPARATE_VOCALS = ap.separate_vocals  # main's tests replace it below
 
 FAILURES: list[str] = []
 
@@ -188,10 +189,10 @@ with tempfile.TemporaryDirectory() as td:
                            {"word": "—", "start": 3.0, "end": 3.1}], rec["words"])
     check("words: provenance fields",
           [k for k in rec] == ["audio", "duration", "language", "model", "compute_type", "device", "route",
-                               "min_match", "lyrics", "versions", "words"]
+                               "demucs_shifts", "min_match", "lyrics", "versions", "words"]
           and (rec["audio"], rec["duration"], rec["language"], rec["model"], rec["compute_type"], rec["device"],
-               rec["route"], rec["min_match"], rec["lyrics"]) == ("a.flac", 10.0004, "de", "small", "int8", "cpu",
-                                                                  "demucs-whisperx", 0.34, str(ws))
+               rec["route"], rec["demucs_shifts"], rec["min_match"], rec["lyrics"]) == (
+                   "a.flac", 10.0004, "de", "small", "int8", "cpu", "demucs-whisperx", 0, 0.34, str(ws))
           and sorted(rec["versions"]) == sorted(ap.TOOL_PACKAGES), rec)
     from importlib import metadata as _md
     check("tool_versions: an installed package's version, None for an absent one",
@@ -205,6 +206,15 @@ with tempfile.TemporaryDirectory() as td:
           [(l.start, l.end, l.confidence) for l in rlines])
     check("words: the replayed timeline has high and low lines (the case is not trivial)",
           {l.confidence for l in rlines} == {"high", "low"}, [l.confidence for l in rlines])
+
+    # the raw-mix control runs no Demucs, and its record says so
+    ran.clear()
+    sys.argv = ["align_posthoc.py", "--audio", str(tmp / "a.flac"), "--lyrics", str(ws), "--out", str(tmp / "raw"),
+                "--skip-separation"]
+    ap.main()
+    rawrec = json.loads((tmp / "raw.words.json").read_text(encoding="utf-8"))
+    check("words: --skip-separation records route whisperx-rawmix and demucs_shifts null, and runs no Demucs",
+          (rawrec["route"], rawrec["demucs_shifts"]) == ("whisperx-rawmix", None) and ran == [], (rawrec["route"], rawrec["demucs_shifts"], ran))
 
     # written before reconcile: a run that fails there still leaves its words
     real_reconcile = ap.reconcile
@@ -243,6 +253,41 @@ with tempfile.TemporaryDirectory() as td:
         refused = str(e)
     check("main: small.en with de refused before any work",
           refused is not None and "English-only" in refused and ran == [] and seen == {}, (refused, ran, seen))
+
+
+# --- Demucs runs with a fixed shift, so separation repeats --------------------------------------------------
+_cmds = []
+_real_run = ap.subprocess.run
+ap.subprocess.run = lambda cmd, **kw: _cmds.append(cmd)
+try:
+    with tempfile.TemporaryDirectory() as _work:
+        REAL_SEPARATE_VOCALS(Path("a.flac"), Path(_work), "cpu")
+except SystemExit:
+    pass  # the stub writes no stem
+finally:
+    ap.subprocess.run = _real_run
+_pairs_cmd = list(zip(_cmds[0], _cmds[0][1:])) if _cmds else []
+check("separate_vocals passes --shifts 0 to Demucs", ("--shifts", "0") in _pairs_cmd and ap.DEMUCS_SHIFTS == 0, _cmds)
+
+# --- the pairing: a longest common subsequence where difflib's greedy blocks match fewer ---------------------
+check("lcs: of two equal matches, the earliest heard token pairs (C C / C)", ap._lcs_pairs(list("cc"), list("c")) == [(0, 0)],
+      ap._lcs_pairs(list("cc"), list("c")))
+check("lcs: of two optima, the one matching the earliest sheet token (A B / B A)", ap._lcs_pairs(list("ab"), list("ba")) == [(1, 0)],
+      ap._lcs_pairs(list("ab"), list("ba")))
+check("lcs: empty inputs give no pairs", ap._lcs_pairs([], list("ab")) == [] and ap._lcs_pairs(list("ab"), []) == [])
+_tie = ap._pairing(list("cabbb"), list("aacca"))
+check("pairing: a tie keeps difflib's pairing (cabbb / aacca: difflib and LCS both 2, paired differently)",
+      _tie == [(0, 3), (1, 4)] and ap._lcs_pairs(list("cabbb"), list("aacca")) == [(0, 2), (1, 4)], _tie)
+_plus = ap._pairing(list("acbaca"), list("aabbbc"))
+check("pairing: one more match takes the LCS (acbaca / aabbbc: difflib 2, LCS 3)",
+      _plus == [(0, 0), (3, 1), (4, 5)], _plus)
+_d93 = json.loads((Path(__file__).resolve().parent / "fixtures" / "asr_words" / "clamor_seed702_live93.words.json").read_text())
+_h = [w["token"] for w in ap.heard_tokens(_d93["words"])]
+_clamor = json.loads((Path(__file__).resolve().parent / "inputs" / "clamor_hold_the_line.song.json").read_text())["lyrics"]
+_k = [t for _, text in __import__("timeline").parse_lyric_sheet(_clamor) for t in ap.normalize(text)]
+_p = ap._pairing(_h, _k)
+check("pairing: on the live 93 list the pairs strictly increase in both streams (90 of them)",
+      len(_p) == 90 and all(a[0] < b[0] and a[1] < b[1] for a, b in zip(_p, _p[1:])), len(_p))
 
 print()
 if FAILURES:

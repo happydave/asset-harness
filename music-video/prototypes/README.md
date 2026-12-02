@@ -78,7 +78,8 @@ paths = comfy_client.run_job(server, graph, out_stem, kinds=("videos",), backsto
   GPU-free.
 - **`timeline.py`** — the lyric timeline (JSON + LRC); every alignment route emits it. Its
   `repeat_consistency` compares a repeated section's renditions. **`test_align_replay.py`** replays
-  `fixtures/asr_words/` through the aligner's reconcile (no GPU, no venv). **`align_posthoc.py`** writes
+  `fixtures/asr_words/` (three Clamor takes, one live Clamor run that stole its chorus before WI 2896,
+  one German take) through the aligner's reconcile (no GPU, no venv). **`align_posthoc.py`** writes
   `<stem>.words.json` beside every timeline in the same format, so a live run can be replayed.
 - **`manifest.py`** — the shot-list manifest schema (timeline → shots); the track's durable artifact.
   Carries the optional `loop` block (length, crossfade, search, blend_at) that makes a loop cut a

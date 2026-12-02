@@ -52,6 +52,10 @@ WORD_RE = re.compile(r"(?:[^\W_]|')+")
 # Fraction of a line's tokens that must match for `high` confidence.
 MIN_MATCH = 0.34
 
+# Demucs's default applies one random 0-0.5 s time offset per run, so the stem, and the words recognised
+# on it, change from run to run. 0 makes separation repeatable.
+DEMUCS_SHIFTS = 0
+
 ENGLISH_MODEL = "small.en"
 MULTILINGUAL_MODEL = "small"
 
@@ -96,7 +100,7 @@ def word_token(word: str) -> str | None:
 def separate_vocals(audio: Path, work: Path, device: str) -> Path:
     """Demucs htdemucs -> vocals stem. Returns the stem path."""
     work.mkdir(parents=True, exist_ok=True)
-    cmd = [sys.executable, "-m", "demucs", "--two-stems", "vocals",
+    cmd = [sys.executable, "-m", "demucs", "--two-stems", "vocals", "--shifts", str(DEMUCS_SHIFTS),
            "-n", "htdemucs", "-d", device, "-o", str(work), str(audio)]
     print(f"  demucs: {' '.join(cmd[-6:])}")
     subprocess.run(cmd, check=True)
@@ -175,8 +179,8 @@ def reconcile(entries: list[tuple[str, str]], words: list[dict], duration: float
               min_match: float) -> list[tlmod.Line]:
     """Map recognised words onto the KNOWN lines by sequence alignment.
 
-    The recognised stream and the authored stream are both flattened to token lists; difflib finds
-    the matching blocks; each authored token inherits the time of the recognised token it matched.
+    The recognised stream and the authored stream are both flattened to token lists and paired
+    (`_pairing`); each authored token inherits the time of the recognised token it matched.
     A line's span is then the first and last matched token within it.
 
     This is why alignment-of-known-text beats blind transcription: a mis-heard word costs one token
@@ -190,13 +194,11 @@ def reconcile(entries: list[tuple[str, str]], words: list[dict], duration: float
             owner.append(li)
 
     heard = [w["token"] for w in words]
-    matcher = difflib.SequenceMatcher(a=heard, b=known_tokens, autojunk=False)
 
     # time[j] = timing of known token j, where matched
     times: dict[int, tuple[float, float]] = {}
-    for i, j, n in matcher.get_matching_blocks():
-        for k in range(n):
-            times[j + k] = (words[i + k]["start"], words[i + k]["end"])
+    for i, j in _pairing(heard, known_tokens):
+        times[j] = (words[i]["start"], words[i]["end"])
 
     per_line: dict[int, list[tuple[float, float]]] = {}
     counts: dict[int, int] = {}
@@ -223,6 +225,40 @@ def reconcile(entries: list[tuple[str, str]], words: list[dict], duration: float
     _interpolate_unmatched(lines, duration)
     _enforce_monotonic(lines, duration)
     return lines
+
+
+def _pairing(heard: list[str], known: list[str]) -> list[tuple[int, int]]:
+    """(heard index, known index) pairs: difflib's blocks, or a longest common subsequence when it
+    matches strictly more tokens.
+
+    difflib binds its longest block first, so a fuller second rendition of a repeated section can take
+    the first rendition's sheet text and leave everything after it unmatched. Where difflib is already
+    maximal its pairing is kept unchanged.
+    """
+    blocks = difflib.SequenceMatcher(a=heard, b=known, autojunk=False).get_matching_blocks()
+    pairs = [(i + k, j + k) for i, j, n in blocks for k in range(n)]
+    lcs = _lcs_pairs(heard, known)
+    return lcs if len(lcs) > len(pairs) else pairs
+
+
+def _lcs_pairs(heard: list[str], known: list[str]) -> list[tuple[int, int]]:
+    """A longest common subsequence as increasing (i, j) pairs; of the maximal ones, the one matching
+    the earliest sheet tokens (take a match on an optimal path, else skip a heard token, else a known)."""
+    n, m = len(heard), len(known)
+    best = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n - 1, -1, -1):
+        row, nxt = best[i], best[i + 1]
+        for j in range(m - 1, -1, -1):
+            row[j] = nxt[j + 1] + 1 if heard[i] == known[j] else max(nxt[j], row[j + 1])
+    pairs, i, j = [], 0, 0
+    while i < n and j < m:
+        if heard[i] == known[j] and best[i][j] == best[i + 1][j + 1] + 1:
+            pairs.append((i, j)); i += 1; j += 1
+        elif best[i + 1][j] >= best[i][j + 1]:
+            i += 1
+        else:
+            j += 1
+    return pairs
 
 
 def _interpolate_unmatched(lines: list[tlmod.Line], duration: float) -> None:
@@ -317,7 +353,8 @@ def main() -> None:
     w = write_words(stem_out, {
         "audio": audio.name, "duration": duration, "language": args.language, "model": model,
         "compute_type": args.compute_type, "device": args.device, "route": route,
-        "min_match": args.min_match, "lyrics": args.lyrics, "versions": tool_versions(), "words": raw})
+        "demucs_shifts": None if args.skip_separation else DEMUCS_SHIFTS, "min_match": args.min_match,
+        "lyrics": args.lyrics, "versions": tool_versions(), "words": raw})
     print(f"  wrote {w}")
 
     words = heard_tokens(raw)

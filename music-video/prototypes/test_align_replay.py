@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Replays recorded ASR word lists through align_posthoc.reconcile. Plain `python3 test_align_replay.py`.
 
-No GPU and no venv: the fixtures in fixtures/asr_words/ are WhisperX's words for three Clamor takes
-and one German take (PROVENANCE.md there). The German list is in the format the aligner writes
-beside every timeline, `<stem>.words.json`. These checks pin what reconcile does with them today, so
-a reconcile change that loses a chorus, steals it, or pushes lines into the tail shows here.
+No GPU and no venv: the fixtures in fixtures/asr_words/ are WhisperX's words for three Clamor takes,
+one live Clamor run and one German take (PROVENANCE.md there). The German and live lists are in the
+format the aligner writes beside every timeline, `<stem>.words.json`. These checks pin what reconcile
+does with them today, so a reconcile change that loses a chorus, steals it, or pushes lines into the
+tail shows here.
 """
 import hashlib
 import json
@@ -68,12 +69,23 @@ check("702: chorus 1 aligned high inside 23-35 s", chorus_1_in_window(l702),
 check("702: no line interpolated into the tail", nothing_in_tail(l702),
       [(l.index, l.start, l.end, l.confidence) for l in l702])
 
-# The September failure, rebuilt: without the words heard during chorus 1, reconcile binds chorus 1's
-# text to chorus 2 as heard and squeezes verse 2 and chorus 2 into the tail. Both checks must see it.
-stolen = replay(d702, [w for w in d702["words"] if not 24.5 <= w["start"] < 34.5])
-check("702 with chorus 1 unheard: the steal happens (8/16)", high(stolen) == 8, high(stolen))
+# Without the words heard during chorus 1, reconcile binds chorus 1's text to the next chorus heard: the
+# extra one this take sings at 34.6-45.8 s. The window check must see that.
+unheard = [w for w in d702["words"] if not 24.5 <= w["start"] < 34.5]
+stolen = replay(d702, unheard)
+check("702 with chorus 1 unheard: chorus 1 is bound to the sung extra chorus (11/16)", high(stolen) == 11
+      and 34.0 <= stolen[4].start < 46.0, (high(stolen), [(l.index, l.start, l.confidence) for l in stolen]))
 check("702 with chorus 1 unheard: the window check fails", not chorus_1_in_window(stolen))
-check("702 with chorus 1 unheard: the tail check fails", not nothing_in_tail(stolen))
+# The same input through difflib's pairing alone is the September failure: chorus 1 bound to chorus 2 and
+# verse 2 and chorus 2 squeezed into the tail. The tail check must see it.
+_real_lcs = ap._lcs_pairs
+ap._lcs_pairs = lambda heard, known: []
+try:
+    squeezed = replay(d702, unheard)
+finally:
+    ap._lcs_pairs = _real_lcs
+check("702 with chorus 1 unheard, difflib only: the steal squeezes the tail (8/16)", high(squeezed) == 8, high(squeezed))
+check("702 with chorus 1 unheard, difflib only: the tail check fails", not nothing_in_tail(squeezed))
 
 # --- seed 701 (the WI 1180 run's re-pick) and WI 1001's file -------------------------------------------
 d701 = load("clamor_seed701_run.words.json")
@@ -93,12 +105,14 @@ PINNED = {"clamor_seed701_run.words.json": ("111e97bac2f2f05e129ef40f516f0de6602
 for name, (want, lines) in PINNED.items():
     check(f"{name}: timeline bytes unchanged", digest(load(name), lines) == want)
 
-# --- the live 93-word list (WI 2896): the September steal, recorded by the aligner itself ----------------
+# --- the live 93-word list: the September steal, recorded by the aligner itself --------------------------
 d93 = load("clamor_seed702_live93.words.json")
 l93 = ap.replay(d93, ENTRIES, ap.MIN_MATCH)
-check("live 93: today's reconcile steals chorus 1 (known defect, 8/16, chorus 1 bound from 55 s)",
-      high(l93) == 8 and l93[4].start >= 55.0 and not chorus_1_in_window(l93) and not nothing_in_tail(l93),
-      (high(l93), [(l.index, l.start, l.confidence) for l in l93]))
+# The words show chorus 1's last word, "tonight", ending at 35.287 s, so its end bound is 35.5 s, not 35.
+check("live 93: chorus 1 aligned high, starting inside 23-35 s and ending by 35.5 s (12/16)",
+      high(l93) == 12 and all(l93[i].confidence == "high" and 23.0 <= l93[i].start <= 35.0 and l93[i].end <= 35.5
+                              for i in CHORUS_1), (high(l93), [(l.index, l.start, l.end, l.confidence) for l in l93]))
+check("live 93: nothing interpolated into the tail", nothing_in_tail(l93), [(l.index, l.start, l.confidence) for l in l93])
 
 # --- German: raw words through the aligner's own token rule (WI 2866) --------------------------------------
 dde = load("namen_im_stein_4613_de.words.json")
