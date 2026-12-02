@@ -46,8 +46,9 @@ def may_write_under(out, targets, protected, reads=(), makes=()):
     when any target, resolved, is not strictly inside the resolved `out` (a link leading out, a `..` or absolute name),
     is refused by `may_write` (it reaches a protected folder, is hard-linked, or loops), or resolves to a file in
     `reads`. Also refuses two targets that are one file, an `out` that `mkdir` cannot make, and a target whose folder
-    neither exists nor is `out` or one of `makes`, the folders the command creates, and a target the user may not
-    write (`can_write`)."""
+    neither exists nor is `out` or one of `makes`, the folders the command creates. Then, per target: a folder other
+    than one of `makes`, a link chain through a missing folder that is not `out` or one of `makes` (`_link_walk`), and a
+    lookup past the kernel's link limit; and last a target the user may not write (`can_write`)."""
     ok, reason = may_write(out, protected)
     if not ok:
         return ok, reason
@@ -67,6 +68,20 @@ def may_write_under(out, targets, protected, reads=(), makes=()):
     ok, reason = folders_exist(out, targets, makes)
     if not ok:
         return ok, reason
+    made = _made(out, makes)
+    folders = {_resolve(m)[0] for m in makes}
+    for t in targets:
+        r, err = _resolve(t)
+        if err:
+            return False, err
+        if os.path.isdir(r) and r not in folders:
+            return False, f"{t} is a folder"
+        ok, reason = _link_walk(t, made)
+        if not ok:
+            return ok, reason
+        ok, reason = _lookup_limit(t)
+        if not ok:
+            return ok, reason
     for t in targets:
         ok, reason = can_write(t)
         if not ok:
@@ -136,8 +151,8 @@ def may_write_file(path, protected, reads=()):
     """(allowed, reason) for writing one named file. Refuses what `may_write` refuses; a file whose folder is not an
     existing folder: the parent of the resolved path, and the parent of the path as given; a path that is a folder, or
     a link to one; a link, or a link in its chain, whose target's folder as written is not an existing folder (resolving
-    folds `gone/..` away, but the write walks `gone`); a chain of more than MAX_LINKS links; and what `can_write`
-    refuses."""
+    folds `gone/..` away, but the write walks `gone`); a chain of more than MAX_LINKS links; a lookup that follows more
+    than MAX_LINKS links, counting those in its folders; and what `can_write` refuses."""
     ok, reason = may_write(path, protected, reads)
     if not ok:
         return ok, reason
@@ -149,19 +164,97 @@ def may_write_file(path, protected, reads=()):
             return False, f"{path} needs the folder {folder}, which is not a folder that exists"
     if os.path.isdir(r):
         return False, f"{path} is a folder"
+    ok, reason = _link_walk(path)
+    if not ok:
+        return ok, reason
+    ok, reason = _lookup_limit(path)
+    if not ok:
+        return ok, reason
+    return can_write(path)
+
+
+def _made(out, makes):
+    """Resolved `out` and each folder of `makes` that `mkdir` can make: the folders the command creates before writing."""
+    made = {_resolve(out)[0]}
+    for m in makes:
+        if makeable(m)[0]:
+            made.add(_resolve(m)[0])
+    return made
+
+
+def _made_on_the_way(folder, made, budget=None):
+    """Whether `folder`, read lexically, is reached once the folders in `made` exist: each part of its path is an
+    existing folder, a link whose target, joined to the link's folder, is reached the same way, or a missing part that
+    resolves to a folder in `made`. At most MAX_LINKS links are followed in all. `.` and `..` parts are not checked."""
+    budget = [MAX_LINKS] if budget is None else budget
+    path = os.path.join(os.getcwd(), folder)
+    prefix = "/"
+    for part in Path(path).parts[1:]:
+        prefix = os.path.join(prefix, part)
+        if part in (".", "..") or os.path.isdir(prefix):
+            continue
+        if os.path.islink(prefix):
+            budget[0] -= 1
+            target = os.path.join(os.path.dirname(prefix), os.readlink(prefix))
+            if budget[0] < 0 or not _made_on_the_way(target, made, budget):
+                return False
+        elif os.path.lexists(prefix) or _resolve(prefix)[0] not in made:
+            return False
+    return True
+
+
+def _link_walk(path, made=()):
+    """(allowed, reason). Follows `path`'s link chain lexically, at most MAX_LINKS links: each link's target, joined to
+    the link's own folder, must have an existing folder as written, or one that `_made_on_the_way` reaches. Resolving
+    folds `gone/..` away, but the write walks `gone`."""
     hop = str(path)
     for _ in range(MAX_LINKS):
         if not os.path.islink(hop):
-            break
+            return True, "ok"
         nxt = os.path.join(os.path.dirname(hop), os.readlink(hop))
         folder = os.path.dirname(nxt) or "."
-        if not os.path.isdir(folder):
+        if not os.path.isdir(folder) and not (made and _made_on_the_way(folder, made)):
             return False, f"{path} links to {nxt}, whose folder {folder} is not a folder that exists"
         hop = nxt
-    else:
-        if os.path.islink(hop):
-            return False, f"{path} passes through more than {MAX_LINKS} links"
-    return can_write(path)
+    if os.path.islink(hop):
+        return False, f"{path} passes through more than {MAX_LINKS} links"
+    return True, "ok"
+
+
+def lookup_links(path, limit=MAX_LINKS):
+    """How many links the kernel follows to open `path`, counting past `limit` by one at most. Every link counts,
+    those in its folders and the final one: a link's target replaces it in the remaining path, from `/` when absolute
+    and from the link's folder otherwise, and `..` goes to the physical parent. Reads only `lstat` and `readlink`."""
+    p = str(path)
+    cur = "/" if p.startswith("/") else os.getcwd()
+    pending = [c for c in p.split("/") if c]
+    count = 0
+    while pending:
+        c = pending.pop(0)
+        if c == ".":
+            continue
+        if c == "..":
+            cur = os.path.dirname(cur)
+            continue
+        nxt = os.path.join(cur, c)
+        if os.path.islink(nxt):
+            count += 1
+            if count > limit:
+                return count
+            target = os.readlink(nxt)
+            if target.startswith("/"):
+                cur = "/"
+            pending = [x for x in target.split("/") if x] + pending
+        else:
+            cur = nxt
+    return count
+
+
+def _lookup_limit(path):
+    """(allowed, reason). Refuses a path whose lookup follows more than MAX_LINKS links: opening it fails with ELOOP."""
+    if lookup_links(path) > MAX_LINKS:
+        return False, f"{path} follows more than {MAX_LINKS} links when opened"
+    return True, "ok"
 
 
 def can_write(path):

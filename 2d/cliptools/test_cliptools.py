@@ -12,6 +12,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -26,8 +27,10 @@ import finish  # noqa: E402
 import matte  # noqa: E402
 import qc  # noqa: E402
 import register  # noqa: E402
+import safety  # noqa: E402
 from clipio import ClipError, load_clip, save_frames  # noqa: E402
-from safety import can_write, distinct, folders_exist, may_write, may_write_file, may_write_under, spares_reads  # noqa: E402
+from safety import (can_write, distinct, folders_exist, lookup_links, may_write, may_write_file,  # noqa: E402
+                    may_write_under, spares_reads)
 from vendor.comfy_sprite_lab import palette as palettes  # noqa: E402
 
 MAGENTA = (255, 0, 255)
@@ -522,7 +525,7 @@ def test_write_paths(tmp):
     o8 = tmp / "o8"; (o8 / "frames").mkdir(parents=True); (o8 / "frames" / "00_f_1.png").write_bytes(b"old")
     (o8 / "inner").symlink_to(o8 / "frames")
     ok, reason = may_write_under(o8, [o8 / "frames", o8 / "frames" / "00_f_1.png", o8 / "new.json", o8 / "inner" / "x.png"],
-                                 prot)
+                                 prot, makes=[o8 / "frames"])
     check("paths 8: new paths, an existing subfolder and file, and a link inside the folder are allowed", ok, reason)
     refused("paths 9: an output folder that is the input is refused", clip, [clip / "x.png"], "is the protected folder")
     refused("paths 10b: an absolute name is refused as outside", o8, [o8 / str(else_ / "x.png")], "outside the output folder")
@@ -1355,6 +1358,223 @@ def test_residual_paths_cli(tmp):
             p.chmod(0o755)
 
 
+def _fchain(base, hops, end):
+    """`hops` absolute links in base/E, each reached through the folder link base/F -> E, the last pointing at `end`;
+    returns base/F/l0. Opening it follows 2 x hops links."""
+    E = base / "E"; E.mkdir(parents=True); F = base / "F"; F.symlink_to("E")
+    for i in range(hops):
+        (E / f"l{i}").symlink_to(F / f"l{i + 1}" if i + 1 < hops else end)
+    return F / "l0"
+
+
+def _eloop(path):
+    """Whether the kernel refuses to look `path` up for too many links (stat only reads)."""
+    try:
+        os.stat(path)
+    except OSError as e:
+        return e.errno == 40
+    return False
+
+
+def test_target_paths(tmp):
+    """A target under an output folder that is a folder, a target linked through a missing folder, and a lookup past
+    the kernel's 40 links are refused; their accepted neighbours, and run's frames/ folder, are not."""
+    tmp = tmp / "targets"; tmp.mkdir()
+    clip = tmp / "clip"; clip.mkdir(); prot = [clip]
+
+    def under(name):
+        O = tmp / name; O.mkdir()
+        return O
+
+    O = under("d1"); (O / "f.png").mkdir()
+    ok, reason = may_write_under(O, [O / "f.png"], prot)
+    check("dir 1: a target that is a folder is refused", not ok and f"{O / 'f.png'} is a folder" in reason, reason)
+    O = under("d2"); (O / "f.png").write_bytes(b"x")
+    check("dir 2: a target that is a file is allowed", may_write_under(O, [O / "f.png"], prot)[0])
+    O = under("d3")
+    check("dir 3: a missing target is allowed", may_write_under(O, [O / "f.png"], prot)[0])
+    O = under("d4"); (O / "frames").mkdir()
+    ok, reason = may_write_under(O, [O / "frames", O / "frames" / "a.png"], prot, makes=[O / "frames"])
+    check("dir 4: a folder target the command makes is allowed", ok, reason)
+    O = under("d5"); (O / "frames").mkdir()
+    ok, reason = may_write_under(O, [O / "frames"], prot)
+    check("dir 5: the same folder target outside makes is refused", not ok and "is a folder" in reason, reason)
+    O = under("d6"); (O / "sub").mkdir(); (O / "f.png").symlink_to("sub")
+    ok, reason = may_write_under(O, [O / "f.png"], prot)
+    check("dir 6: a target linked to a folder in the output folder is refused", not ok and "is a folder" in reason, reason)
+    O = under("d7"); (tmp / "elsewhere").mkdir(); (O / "f.png").symlink_to("../elsewhere")
+    ok, reason = may_write_under(O, [O / "f.png"], prot)
+    check("dir 7: a target linked to a folder outside keeps the outside refusal", not ok and "outside the output folder"
+          in reason, reason)
+    O = under("d8"); (O / "f.png").mkdir()
+    ok, reason = may_write_under(O, [O / "f.png", O / "nope" / "y.png"], prot)
+    check("dir 8: a missing folder is refused before a folder target", not ok and "needs the folder" in reason, reason)
+
+    O = under("w1"); (O / "f.png").symlink_to("gone/../x.png")
+    ok, reason = may_write_under(O, [O / "f.png"], prot)
+    check("walk 1: a target linked through a missing folder and .. is refused",
+          not ok and f"folder {O / 'gone'}/.. is not" in reason, reason)
+    O = under("w2"); (O / "sub2").mkdir(); (O / "f.png").symlink_to("sub2/../x.png")
+    check("walk 2: a target linked through an existing folder and .. is allowed", may_write_under(O, [O / "f.png"], prot)[0])
+    O = under("w3"); (O / "E").mkdir(); (O / "f.png").symlink_to(O / "E" / "s.png"); (O / "E" / "s.png").symlink_to("gone/../t.png")
+    ok, reason = may_write_under(O, [O / "f.png"], prot)
+    check("walk 3: the second link of a target's chain through a missing folder is refused",
+          not ok and f"folder {O / 'E' / 'gone'}/.. is not" in reason, reason)
+    O = under("w4"); (O / "f.png").symlink_to("gone/../x.png")
+    ok, reason = may_write_under(O, [O / "f.png", O / "nope" / "y.png"], prot)
+    check("walk 4: a missing folder is refused before the walk", not ok and "needs the folder" in reason, reason)
+    for n, link in (("w5", "frames/r.json"), ("w6", "frames/../r.json")):
+        O = under(n); (O / "report.json").symlink_to(link)
+        ok, reason = may_write_under(O, [O / "frames", O / "report.json"], prot, makes=[O / "frames"])
+        check(f"{n.replace('w', 'walk ')}: a target linked into a folder the command makes ({link}) is allowed", ok, reason)
+    O = under("w7"); (O / "report.json").symlink_to("nope/../r.json")
+    ok, reason = may_write_under(O, [O / "frames", O / "report.json"], prot, makes=[O / "frames"])
+    check("walk 7: a link through a missing folder that is not made is refused",
+          not ok and f"folder {O / 'nope'}/.. is not" in reason, reason)
+    O = under("w9"); (O / "f.txt").write_text("x"); (O / "report.json").symlink_to("f.txt/../r.json")
+    ok, reason = may_write_under(O, [O / "frames", O / "report.json"], prot, makes=[O / "frames"])
+    check("walk 9: a link through a part that is a file is refused", not ok and f"folder {O / 'f.txt'}/.. is not"
+          in reason, reason)
+    for n, link in (("w10a", "fr/r.json"), ("w10b", "fr/../r.json")):
+        O = under(n); (O / "fr").symlink_to("frames"); (O / "report.json").symlink_to(link)
+        ok, reason = may_write_under(O, [O / "frames", O / "report.json"], prot, makes=[O / "frames"])
+        check(f"walk 10: a target linked through a link to a folder the command makes ({link}) is allowed", ok, reason)
+    O = under("w11"); (O / "fr").symlink_to("gone/../frames"); (O / "report.json").symlink_to("fr/r.json")
+    ok, reason = may_write_under(O, [O / "frames", O / "report.json"], prot, makes=[O / "frames"])
+    check("walk 11: a link to a made folder through a missing folder is refused", not ok
+          and f"folder {O / 'fr'} is not" in reason, reason)
+    O = under("w12"); (O / "fa").symlink_to("fb"); (O / "fb").symlink_to("fa")
+    box = []
+    worker = threading.Thread(target=lambda: box.append(safety._made_on_the_way(O / "fa", {O / "frames"})), daemon=True)
+    worker.start(); worker.join(5)
+    check("walk 12: a folder link loop on the way is refused, within 5 s", not worker.is_alive() and box == [False], box)
+    D = under("w8"); (D / "q.json").symlink_to("frames/../r.json")
+    ok, reason = may_write_file(D / "q.json", prot)
+    check("walk 8: a named file's walk does not pass a missing folder", not ok and f"folder {D / 'frames'}/.. is not"
+          in reason, reason)
+
+    flat = []
+    for n in (1, 39, 40, 41):
+        f = tmp / f"flat{n}"; f.mkdir(); (f / "end").write_text("x")
+        flat.append((f"{n} links in one folder", _chain(f, n, f / "end"), n))
+    for h in (20, 21):
+        b = tmp / f"fc{h}"; e = b / "end"; l0 = _fchain(b, h, e); e.write_text("x")
+        flat.append((f"{h} hops through a folder link", l0, 2 * h))
+    for h in (19, 20):
+        b = tmp / f"fd{h}"; e = b / "end"; l0 = _fchain(b, h, e); e.write_text("x"); (b / "front").symlink_to(l0)
+        flat.append((f"a link to {h} hops through a folder link", b / "front", 2 * h + 1))
+    for label, path, want in flat:
+        got = lookup_links(path)
+        check(f"count 1: {label} follows {want} links, ELOOP above 40", got == min(want, 41)
+              and (got > 40) == _eloop(path), (got, _eloop(path)))
+    b = tmp / "nc20"; (b / "out").mkdir(parents=True)
+    ok, reason = may_write_file(_fchain(b, 20, b / "out" / "p.json"), prot)
+    check("count 2: a named file 40 links away is allowed", ok, reason)
+    b = tmp / "nc21"; (b / "out").mkdir(parents=True)
+    ok, reason = may_write_file(_fchain(b, 21, b / "out" / "p.json"), prot)
+    check("count 3: a named file 42 links away is refused", not ok and "follows more than 40 links" in reason, reason)
+    for h, allowed in ((19, True), (20, False)):
+        b = tmp / f"uc{h}"; O = b / "out"; O.mkdir(parents=True)
+        (O / "f.png").symlink_to(_fchain(b, h, O / "real.png"))
+        ok, reason = may_write_under(O, [O / "f.png"], prot)
+        check(f"count {4 if allowed else 5}: a target {2 * h + 1} links away is {'allowed' if allowed else 'refused'}",
+              ok if allowed else (not ok and "follows more than 40 links" in reason), reason)
+    S = tmp / "S6"; S.mkdir(); R = tmp / "R6"; (R / "D").mkdir(parents=True); (R / "D" / "end").write_text("x")
+    (R / "D" / "c").symlink_to("end")
+    (S / "a").symlink_to("b"); (S / "b").symlink_to(os.path.join("..", "R6", "D", "c"))
+    here = os.getcwd()
+    try:
+        os.chdir(R); got = lookup_links(os.path.relpath(S / "a", R))
+    finally:
+        os.chdir(here)
+    check("count 6: relative links resolve from their own folder, and .. from the physical parent", got == 3, got)
+    L = tmp / "loop"; L.mkdir(); (L / "x").symlink_to("y"); (L / "y").symlink_to("x")
+    box = []
+    worker = threading.Thread(target=lambda: box.append(lookup_links(L / "x")), daemon=True)
+    worker.start(); worker.join(5)
+    check("count 7: a link loop's count stops above 40, within 5 s", not worker.is_alive() and box == [41], box)
+    c41 = tmp / "o41"; c41.mkdir()
+    ok, reason = may_write_file(_chain(c41, 41, c41 / "final.json"), prot)
+    check("count 8: 41 named links keep the walk's message", not ok and "passes through more than 40 links" in reason, reason)
+
+    O = tmp / "po"; O.mkdir(); (O / "f.png").mkdir()
+    try:
+        fixture = _locked(O, 0o500)
+        check("perm order: the read-only output folder denies this user", fixture, f"euid {os.geteuid()}")
+        ok, reason = may_write_under(O, [O / "g.png", O / "f.png"], prot)
+        check("perm order: every target's folder check runs before any permission check", not ok and "is a folder"
+              in reason, reason)
+    finally:
+        O.chmod(0o755)
+
+
+def test_target_paths_cli(tmp):
+    """The CLI refuses a folder target, a target linked through a missing folder and a lookup past 40 links, leaving
+    the output folder as it was; the accepted neighbours still write."""
+    tmp = tmp / "targetscli"; tmp.mkdir()
+    clip = synthetic_clip(tmp / "clip")
+    anchor = tmp / "anchors" / "start.png"; anchor.parent.mkdir(); Image.open(clip / "f_0.png").save(anchor)
+    run_args = ("--anchor", anchor, "--target-height", 144, "--kcentroid", 8, "--frames", 6)
+    r = cli("run", clip, tmp / "r0", *run_args); prof = tmp / "r0" / "profile.json"
+    first = sorted(p.name for p in (tmp / "r0" / "frames").iterdir())[0]
+    matted = tmp / "matted"; cli("matte", clip, matted)
+
+    def refused(name, args, O):
+        before = tree_state(O)
+        r = cli(*args)
+        check(name, r.returncode == 2 and "refusing to write" in r.stderr and "Traceback" not in r.stderr
+              and tree_state(O) == before, r.stderr.strip()[-200:])
+
+    for sub, args in (("matte", ("matte", clip)), ("register", ("register", matted)), ("finish", ("finish", matted))):
+        O = tmp / f"c1_{sub}"; (O / "f_0.png").mkdir(parents=True)
+        extra = {"register": ("--profile", prof), "finish": ("--kcentroid", 8)}.get(sub, ())
+        refused(f"targets cli 1: {sub} with OUT/f_0.png a folder is refused", (*args, O, *extra), O)
+    O = tmp / "c1_atlas"; (O / "sheet.png").mkdir(parents=True)
+    refused("targets cli 1: atlas with OUT/sheet.png a folder is refused", ("atlas", O, "sheet", matted), O)
+    O = tmp / "c2_report"; (O / "report.json").mkdir(parents=True)
+    refused("targets cli 2: run with OUT/report.json a folder writes nothing", ("run", clip, O, *run_args), O)
+    O = tmp / "c2_frame"; (O / "frames" / first).mkdir(parents=True)
+    refused("targets cli 2: run with its first frame a folder writes nothing", ("run", clip, O, *run_args), O)
+    O = tmp / "c3_matte"; O.mkdir(); (O / "f_0.png").symlink_to("gone/../x.png")
+    refused("targets cli 3: matte with OUT/f_0.png -> gone/../x.png is refused", ("matte", clip, O), O)
+    O = tmp / "c3_run"; O.mkdir(); (O / "report.json").symlink_to("gone/../r.json")
+    refused("targets cli 3: run with OUT/report.json -> gone/../r.json writes nothing", ("run", clip, O, *run_args), O)
+    check("targets cli 3: the missing folders were not made", not (tmp / "c3_matte" / "gone").exists()
+          and not (tmp / "c3_run" / "gone").exists())
+    b = tmp / "c4p"; (b / "out").mkdir(parents=True); l0 = _fchain(b, 21, b / "out" / "p.json")
+    refused("targets cli 4: profile 42 links away is refused", ("profile", anchor, l0, "--target-height", 144), b / "out")
+    b = tmp / "c4m"; O = b / "out"; O.mkdir(parents=True); (O / "f_0.png").symlink_to(_fchain(b, 20, O / "real.png"))
+    refused("targets cli 4: matte with a target 41 links away is refused", ("matte", clip, O), O)
+
+    O = tmp / "c5_frames"; (O / "frames").mkdir(parents=True)
+    r = cli("run", clip, O, *run_args)
+    check("targets cli 5: run into an existing frames/ folder writes", r.returncode == 0 and (O / "report.json").is_file(),
+          r.stderr.strip()[-200:])
+    O = tmp / "c5_sub2"; (O / "sub2").mkdir(parents=True); (O / "f_0.png").symlink_to("sub2/../x.png")
+    r = cli("matte", clip, O)
+    check("targets cli 5: matte through sub2/.. writes x.png", r.returncode == 0 and (O / "x.png").is_file(),
+          r.stderr.strip()[-200:])
+    b = tmp / "c5p"; (b / "out").mkdir(parents=True); l0 = _fchain(b, 20, b / "out" / "p.json")
+    r = cli("profile", anchor, l0, "--target-height", 144)
+    check("targets cli 5: profile 40 links away writes", r.returncode == 0 and (b / "out" / "p.json").is_file(),
+          r.stderr.strip()[-200:])
+    b = tmp / "c5m"; O = b / "out"; O.mkdir(parents=True); (O / "f_0.png").symlink_to(_fchain(b, 19, O / "real.png"))
+    r = cli("matte", clip, O)
+    check("targets cli 5: matte with a target 39 links away writes", r.returncode == 0 and (O / "real.png").is_file(),
+          r.stderr.strip()[-200:])
+    for n, link in (("c5b_report", "frames/r.json"), ("c5b_atlas", "frames/x.png")):
+        O = tmp / n; O.mkdir()
+        name = "report.json" if "report" in n else "clip.png"
+        (O / name).symlink_to(link)
+        r = cli("run", clip, O, *run_args)
+        check(f"targets cli 5b: run with OUT/{name} -> {link} writes as today", r.returncode == 0
+              and (O / link).is_file(), r.stderr.strip()[-200:])
+    O = tmp / "c5b_fr"; O.mkdir(); (O / "fr").symlink_to("frames"); (O / "report.json").symlink_to("fr/r.json")
+    r = cli("run", clip, O, *run_args)
+    check("targets cli 5b: run with OUT/report.json -> fr/r.json, fr -> frames, writes as today", r.returncode == 0
+          and (O / "frames" / "r.json").is_file(), r.stderr.strip()[-200:])
+
+
 def overhang_clip(folder, off=0, arm_left=None, arm_right=None, n=12, size=(128, 192)):
     """synthetic_clip's walker moved `off` px right, with an arm out to column `arm_left` on every frame and one out to
     column `arm_right` on odd frames, so registration to synthetic_clip's first frame pushes them off the canvas."""
@@ -1534,6 +1754,8 @@ def main():
         test_residual_paths(tmp)
         test_residual_paths_cli(tmp)
         test_period_margin_cli(tmp)
+        test_target_paths(tmp)
+        test_target_paths_cli(tmp)
     failed = _results.count(False)
     print(f"\n{len(_results) - failed}/{len(_results)} checks passed")
     return 1 if failed else 0
