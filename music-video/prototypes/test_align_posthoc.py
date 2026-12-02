@@ -110,6 +110,11 @@ check("transcribe de: timed words come back by their first token; untimed and to
 seen.clear()
 ap.transcribe(Path("v.wav"), "cpu", "small.en", "int8")
 check("transcribe default: language en to both calls", seen == {"model": ("small.en", "en"), "align_language": "en"}, seen)
+raw = ap.recognise(Path("v.wav"), "cpu", "small", "int8", "de")
+check("recognise: timed raw words, the tokenless one kept, the untimed one dropped",
+      raw == [{"word": "Stein", "start": 1.0, "end": 1.5}, {"word": "Hold-the", "start": 2.0, "end": 2.5},
+              {"word": "—", "start": 3.0, "end": 3.1}], raw)
+check("heard_tokens(recognise) is what transcribe returns", ap.heard_tokens(raw) == words, ap.heard_tokens(raw))
 
 # --- notes ---------------------------------------------------------------------------------------------
 before = ("demucs htdemucs vocal stem; whisper=small.en; 133 words recognised; "
@@ -165,6 +170,68 @@ with tempfile.TemporaryDirectory() as td:
     check("main default: notes name whisper=small.en and no language", "whisper=small.en; 2 words" in notes and "language=" not in notes, notes)
     sys.argv = ["align_posthoc.py", "--audio", str(tmp / "a.flac"), "--lyrics", str(sheet), "--out", str(tmp / "tl"),
                 "--language", "de"]
+
+    # --- the words file ------------------------------------------------------------------------------
+    import timeline as T
+    ap.probe_duration = lambda audio: 10.0004   # more than 3 decimals: the record keeps it unrounded
+    ws = tmp / "ws.txt"
+    ws.write_text("[chorus]\nStein\nHold on\n[verse]\nx y\n[chorus]\nStein\nHold on\n")
+    sys.argv = ["align_posthoc.py", "--audio", str(tmp / "a.flac"), "--lyrics", str(ws), "--out", str(tmp / "w"),
+                "--language", "de"]
+    ap.main()
+    wpath = tmp / "w.words.json"
+    check("words: <stem>.words.json is written beside <stem>.timeline.json",
+          wpath.exists() and (tmp / "w.timeline.json").exists(), sorted(p.name for p in tmp.iterdir()))
+    rec = json.loads(wpath.read_text(encoding="utf-8"))
+    check("words: the timed raw words, a tokenless one kept and an untimed one dropped",
+          rec["words"] == [{"word": "Stein", "start": 1.0, "end": 1.5}, {"word": "Hold-the", "start": 2.0, "end": 2.5},
+                           {"word": "—", "start": 3.0, "end": 3.1}], rec["words"])
+    check("words: provenance fields",
+          [k for k in rec] == ["audio", "duration", "language", "model", "compute_type", "device", "route",
+                               "min_match", "lyrics", "versions", "words"]
+          and (rec["audio"], rec["duration"], rec["language"], rec["model"], rec["compute_type"], rec["device"],
+               rec["route"], rec["min_match"], rec["lyrics"]) == ("a.flac", 10.0004, "de", "small", "int8", "cpu",
+                                                                  "demucs-whisperx", 0.34, str(ws))
+          and sorted(rec["versions"]) == sorted(ap.TOOL_PACKAGES), rec)
+    from importlib import metadata as _md
+    check("tool_versions: an installed package's version, None for an absent one",
+          ap.tool_versions(["pip", "no-such-package-2891"]) == {"pip": _md.version("pip"), "no-such-package-2891": None},
+          ap.tool_versions(["pip", "no-such-package-2891"]))
+    written = (tmp / "w.timeline.json").read_text()
+    wtl = T.from_json(written)
+    rlines = ap.replay(rec, T.parse_lyric_sheet(ws.read_text()), rec["min_match"])
+    rebuilt = T.to_json(T.Timeline(audio=wtl.audio, duration=wtl.duration, route=wtl.route, lines=rlines, notes=wtl.notes))
+    check("words: replaying the written file gives the written timeline's bytes", rebuilt == written,
+          [(l.start, l.end, l.confidence) for l in rlines])
+    check("words: the replayed timeline has high and low lines (the case is not trivial)",
+          {l.confidence for l in rlines} == {"high", "low"}, [l.confidence for l in rlines])
+
+    # written before reconcile: a run that fails there still leaves its words
+    real_reconcile = ap.reconcile
+    def _boom(*a, **kw):
+        raise RuntimeError("reconcile failed")
+    ap.reconcile = _boom
+    sys.argv = ["align_posthoc.py", "--audio", str(tmp / "a.flac"), "--lyrics", str(ws), "--out", str(tmp / "fail")]
+    try:
+        ap.main(); raised = False
+    except RuntimeError:
+        raised = True
+    ap.reconcile = real_reconcile
+    check("words: a run that fails in reconcile still wrote its words file",
+          raised and (tmp / "fail.words.json").exists() and not (tmp / "fail.timeline.json").exists(), raised)
+
+    # non-ASCII words are written as UTF-8, not escaped
+    real_align = fake.align
+    fake.align = lambda segs, m, meta, audio, device, return_char_alignments: {
+        "segments": [{"words": [{"word": "für", "start": 1.0, "end": 1.2}, {"word": "Straße", "start": 1.3, "end": 1.8}]}]}
+    sys.argv = ["align_posthoc.py", "--audio", str(tmp / "a.flac"), "--lyrics", str(ws), "--out", str(tmp / "u"),
+                "--language", "de"]
+    ap.main()
+    fake.align = real_align
+    ub = (tmp / "u.words.json").read_bytes()
+    check("words: non-ASCII written as UTF-8, unescaped", "für".encode() in ub and "Straße".encode() in ub
+          and b"\\u00fc" not in ub, ub[-120:])
+    ap.probe_duration = lambda audio: 10.0
 
     # an English-only model for a German song is refused before any work
     ran.clear(); seen.clear()

@@ -68,6 +68,11 @@ This list differs from the English ones: it stores each word's **raw text** (`wo
 rather than its token. A change to `normalize` can therefore be tested on the heard side too. The
 replay passes each word through `align_posthoc.word_token`, as `transcribe` does.
 
+Since WI 2891 the aligner writes this format beside every timeline, as `<stem>.words.json`, with
+more provenance keys (`compute_type`, `device`, `route`, `min_match`, `lyrics`, `versions`). A live
+run's file can therefore be added here as it stands, with a row for its audio hash, and replayed with
+`align_posthoc.replay`.
+
 The sheet it replays against, `namen_im_stein.lyrics.txt`, is a copy of the `lyrics` in
 `outputs/aldmark/briefs/aldmark_namen_im_stein.brief.json`. That brief is git-ignored.
 

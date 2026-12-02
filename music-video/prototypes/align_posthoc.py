@@ -106,9 +106,10 @@ def separate_vocals(audio: Path, work: Path, device: str) -> Path:
     return stem
 
 
-def transcribe(stem: Path, device: str, model_name: str, compute_type: str,
-               language: str = "en") -> list[dict]:
-    """WhisperX transcribe + word-level align on the stem. Returns word dicts with start/end."""
+def recognise(stem: Path, device: str, model_name: str, compute_type: str,
+              language: str = "en") -> list[dict]:
+    """WhisperX transcribe + word-level align on the stem. Returns the timed words as WhisperX gave
+    them: `{"word", "start", "end"}`, raw text, a word with no token included."""
     import whisperx
 
     audio = whisperx.load_audio(str(stem))
@@ -126,10 +127,48 @@ def transcribe(stem: Path, device: str, model_name: str, compute_type: str,
             # exactly the melisma/silence case, and it must not be treated as time zero.
             if w.get("start") is None or w.get("end") is None:
                 continue
-            tok = word_token(w.get("word", ""))
-            if tok:
-                words.append({"token": tok, "start": float(w["start"]), "end": float(w["end"])})
+            words.append({"word": w.get("word", ""), "start": float(w["start"]), "end": float(w["end"])})
     return words
+
+
+def heard_tokens(raw: list[dict]) -> list[dict]:
+    """Raw recognised words -> the token stream `reconcile` matches; a word with no token is dropped."""
+    return [{"token": tok, "start": w["start"], "end": w["end"]}
+            for w in raw if (tok := word_token(w.get("word", "")))]
+
+
+def transcribe(stem: Path, device: str, model_name: str, compute_type: str,
+               language: str = "en") -> list[dict]:
+    """The token stream for a stem: `heard_tokens(recognise(...))`."""
+    return heard_tokens(recognise(stem, device, model_name, compute_type, language))
+
+
+TOOL_PACKAGES = ("whisperx", "faster-whisper", "demucs", "torch")
+
+
+def tool_versions(names=TOOL_PACKAGES) -> dict:
+    """Installed version of each package, or None for one that is not installed."""
+    from importlib import metadata
+    out = {}
+    for n in names:
+        try:
+            out[n] = metadata.version(n)
+        except metadata.PackageNotFoundError:
+            out[n] = None
+    return out
+
+
+def write_words(stem_out: Path, record: dict) -> Path:
+    """Write `<stem_out>.words.json`, the timeline's sibling, in the fixture format."""
+    path = stem_out.with_suffix(".words.json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(record, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return path
+
+
+def replay(record: dict, entries: list[tuple[str, str]], min_match: float) -> list[tlmod.Line]:
+    """Re-run reconcile on a written words file: no GPU, no venv."""
+    return reconcile(entries, heard_tokens(record["words"]), record["duration"], min_match)
 
 
 def reconcile(entries: list[tuple[str, str]], words: list[dict], duration: float,
@@ -269,20 +308,29 @@ def main() -> None:
     t_sep = time.time() - t0
 
     t1 = time.time()
-    words = transcribe(stem, args.device, model, args.compute_type, args.language)
+    raw = recognise(stem, args.device, model, args.compute_type, args.language)
     t_asr = time.time() - t1
+    route = "demucs-whisperx" if not args.skip_separation else "whisperx-rawmix"
+    stem_out = Path(args.out) if args.out else audio.with_suffix("").with_name(audio.stem + "_posthoc")
 
+    # Written before reconcile, so a run that fails later still leaves what it heard.
+    w = write_words(stem_out, {
+        "audio": audio.name, "duration": duration, "language": args.language, "model": model,
+        "compute_type": args.compute_type, "device": args.device, "route": route,
+        "min_match": args.min_match, "lyrics": args.lyrics, "versions": tool_versions(), "words": raw})
+    print(f"  wrote {w}")
+
+    words = heard_tokens(raw)
     lines = reconcile(entries, words, duration, args.min_match)
     n_low = sum(1 for l in lines if l.confidence == "low")
 
     tl = tlmod.Timeline(
         audio=audio.name, duration=round(duration, 3),
-        route="demucs-whisperx" if not args.skip_separation else "whisperx-rawmix",
+        route=route,
         lines=lines,
         notes=run_notes(route_note, model, args.language, len(words), len(lines) - n_low, len(lines),
                         args.min_match, t_sep, t_asr))
 
-    stem_out = Path(args.out) if args.out else audio.with_suffix("").with_name(audio.stem + "_posthoc")
     j, l = tlmod.write(tl, stem_out)
     print(f"\n  wrote {j}\n  wrote {l}")
     print(f"  {len(words)} words recognised; {len(lines) - n_low} high / {n_low} low confidence")
