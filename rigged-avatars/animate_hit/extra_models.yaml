@@ -1,0 +1,5 @@
+wi2784:
+    base_path: /m2784
+    diffusion_models: diffusion_models/
+    clip_vision: clip_vision/
+    vae: vae/

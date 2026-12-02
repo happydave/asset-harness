@@ -1,0 +1,16 @@
+23:36:26 | INFO: Data are loaded, start creating Blender stuff
+23:36:26 | INFO: Blender create Mesh node Mannequin
+23:36:26 | INFO: glTF import finished in 0.60s
+composed static: frames [0.0, 32.0]
+composed snap_chest: frames [0.0, 32.0]
+composed snap_head: frames [0.0, 32.0]
+composed x1b4_chest: frames [0.0, 32.0]
+composed x1b4_head: frames [0.0, 32.0]
+composed x3b4_chest: frames [0.0, 32.0]
+composed x3b4_head: frames [0.0, 32.0]
+composed x3b12_chest: frames [0.0, 32.0]
+composed x3b12_head: frames [0.0, 32.0]
+Info: Saved as "hits.blend"
+Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:35:05)
+
+Blender quit
