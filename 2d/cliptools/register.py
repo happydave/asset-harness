@@ -97,10 +97,13 @@ def placement(frame, profile, mode="foot", step=1):
 
 
 def refusal(name, over):
-    """The message for a figure that leaves the canvas, or None when it stays on it."""
+    """The message for a figure that leaves the canvas, or None when it stays on it. The overhang is rounded up, so a
+    refused figure never reads "by 0 px"."""
     worst = max(over, key=over.get)
-    if over[worst] > 0:
-        return f"{name}: the registered figure would leave the canvas on the {worst} side by {over[worst]:.0f} px"
+    v = over[worst]
+    if v > 0:
+        px = math.ceil(v) if math.isfinite(v) else v       # math.ceil raises on inf
+        return f"{name}: the registered figure would leave the canvas on the {worst} side by {px} px"
     return None
 
 

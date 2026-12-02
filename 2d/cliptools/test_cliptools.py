@@ -272,7 +272,7 @@ def test_register(tmp):
     check("register 5: past the canvas is refused on the top side", msg is not None and "top side" in msg and "f_0003.png" in msg, msg)
     check("register 5: overshoot is 101 px (+-4)", over is not None and abs(over - 101) <= 4, over)
     top = register.placement(figure64(), prof4, "foot", 1)["over"]
-    check("register 5: placement gives the refused top overhang", over is not None and round(top["top"]) == over
+    check("register 5: placement gives the refused top overhang", over is not None and math.ceil(top["top"]) == over
           and max(top, key=top.get) == "top", top)
     fit = register.placement(figure64(5, 3), prof, "foot", 1)["over"]
     check("register 1: placement of an accepted frame is on the canvas on every side", max(fit.values()) <= 0, fit)
@@ -1729,6 +1729,40 @@ def test_period_margin_cli(tmp):
     del cliptools
 
 
+def test_refusal_rounding():
+    """The refused overhang is rounded up: one case on each side of 0, of 0.5 and of a whole pixel."""
+    def msg(v, top=-5.0):
+        try:
+            return register.refusal("f.png", {"top": top, "bottom": -5.0, "left": v, "right": -5.0})
+        except Exception as e:  # noqa: BLE001
+            return f"raised {type(e).__name__}: {e}"
+    for v, want in ((0.0, None), (-0.3, None), (1e-9, 1), (0.209, 1), (0.4, 1), (0.5, 1), (0.6, 1), (1.0, 1),
+                    (1.2, 2), (math.inf, "inf")):
+        got = msg(v)
+        expect = None if want is None else \
+            f"f.png: the registered figure would leave the canvas on the left side by {want} px"
+        check(f"refusal: an overhang of {v} px reads {'no refusal' if want is None else f'by {want} px'}",
+              got == expect, got)
+    got = msg(0.3, top=1.2)
+    check("refusal: the worst side is named, rounded up (top 1.2 over left 0.3)",
+          got == "f.png: the registered figure would leave the canvas on the top side by 2 px", got)
+
+    import cliptools
+    real = cliptools.register.placement
+    def placement(frame, prof, mode, step):
+        k = (frame.shape[1] - 128) // 2
+        return {"pivot": (0, 0), "shift": (0, 0), "over": {"top": -1, "bottom": -1, "left": 0.3 - k, "right": -1}}
+    cliptools.register.placement = placement
+    try:
+        got = cliptools._canvas_refusal([rgba(128, 192)], ["f_0.png"], {"working_size": [128, 192], "foot": [64, 192],
+                                        "head": [64, 24]}, "foot", 8, 0, False)
+    finally:
+        cliptools.register.placement = real
+    check("refusal: run's message for 0.3 px over reads by 1 px, then the margin hint", got is not None
+          and "left side by 1 px; --margin 8 widens" in got, got)
+    del cliptools
+
+
 def main():
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
@@ -1737,6 +1771,7 @@ def main():
         test_matte()
         test_cycle()
         test_register(tmp)
+        test_refusal_rounding()
         test_finish()
         test_atlas(tmp)
         test_qc(tmp)
