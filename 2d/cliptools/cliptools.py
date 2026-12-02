@@ -269,6 +269,7 @@ def cmd_run(a):
     _guard(out, [a.clip, anchor_path.parent], targets, reads, [out / "frames"])
     # Everything above can refuse; nothing is written until it has all passed.
     out.mkdir(parents=True, exist_ok=True)
+    (out / "frames").mkdir(exist_ok=True)      # before any file: the guard let a link into frames/ count it as made
     if not a.palette:
         palettes.save(pal, pal_path)
     if not a.profile:

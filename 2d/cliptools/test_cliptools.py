@@ -1574,6 +1574,25 @@ def test_target_paths_cli(tmp):
     check("targets cli 5b: run with OUT/report.json -> fr/r.json, fr -> frames, writes as today", r.returncode == 0
           and (O / "frames" / "r.json").is_file(), r.stderr.strip()[-200:])
 
+    # palette.json and profile.json are written first, so frames/ must exist before them.
+    plain = {n: (tmp / "r0" / n).read_bytes() for n in ("palette.json", "profile.json")}
+    plain_frames = {p.name: p.read_bytes() for p in (tmp / "r0" / "frames").iterdir()}
+    for n, name, link, lands in (("c5c_pal", "palette.json", "frames/x", "frames/x"),
+                                 ("c5c_prof", "profile.json", "frames/x", "frames/x"),
+                                 ("c5c_up", "palette.json", "frames/../p.json", "p.json")):
+        O = tmp / n; O.mkdir(); (O / name).symlink_to(link)
+        r = cli("run", clip, O, *run_args)
+        fr = {p.name: p.read_bytes() for p in (O / "frames").iterdir()} if (O / "frames").is_dir() else {}
+        extra = {"x"} if lands == "frames/x" else set()
+        check(f"targets cli 5c: run with OUT/{name} -> {link} writes it, no traceback", r.returncode == 0
+              and "Traceback" not in r.stderr and (O / lands).is_file() and (O / lands).read_bytes() == plain[name]
+              and set(fr) == set(plain_frames) | extra and all(fr[k] == v for k, v in plain_frames.items()),
+              r.stderr.strip()[-200:])
+    for n, link in (("c5c_onframe", f"frames/{first}"), ("c5c_gone", "gone/x")):
+        O = tmp / n; O.mkdir(); (O / "palette.json").symlink_to(link)
+        refused(f"targets cli 5c: run with OUT/palette.json -> {link} is refused, nothing made",
+                ("run", clip, O, *run_args), O)
+
 
 def overhang_clip(folder, off=0, arm_left=None, arm_right=None, n=12, size=(128, 192)):
     """synthetic_clip's walker moved `off` px right, with an arm out to column `arm_left` on every frame and one out to
