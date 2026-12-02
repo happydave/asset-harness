@@ -1,0 +1,4 @@
+00:54:48 R1_left_s2: start
+2026-12-02T00:59:33 R1_left_s2 status=success exec=282.227 images=1
+plan done
+00:59:33 R1_left_s2: 1 partial-load line(s) in the server log; stopping, nothing touched

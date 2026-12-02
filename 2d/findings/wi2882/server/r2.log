@@ -1,0 +1,65 @@
+02:06:28 R2_left_s1: start
+2026-12-02T02:11:08 R2_left_s1 status=success exec=276.438 images=1
+plan done
+02:11:08 R2_left_s1: guards clear (1 text-encoder partial unloads so far)
+02:11:08 R2_down_s1: start
+2026-12-02T02:15:48 R2_down_s1 status=success exec=277.54 images=1
+plan done
+02:15:48 R2_down_s1: guards clear (1 text-encoder partial unloads so far)
+02:15:48 R2_down_left_s1: start
+2026-12-02T02:20:28 R2_down_left_s1 status=success exec=277.699 images=1
+plan done
+02:20:29 R2_down_left_s1: guards clear (1 text-encoder partial unloads so far)
+02:20:29 R2_up_left_s1: start
+2026-12-02T02:25:09 R2_up_left_s1 status=success exec=277.813 images=1
+plan done
+02:25:09 R2_up_left_s1: guards clear (1 text-encoder partial unloads so far)
+02:25:09 R2_up_s1: start
+2026-12-02T02:29:49 R2_up_s1 status=success exec=277.85 images=1
+plan done
+02:29:49 R2_up_s1: guards clear (1 text-encoder partial unloads so far)
+02:29:49 R2_up_right_s1: start
+2026-12-02T02:34:29 R2_up_right_s1 status=success exec=278.037 images=1
+plan done
+02:34:29 R2_up_right_s1: guards clear (1 text-encoder partial unloads so far)
+02:34:29 R2_right_s1: start
+2026-12-02T02:39:09 R2_right_s1 status=success exec=278.182 images=1
+plan done
+02:39:09 R2_right_s1: guards clear (1 text-encoder partial unloads so far)
+02:39:10 R2_down_right_s1: start
+2026-12-02T02:43:50 R2_down_right_s1 status=success exec=278.223 images=1
+plan done
+02:43:50 R2_down_right_s1: guards clear (1 text-encoder partial unloads so far)
+02:43:50 R2_left_s2: start
+2026-12-02T02:48:30 R2_left_s2 status=success exec=278.221 images=1
+plan done
+02:48:30 R2_left_s2: guards clear (1 text-encoder partial unloads so far)
+02:48:30 R2_down_s2: start
+2026-12-02T02:53:10 R2_down_s2 status=success exec=278.282 images=1
+plan done
+02:53:10 R2_down_s2: guards clear (1 text-encoder partial unloads so far)
+02:53:10 R2_down_left_s2: start
+2026-12-02T02:57:50 R2_down_left_s2 status=success exec=278.088 images=1
+plan done
+02:57:50 R2_down_left_s2: guards clear (1 text-encoder partial unloads so far)
+02:57:50 R2_up_left_s2: start
+2026-12-02T03:02:31 R2_up_left_s2 status=success exec=277.821 images=1
+plan done
+03:02:31 R2_up_left_s2: guards clear (1 text-encoder partial unloads so far)
+03:02:31 R2_up_s2: start
+2026-12-02T03:07:11 R2_up_s2 status=success exec=277.688 images=1
+plan done
+03:07:11 R2_up_s2: guards clear (1 text-encoder partial unloads so far)
+03:07:11 R2_up_right_s2: start
+2026-12-02T03:11:51 R2_up_right_s2 status=success exec=277.601 images=1
+plan done
+03:11:51 R2_up_right_s2: guards clear (1 text-encoder partial unloads so far)
+03:11:51 R2_right_s2: start
+2026-12-02T03:16:31 R2_right_s2 status=success exec=277.657 images=1
+plan done
+03:16:31 R2_right_s2: guards clear (1 text-encoder partial unloads so far)
+03:16:31 R2_down_right_s2: start
+2026-12-02T03:21:11 R2_down_right_s2 status=success exec=277.685 images=1
+plan done
+03:21:11 R2_down_right_s2: guards clear (1 text-encoder partial unloads so far)
+03:21:12 plan done

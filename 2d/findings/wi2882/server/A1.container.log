@@ -1,0 +1,105 @@
+[32m[INFO][0m setup plugin alembic.autogenerate.schemas
+[32m[INFO][0m setup plugin alembic.autogenerate.tables
+[32m[INFO][0m setup plugin alembic.autogenerate.types
+[32m[INFO][0m setup plugin alembic.autogenerate.constraints
+[32m[INFO][0m setup plugin alembic.autogenerate.defaults
+[32m[INFO][0m setup plugin alembic.autogenerate.comments
+[32m[INFO][0m setup plugin alembic.ext.checkconstraint_byname
+[32m[INFO][0m Adding extra search path diffusion_models /m1599/diffusion_models
+[32m[INFO][0m Adding extra search path text_encoders /m1599/text_encoders
+[32m[INFO][0m Adding extra search path vae /m1599/vae
+[32m[INFO][0m Adding extra search path diffusion_models /m2784/diffusion_models
+[32m[INFO][0m Adding extra search path clip_vision /m2784/clip_vision
+[32m[INFO][0m Adding extra search path vae /m2784/vae
+[32m[INFO][0m Found comfy_kitchen backend cuda: {'available': True, 'disabled': True, 'unavailable_reason': None, 'capabilities': ['adaln', 'apply_rope', 'apply_rope1', 'apply_rope1_', 'apply_rope_', 'apply_rope_split_half', 'apply_rope_split_half1', 'apply_rope_split_half1_', 'apply_rope_split_half_', 'convrot_w4a4_linear', 'dequantize_convrot_w4a4_weight', 'dequantize_int8_convrot_weight', 'dequantize_int8_convrot_weight_dtype', 'dequantize_int8_simple', 'dequantize_int8_simple_dtype', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'dequantize_w4a8_int8_weight', 'gemv_awq_w4a16', 'na3d', 'prepare_int4_weight_for_int8_linear', 'quantize_and_rotate_rowwise', 'quantize_convrot_w4a4_weight', 'quantize_int8_convrot_weight', 'quantize_int8_rowwise', 'quantize_int8_tensorwise', 'quantize_mxfp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8', 'quantize_svdquant_w4a4', 'quantize_w4a8_int8_weight', 'rms_adaln', 'rms_rope', 'rms_rope1', 'rms_rope1_', 'rms_rope_', 'rms_rope_split_half', 'rms_rope_split_half1', 'rms_rope_split_half1_', 'rms_rope_split_half_', 'rotate_int8_convrot_weight', 'scaled_mm_svdquant_w4a4', 'stochastic_rounding_fp8', 'w4a8_int8_linear']}
+[32m[INFO][0m Found comfy_kitchen backend triton: {'available': True, 'disabled': True, 'unavailable_reason': None, 'capabilities': ['adaln', 'apply_rope', 'apply_rope1', 'apply_rope1_', 'apply_rope_', 'apply_rope_split_half', 'apply_rope_split_half1', 'apply_rope_split_half1_', 'apply_rope_split_half_', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'int8_linear', 'na3d', 'quantize_and_rotate_rowwise', 'quantize_int8_rowwise', 'quantize_mxfp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8', 'rms_adaln', 'rms_rope', 'rms_rope1', 'rms_rope1_', 'rms_rope_', 'rms_rope_split_half', 'rms_rope_split_half1', 'rms_rope_split_half1_', 'rms_rope_split_half_', 'w4a8_int8_linear']}
+[32m[INFO][0m Found comfy_kitchen backend eager: {'available': True, 'disabled': False, 'unavailable_reason': None, 'capabilities': ['adaln', 'apply_rope', 'apply_rope1', 'apply_rope1_', 'apply_rope_', 'apply_rope_split_half', 'apply_rope_split_half1', 'apply_rope_split_half1_', 'apply_rope_split_half_', 'convrot_w4a4_linear', 'dequantize_convrot_w4a4_weight', 'dequantize_int8_convrot_weight', 'dequantize_int8_convrot_weight_dtype', 'dequantize_int8_embedding', 'dequantize_int8_simple', 'dequantize_int8_simple_dtype', 'dequantize_mxfp8', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'dequantize_w4a8_int8_weight', 'gemv_awq_w4a16', 'int8_linear', 'na3d', 'prepare_int4_weight_for_int8_linear', 'quantize_and_rotate_rowwise', 'quantize_convrot_w4a4_weight', 'quantize_int8_convrot_weight', 'quantize_int8_rowwise', 'quantize_int8_tensorwise', 'quantize_mxfp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8', 'quantize_svdquant_w4a4', 'quantize_w4a8_int8_weight', 'rms_adaln', 'rms_rope', 'rms_rope1', 'rms_rope1_', 'rms_rope_', 'rms_rope_split_half', 'rms_rope_split_half1', 'rms_rope_split_half1_', 'rms_rope_split_half_', 'rotate_int8_convrot_weight', 'scaled_mm_mxfp8', 'scaled_mm_nvfp4', 'scaled_mm_svdquant_w4a4', 'stochastic_rounding_fp8', 'w4a8_int8_linear']}
+[32m[INFO][0m Found comfy_kitchen backend hip: {'available': True, 'disabled': False, 'unavailable_reason': None, 'capabilities': ['adaln', 'apply_rope', 'apply_rope1', 'apply_rope1_', 'apply_rope_', 'apply_rope_split_half', 'apply_rope_split_half1', 'apply_rope_split_half1_', 'apply_rope_split_half_', 'convrot_w4a4_linear', 'dequantize_convrot_w4a4_weight', 'dequantize_int8_convrot_weight_dtype', 'dequantize_int8_simple_dtype', 'dequantize_per_tensor_fp8', 'dequantize_w4a8_int8_weight', 'gemv_awq_w4a16', 'int8_linear', 'na3d', 'quantize_and_rotate_rowwise', 'quantize_convrot_w4a4_weight', 'quantize_int8_convrot_weight', 'quantize_int8_rowwise', 'quantize_int8_tensorwise', 'quantize_per_tensor_fp8', 'quantize_svdquant_w4a4', 'quantize_w4a8_int8_weight', 'rms_adaln', 'rms_rope', 'rms_rope1', 'rms_rope1_', 'rms_rope_', 'rms_rope_split_half', 'rms_rope_split_half1', 'rms_rope_split_half1_', 'rms_rope_split_half_', 'scaled_mm_svdquant_w4a4', 'stochastic_rounding_fp8', 'w4a8_int8_linear']}
+[32m[INFO][0m Checkpoint files will always be loaded safely.
+[32m[INFO][0m Total VRAM 32624 MB, total RAM 94167 MB
+[32m[INFO][0m pytorch version: 2.10.0+rocm7.2.4.git3d3aa833
+[32m[INFO][0m Set: torch.backends.cudnn.enabled = False for better AMD performance.
+[32m[INFO][0m AMD arch: gfx1201
+[32m[INFO][0m ROCm version: (7, 2)
+[32m[INFO][0m Set vram state to: NORMAL_VRAM
+[32m[INFO][0m Device: cuda:0 AMD Radeon Graphics : native
+[32m[INFO][0m Using async weight offloading with 2 streams
+[32m[INFO][0m Enabled pinned memory 84750.0
+[32m[INFO][0m Using pytorch attention
+[32m[INFO][0m Python version: 3.12.3 (main, Mar 23 2026, 19:04:32) [GCC 13.3.0]
+[32m[INFO][0m ComfyUI version: 0.34.6
+[32m[INFO][0m comfy-aimdo version: 0.4.15
+[32m[INFO][0m comfy-kitchen version: 0.2.31
+[32m[INFO][0m comfyui-frontend-package version: 1.49.6
+[32m[INFO][0m comfyui-workflow-templates version: 0.11.55
+[32m[INFO][0m comfyui-embedded-docs version: 0.5.10
+[32m[INFO][0m comfy-kitchen version: 0.2.31
+[32m[INFO][0m comfy-aimdo version: 0.4.15
+[32m[INFO][0m [Prompt Server] web root: /opt/venv/lib/python3.12/site-packages/comfyui_frontend_package/static
+[32m[INFO][0m Asset seeder disabled
+[32m[INFO][0m No OpenGL_accelerate module loaded: No module named 'OpenGL_accelerate'
+[32m[INFO][0m ### Loading: ComfyUI-Impact-Subpack (V1.3.5)
+[32m[INFO][0m [Impact Pack/Subpack] Using folder_paths to determine whitelist path: /opt/comfyui/user/default/ComfyUI-Impact-Subpack/model-whitelist.txt
+[32m[INFO][0m [Impact Pack/Subpack] Ensured whitelist directory exists: /opt/comfyui/user/default/ComfyUI-Impact-Subpack
+[32m[INFO][0m [Impact Pack/Subpack] Loaded 0 model(s) from whitelist: /opt/comfyui/user/default/ComfyUI-Impact-Subpack/model-whitelist.txt
+WARNING ⚠️ user config directory '/root/.config/Ultralytics' is not writable, using '/tmp/Ultralytics'. Set YOLO_CONFIG_DIR to override.
+Creating new Ultralytics Settings v0.0.8 file ✅ 
+View Ultralytics Settings with 'yolo settings' or at '/tmp/Ultralytics/settings.json'
+Update Settings with 'yolo settings key=value', i.e. 'yolo settings runs_dir=path/to/dir'. For help see https://docs.ultralytics.com/usage/settings.
+[32m[INFO][0m [Impact Subpack] ultralytics_bbox: /opt/comfyui/models/ultralytics/bbox
+[32m[INFO][0m [Impact Subpack] ultralytics_segm: /opt/comfyui/models/ultralytics/segm
+[32m[INFO][0m ### Loading: ComfyUI-Impact-Pack (V8.28.3)
+[1m[33m[WARNING][0m 
+----------------------------------------------------------------------------
+[Impact Pack] The SAM2 functionality is unavailable because the `facebook/sam2` dependency is not installed.
+
+Installation command:
+/opt/venv/bin/python -m pip install git+https://github.com/facebookresearch/sam2
+----------------------------------------------------------------------------
+
+[1m[33m[WARNING][0m 
+----------------------------------------------------------------------------
+[Impact Pack] The SAM2 functionality is unavailable because the `facebook/sam2` dependency is not installed.
+
+Installation command:
+/opt/venv/bin/python -m pip install git+https://github.com/facebookresearch/sam2
+----------------------------------------------------------------------------
+
+[32m[INFO][0m [Impact Pack] Wildcard total size (0.00 MB) is within cache limit (50.00 MB). Using full cache mode.
+[32m[INFO][0m 
+Import times for custom nodes:
+[32m[INFO][0m    0.0 seconds: /opt/comfyui/custom_nodes/websocket_image_save.py
+[32m[INFO][0m    0.0 seconds: /opt/comfyui/custom_nodes/ComfyUI-Impact-Pack
+[32m[INFO][0m    0.0 seconds: /opt/comfyui/custom_nodes/ComfyUI-Impact-Subpack
+[32m[INFO][0m 
+[32m[INFO][0m [Impact Pack] Wildcards loading done.
+[32m[INFO][0m Context impl SQLiteImpl.
+[32m[INFO][0m Will assume non-transactional DDL.
+[32m[INFO][0m Using RAM pressure cache.
+[32m[INFO][0m Starting server
+
+[32m[INFO][0m To see the GUI go to: http://0.0.0.0:8188
+[32m[INFO][0m got prompt
+[32m[INFO][0m Using split attention in VAE
+[32m[INFO][0m Using split attention in VAE
+[32m[INFO][0m VAE load device: cuda:0, offload device: cpu, dtype: torch.bfloat16
+[32m[INFO][0m Found quantization metadata version 1
+[32m[INFO][0m Using MixedPrecisionOps for text encoder
+[32m[INFO][0m CLIP/text encoder model load device: cuda:0, offload device: cpu, current: cpu, dtype: torch.float16
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m loaded completely; 29158.35 MB usable, 242.03 MB loaded, full load: True
+[32m[INFO][0m Requested to load QwenImageTEModel_
+[32m[INFO][0m loaded completely; 30694.19 MB usable, 7910.28 MB loaded, full load: True
+[32m[INFO][0m Found quantization metadata version 1
+[32m[INFO][0m Detected mixed precision quantization
+[32m[INFO][0m Using mixed precision operations
+[32m[INFO][0m Native ops: float8_e5m2, convrot_w4a4, float8_e4m3fn, asym_w4a8_int8, int8_tensorwise , emulated ops: nvfp4, mxfp8
+[32m[INFO][0m model weight dtype torch.bfloat16, manual cast: torch.bfloat16
+[32m[INFO][0m model_type FLUX
+[32m[INFO][0m Requested to load QwenImage
+[32m[INFO][0m Unloaded partially: 674.90 MB freed, 7235.38 MB remains loaded, 32.85 MB buffer reserved, lowvram patches: 0
+[32m[INFO][0m loaded completely; 22949.11 MB usable, 19549.05 MB loaded, full load: True
+  0%|          | 0/40 [00:00<?, ?it/s]  2%|▎         | 1/40 [00:03<02:14,  3.45s/it]  5%|▌         | 2/40 [00:10<03:21,  5.30s/it]  8%|▊         | 3/40 [00:16<03:38,  5.90s/it] 10%|█         | 4/40 [00:23<03:43,  6.20s/it] 12%|█▎        | 5/40 [00:29<03:42,  6.37s/it] 15%|█▌        | 6/40 [00:36<03:40,  6.47s/it] 18%|█▊        | 7/40 [00:43<03:36,  6.55s/it] 20%|██        | 8/40 [00:50<03:31,  6.60s/it] 22%|██▎       | 9/40 [00:56<03:25,  6.63s/it] 25%|██▌       | 10/40 [01:03<03:19,  6.66s/it] 28%|██▊       | 11/40 [01:10<03:13,  6.68s/it] 30%|███       | 12/40 [01:16<03:07,  6.69s/it] 32%|███▎      | 13/40 [01:23<03:00,  6.70s/it] 35%|███▌      | 14/40 [01:30<02:54,  6.71s/it] 38%|███▊      | 15/40 [01:37<02:47,  6.72s/it] 40%|████      | 16/40 [01:43<02:41,  6.72s/it] 42%|████▎     | 17/40 [01:50<02:34,  6.73s/it] 45%|████▌     | 18/40 [01:57<02:28,  6.73s/it] 48%|████▊     | 19/40 [02:04<02:21,  6.73s/it] 50%|█████     | 20/40 [02:10<02:14,  6.74s/it] 52%|█████▎    | 21/40 [02:17<02:07,  6.74s/it] 55%|█████▌    | 22/40 [02:24<02:01,  6.74s/it] 57%|█████▊    | 23/40 [02:31<01:54,  6.74s/it] 60%|██████    | 24/40 [02:37<01:47,  6.74s/it] 62%|██████▎   | 25/40 [02:44<01:41,  6.74s/it] 65%|██████▌   | 26/40 [02:51<01:34,  6.74s/it] 68%|██████▊   | 27/40 [02:58<01:27,  6.75s/it] 70%|███████   | 28/40 [03:04<01:20,  6.75s/it] 72%|███████▎  | 29/40 [03:11<01:14,  6.75s/it] 75%|███████▌  | 30/40 [03:18<01:07,  6.75s/it] 78%|███████▊  | 31/40 [03:25<01:00,  6.75s/it] 80%|████████  | 32/40 [03:31<00:53,  6.75s/it] 82%|████████▎ | 33/40 [03:38<00:47,  6.75s/it] 85%|████████▌ | 34/40 [03:45<00:40,  6.75s/it] 88%|████████▊ | 35/40 [03:52<00:33,  6.75s/it] 90%|█████████ | 36/40 [03:58<00:26,  6.75s/it] 92%|█████████▎| 37/40 [04:05<00:20,  6.75s/it] 95%|█████████▌| 38/40 [04:12<00:13,  6.75s/it] 98%|█████████▊| 39/40 [04:19<00:06,  6.75s/it]100%|██████████| 40/40 [04:25<00:00,  6.75s/it]100%|██████████| 40/40 [04:25<00:00,  6.64s/it]
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m loaded completely; 3097.96 MB usable, 242.03 MB loaded, full load: True
+[32m[INFO][0m [32mPrompt executed in 286.49 seconds[0m

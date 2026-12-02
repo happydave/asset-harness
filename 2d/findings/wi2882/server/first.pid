@@ -1,0 +1,1 @@
+   4325 sh -c ps -o pid=,args= -p $$ > ~/wi2882/logs/first.pid; bash ~/wi2882/code/run_guarded.sh first 480 1 1:R1_left_s1 > ~/wi2882/logs/first.log 2>&1; echo $? > ~/wi2882/logs/first.done.tmp; mv ~/wi2882/logs/first.done.tmp ~/wi2882/logs/first.done

@@ -1,0 +1,10 @@
+wi1599:
+    base_path: /m1599
+    diffusion_models: diffusion_models/
+    text_encoders: text_encoders/
+    vae: vae/
+wi2784:
+    base_path: /m2784
+    diffusion_models: diffusion_models/
+    clip_vision: clip_vision/
+    vae: vae/
