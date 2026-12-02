@@ -188,6 +188,28 @@ def test_cycle():
     check("cycle: a clip too short for any period falls back", rep["fell_back"] is True and rep["picks"] == [0, 0, 1, 2, 2, 2, 3, 4],
           rep["picks"])
 
+    # A 21.33-frame stride repeats exactly only every 64 frames; the search takes 64, a given period overrides it.
+    f6 = walker(lambda k: 24 * math.sin(2 * math.pi * 3 * k / 64), 81, 64)
+    rep = cycle.pick(f6, 8, True, "side")
+    check("cycle 6: the search takes the exact repeat, 64", rep["period"] == 64 and "period_given" not in rep, rep["period"])
+    rep = cycle.pick(f6, 8, True, "side", 21)
+    spread = [cycle.SIGNALS["side"](f[..., 3] > 0) for f in f6[:21]]
+    start = max(range(21), key=lambda t: spread[t])
+    want = [start + round(i * 21 / 8) - (81 if start + round(i * 21 / 8) >= 81 else 0) for i in range(8)]
+    check("cycle 6: a given period 21 is used, picks from its stride peak", rep["period"] == 21 and rep["picks"] == want
+          and rep.get("period_given") is True and rep["fell_back"] is False, (rep["period"], rep["picks"], want))
+    for p, ok in ((3, False), (4, True), (64, True), (65, False)):
+        msg = raises(cycle.pick, f6, 8, True, "side", p)
+        check(f"cycle 6: given period {p} is {'accepted' if ok else 'refused, naming 4-64'}",
+              (msg is None and cycle.pick(f6, 8, True, "side", p)["period"] == p) if ok
+              else (msg is not None and "4-64" in msg and "81-frame" in msg), msg)
+    msg = raises(cycle.pick, f6, 8, False, "side", 21)
+    check("cycle 6: a given period on a one-shot is refused", msg is not None and "one-shot" in msg, msg)
+    msg = raises(cycle.pick, f6[:5], 8, True, "side", 4)
+    check("cycle 6: a 5-frame clip has no period to give", msg is not None and "5-frame" in msg and "empty" in msg, msg)
+    rep = cycle.pick(f6[:6], 8, True, "side", 4)
+    check("cycle 6: a 6-frame clip takes period 4 (range 4-4)", rep["period"] == 4, rep["period"])
+
 
 # --- register ------------------------------------------------------------------------------------------------------
 
@@ -246,6 +268,11 @@ def test_register(tmp):
             pass
     check("register 5: past the canvas is refused on the top side", msg is not None and "top side" in msg and "f_0003.png" in msg, msg)
     check("register 5: overshoot is 101 px (+-4)", over is not None and abs(over - 101) <= 4, over)
+    top = register.placement(figure64(), prof4, "foot", 1)["over"]
+    check("register 5: placement gives the refused top overhang", over is not None and round(top["top"]) == over
+          and max(top, key=top.get) == "top", top)
+    fit = register.placement(figure64(5, 3), prof, "foot", 1)["over"]
+    check("register 1: placement of an accepted frame is on the canvas on every side", max(fit.values()) <= 0, fit)
 
     check("register: halves round away from zero", (register.snap(-2, 4), register.snap(2, 4), register.snap(-0.5, 1))
           == (-4, 4, -1), (register.snap(-2, 4), register.snap(2, 4), register.snap(-0.5, 1)))
@@ -1328,6 +1355,160 @@ def test_residual_paths_cli(tmp):
             p.chmod(0o755)
 
 
+def overhang_clip(folder, off=0, arm_left=None, arm_right=None, n=12, size=(128, 192)):
+    """synthetic_clip's walker moved `off` px right, with an arm out to column `arm_left` on every frame and one out to
+    column `arm_right` on odd frames, so registration to synthetic_clip's first frame pushes them off the canvas."""
+    w, h = size
+    for t in range(n):
+        a = canvas(w, h)
+        s = 20 * math.sin(2 * math.pi * t / 6)
+        a[40:120, 48 + off:80 + off] = (90, 90, 90)
+        lx, rx = round(64 - s / 2) + off, round(64 + s / 2) + off
+        a[120:168, lx - 8:lx + 8] = (200, 60, 60); a[120:168, rx - 12:rx + 12] = (60, 60, 200)
+        a[24:40, 56 + off:72 + off] = (220, 180, 150)
+        if arm_left is not None:
+            a[60:66, arm_left:48 + off] = (90, 90, 90)
+        if arm_right is not None and t % 2:
+            a[70:76, 80 + off:arm_right] = (90, 90, 90)
+        folder.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(a).save(folder / f"f_{t}.png")
+    return folder
+
+
+def test_period_margin_cli(tmp):
+    """run --period and --margin: the refusals and their hint, a margin's effect on the frames, the profile coupling."""
+    import cliptools
+    tmp = tmp / "permargin"; tmp.mkdir()
+    plain = synthetic_clip(tmp / "plain")
+    anchor = tmp / "anchors" / "start.png"; anchor.parent.mkdir(); Image.open(plain / "f_0.png").save(anchor)
+    left = overhang_clip(tmp / "left", off=4, arm_left=2)              # overhangs the left by 13.56 px at scale 1.11
+    both = overhang_clip(tmp / "both", off=-2, arm_left=2, arm_right=127)   # first pick over by 6, the worst by 14.44
+    k8 = ("--anchor", anchor, "--target-height", 160, "--kcentroid", 8, "--frames", 8, "--erode", 0)
+
+    def refused(name, out, args, want):
+        r = cli("run", *args[:1], out, *args[1:])
+        check(name, r.returncode == 2 and all(w in r.stderr for w in want) and not out.exists(), r.stderr.strip()[-220:])
+        return r.stderr
+
+    err = refused("margin: a left overhang is refused with the margin that fits", tmp / "o1", (left, *k8),
+                  ["left side by 14 px", "--margin 16 widens"])
+    check("margin: no top or bottom note when only the side overhangs", "does not fix" not in err and "profile" not in err)
+    refused("margin: --margin 8 (one step short) is still refused, naming 16", tmp / "o2", (left, *k8, "--margin", 8),
+            ["left side by 6 px", "--margin 16 widens"])
+    r = cli("run", left, tmp / "o3", *k8, "--margin", 16)
+    ok = r.returncode == 0
+    if ok:
+        _, fr = load_clip(tmp / "o3" / "frames")
+        rep = json.loads((tmp / "o3" / "report.json").read_text())
+        ok = {f.shape[1] for f in fr} == {(128 + 32) // 8} and rep["params"]["margin"] == 16 \
+            and rep["profile"]["working_size"] == [160, 192]
+    check("margin: --margin 16 is accepted, frames (128 + 32) / 8 wide", ok, r.stderr.strip()[-200:])
+    refused("margin: --margin 4 is not a multiple of the k-centroid step", tmp / "o4", (left, *k8, "--margin", 4),
+            ["--margin 4", "step 8"])
+    refused("margin: a negative margin is refused", tmp / "o5", (left, *k8, "--margin", -8), ["--margin -8"])
+    refused("margin: picks over on both sides get the margin for the larger", tmp / "o6", (both, *k8),
+            ["right side by 6 px", "--margin 16 widens"])
+    err = refused("margin: a top overhang is refused with no margin hint", tmp / "o7",
+                  (plain, "--anchor", anchor, "--target-height", 200, "--kcentroid", 8, "--frames", 8, "--erode", 0),
+                  ["top side by"])
+    check("margin: the top refusal names no --margin", "--margin" not in err, err.strip()[-160:])
+    tall = overhang_clip(tmp / "tall", off=4, arm_left=2)
+    err = refused("margin: a side hint with a top overhang says the margin does not fix it", tmp / "o7b",
+                  (tall, "--anchor", anchor, "--target-height", 200, "--kcentroid", 8, "--frames", 8, "--erode", 0),
+                  ["left side by", "--margin", "does not fix the top"])
+
+    r = cli("run", left, tmp / "o8", "--profile", tmp / "o3" / "profile.json", "--kcentroid", 8, "--frames", 8,
+            "--erode", 0, "--margin", 16)
+    scales = set()
+    if r.returncode == 0:
+        scales = {e["scale"] for e in json.loads((tmp / "o8" / "report.json").read_text())["register"]}
+    check("margin: a profile made at --margin 16 serves a second run at --margin 16, same scale",
+          r.returncode == 0 and scales == {json.loads((tmp / "o3" / "profile.json").read_text())["scale"]},
+          r.stderr.strip()[-200:])
+    refused("margin: that profile without --margin is refused on working size", tmp / "o9",
+            (left, "--profile", tmp / "o3" / "profile.json", "--kcentroid", 8, "--frames", 8, "--erode", 0),
+            ["working size 128x192 differs", "[160, 192]"])
+    refused("margin: that profile with another margin names it", tmp / "o9b",
+            (left, "--profile", tmp / "o3" / "profile.json", "--kcentroid", 8, "--frames", 8, "--erode", 0,
+             "--margin", 8), ["widened by --margin 8 to 144x192"])
+    r = cli("run", plain, tmp / "p0", *k8)
+    check("margin: the plain clip runs without a margin", r.returncode == 0, r.stderr.strip()[-200:])
+    refused("margin: with a profile, the hint says to remake it", tmp / "o10",
+            (left, "--profile", tmp / "p0" / "profile.json", "--kcentroid", 8, "--frames", 8, "--erode", 0),
+            ["--margin 16 widens", "profile remade by run --margin 16"])
+
+    run6 = ("--anchor", anchor, "--target-height", 144, "--kcentroid", 8, "--frames", 8, "--erode", 0)
+    refused("period: --period 3 through run is refused (range 4-8)", tmp / "q1", (plain, *run6, "--period", 3),
+            ["period 3", "4-8"])
+    err = refused("period: --period 6 with --one-shot is refused", tmp / "q2", (plain, *run6, "--period", 6, "--one-shot"),
+                  ["one-shot"])
+    r = cli("run", plain, tmp / "q3", *run6, "--period", 4)       # the search finds 6
+    rep = json.loads((tmp / "q3" / "report.json").read_text()) if r.returncode == 0 else {}
+    check("period: --period 4 is used for the picks and the wobble, and recorded", rep.get("cycle", {}).get("period") == 4
+          and rep["cycle"].get("period_given") is True and rep["params"]["period"] == 4
+          and rep["qc"]["scale_wobble"]["period"] == 4, r.stderr.strip()[-200:])
+
+    # A margin widens the canvas and changes nothing else: frames are the no-margin frames with key-transparent columns.
+    base, wide, zero = tmp / "m0", tmp / "m16", tmp / "mz"
+    runs = [cli("run", plain, o, *run6, *extra) for o, extra in ((base, ()), (wide, ("--margin", 16)),
+                                                                  (zero, ("--margin", 0)))]
+    ok = all(r.returncode == 0 for r in runs)
+    if ok:
+        _, b = load_clip(base / "frames"); _, w = load_clip(wide / "frames"); _, z = load_clip(zero / "frames")
+        clear = np.array([255, 0, 255, 0], np.uint8)
+        ok = len(b) == len(w) == 8 and all(
+            wf.shape[1] == bf.shape[1] + 4 and (wf[:, 2:-2] == bf).all() and (wf[:, :2] == clear).all()
+            and (wf[:, -2:] == clear).all() for bf, wf in zip(b, w))
+        ok = ok and (base / "palette.json").read_bytes() == (wide / "palette.json").read_bytes()
+        zrep = json.loads((zero / "report.json").read_text())
+        ok_zero = all((bf == zf).all() for bf, zf in zip(b, z)) and zrep["params"]["margin"] == 0 \
+            and (base / "plain.png").read_bytes() == (zero / "plain.png").read_bytes()
+        ok_base = "margin" not in json.loads((base / "report.json").read_text())["params"] \
+            and "period" not in json.loads((base / "report.json").read_text())["params"]
+    check("margin: --margin 16 frames are the plain frames with 2 key-transparent columns each side, same palette", ok,
+          [r.stderr.strip()[-120:] for r in runs])
+    check("margin: --margin 0 gives the plain run's frames and atlas, and records margin 0", ok and ok_zero)
+    check("margin: a run without the options records neither in params", ok and ok_base)
+    r = cli("run", plain, tmp / "sm", "--anchor", anchor, "--target-height", 144, "--smooth", "40x48", "--frames", 8,
+            "--erode", 0, "--margin", 16)
+    ok = r.returncode == 0
+    if ok:
+        _, sm = load_clip(tmp / "sm" / "frames"); ok = {f.shape[:2] for f in sm} == {(48, 40)}
+    check("margin: with --smooth the frames keep the given size", ok, r.stderr.strip()[-200:])
+
+    # The hint's margin is re-measured: a pick still over by float rounding at the first estimate adds a step.
+    real = cliptools.register.placement
+    def placement(frame, prof, mode, step):
+        k = (frame.shape[1] - 128) // 2
+        left = 8.0 - k + (1e-9 if k else 0.0)
+        return {"pivot": (0, 0), "shift": (0, 0), "over": {"top": -1, "bottom": -1, "left": left, "right": -1}}
+    cliptools.register.placement = placement
+    try:
+        msg = cliptools._canvas_refusal([rgba(128, 192)], ["f_0.png"], {"working_size": [128, 192], "foot": [64, 192],
+                                        "head": [64, 24]}, "foot", 8, 0, False)
+    finally:
+        cliptools.register.placement = real
+    check("margin: a hint whose first estimate is still over by rounding names the next step", msg is not None
+          and "--margin 16 widens" in msg, msg)
+
+    # The first refusing pick is 1 px over on the left; a later pick is 40 px over on the right, more steps than the
+    # re-measure adds, so only the maximum over all picks reaches 40.
+    def placement(frame, prof, mode, step):
+        k = (frame.shape[1] - 128) // 2
+        left, right = (1.0 - k, -1.0) if frame.shape[0] == 192 else (-1.0, 40.0 - k)
+        return {"pivot": (0, 0), "shift": (0, 0), "over": {"top": -1, "bottom": -1, "left": left, "right": right}}
+    cliptools.register.placement = placement
+    try:
+        msg = cliptools._canvas_refusal([rgba(128, 192), rgba(128, 191)], ["f_0.png", "f_1.png"],
+                                        {"working_size": [128, 192], "foot": [64, 192], "head": [64, 24]}, "foot", 8,
+                                        0, False)
+    finally:
+        cliptools.register.placement = real
+    check("margin: the hint covers the worst pick, not the first refusing one", msg is not None
+          and msg.startswith("f_0.png: ") and "left side by 1 px" in msg and "--margin 40 widens" in msg, msg)
+    del cliptools
+
+
 def main():
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
@@ -1352,6 +1533,7 @@ def main():
         test_folder_paths_cli(tmp)
         test_residual_paths(tmp)
         test_residual_paths_cli(tmp)
+        test_period_margin_cli(tmp)
     failed = _results.count(False)
     print(f"\n{len(_results) - failed}/{len(_results)} checks passed")
     return 1 if failed else 0

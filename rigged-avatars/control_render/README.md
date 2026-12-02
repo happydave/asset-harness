@@ -39,6 +39,8 @@ reeve release ai2 --wi <WI>
 - **Directions:** `down` (faces the viewer), `down_left`, `left` (faces screen-left), `up_left`, `up` (back to the
   viewer), `up_right`, `right`, `down_right`. They are orthographic, 30° above the horizon (Clamor's 2:1 dimetric), and one
   framing serves every direction of a character. `--projection persp --focal MM` gives a perspective camera instead.
+- **Loops:** give a looping clip an `--fps` that makes its loop a whole number of frames. `Walk_Loop` (32 frames at
+  24 fps) is 16 frames at `--fps 12` and 32 at `24`; at `16` it is 21.33 and repeats exactly only every 64.
 - **Engine:** `--engine cycles` (the default) renders on the CPU, so a cores-only reeve claim is enough: 81 frames at
   832×480 take about 25 s on four cores. `--engine eevee` uses the GPU, and needs `--gpu r9700` in the claim.
 

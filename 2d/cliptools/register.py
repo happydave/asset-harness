@@ -81,12 +81,10 @@ def snap(v, step):
     return int(math.copysign(math.floor(abs(q) + 0.5), q)) * step
 
 
-def register(frame, profile, mode="foot", step=1, name="frame"):
-    """Scale `frame` by the profile's scale about its own pivot, move the pivot onto the profile's, on a canvas of the
-    working size. Returns (rgba, report). Refuses a frame that would leave the canvas."""
+def placement(frame, profile, mode="foot", step=1):
+    """Where `frame` lands when registered to `profile`: its pivot, the snapped shift, and how far the scaled figure
+    passes each canvas edge in px ("over"; above 0 leaves the canvas)."""
     H, W = frame.shape[:2]
-    if [W, H] != profile["working_size"]:
-        raise ClipError(f"{name}: size {W}x{H} differs from the profile's working size {profile['working_size']}")
     s = profile["scale"]
     px, py = pivot(frame[..., 3], mode)
     tx, ty = profile[mode]
@@ -94,11 +92,30 @@ def register(frame, profile, mode="foot", step=1, name="frame"):
     x0, y0, x1, y1 = bbox(frame[..., 3])
     left, right = px + (x0 - px) * s + dx, px + (x1 + 1 - px) * s + dx
     top, bottom = py + (y0 - py) * s + dy, py + (y1 + 1 - py) * s + dy
-    over = {"top": -top, "bottom": bottom - H, "left": -left, "right": right - W}
+    return {"pivot": (px, py), "shift": (dx, dy),
+            "over": {"top": -top, "bottom": bottom - H, "left": -left, "right": right - W}}
+
+
+def refusal(name, over):
+    """The message for a figure that leaves the canvas, or None when it stays on it."""
     worst = max(over, key=over.get)
     if over[worst] > 0:
-        raise ClipError(f"{name}: the registered figure would leave the canvas on the {worst} side by "
-                        f"{over[worst]:.0f} px")
+        return f"{name}: the registered figure would leave the canvas on the {worst} side by {over[worst]:.0f} px"
+    return None
+
+
+def register(frame, profile, mode="foot", step=1, name="frame"):
+    """Scale `frame` by the profile's scale about its own pivot, move the pivot onto the profile's, on a canvas of the
+    working size. Returns (rgba, report). Refuses a frame that would leave the canvas."""
+    H, W = frame.shape[:2]
+    if [W, H] != profile["working_size"]:
+        raise ClipError(f"{name}: size {W}x{H} differs from the profile's working size {profile['working_size']}")
+    s = profile["scale"]
+    place = placement(frame, profile, mode, step)
+    (px, py), (dx, dy) = place["pivot"], place["shift"]
+    msg = refusal(name, place["over"])
+    if msg:
+        raise ClipError(msg)
     if s == 1.0:
         out = np.zeros_like(frame)
         src = frame[max(0, -dy):H - max(0, dy), max(0, -dx):W - max(0, dx)]

@@ -14,6 +14,7 @@ Subcommands (each prints a JSON report; `-h` on any for its options):
 """
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -81,6 +82,39 @@ def _anchor_matted(path, a):
 
 def _mode(a):
     return a.mode or ("foot" if a.view == "side" else "head")
+
+
+def _widen(rgba, margin):
+    """`margin` transparent columns added on the left and the right."""
+    return np.pad(rgba, ((0, 0), (margin, margin), (0, 0))) if margin else rgba
+
+
+def _canvas_refusal(frames, names, prof, mode, step, margin, profile_given):
+    """The first refusing frame's message for leaving the canvas, or None. A left or right refusal names the smallest
+    `--margin`, a multiple of `step`, at which no frame leaves the left or right side."""
+    overs = [register.placement(f, prof, mode, step)["over"] for f in frames]
+    first = next((i for i, (n, o) in enumerate(zip(names, overs)) if register.refusal(n, o)), None)
+    if first is None:
+        return None
+    msg = register.refusal(names[first], overs[first])
+    if max(overs[first], key=overs[first].get) not in ("left", "right"):
+        return msg
+    need = margin + step * math.ceil(max(max(o["left"], o["right"]) for o in overs) / step)
+    for _ in range(3):                    # re-measured at `need`, so float rounding cannot leave a pick over by 1e-15
+        k = need - margin
+        wide = {**prof, "working_size": [prof["working_size"][0] + 2 * k, prof["working_size"][1]],
+                "foot": [prof["foot"][0] + k, prof["foot"][1]], "head": [prof["head"][0] + k, prof["head"][1]]}
+        if all(max(o["left"], o["right"]) <= 0
+               for o in (register.placement(_widen(f, k), wide, mode, step)["over"] for f in frames)):
+            break
+        need += step
+    msg += f"; --margin {need} widens the canvas enough"
+    if profile_given:
+        msg += f", with a profile remade by run --margin {need}"
+    rows = sorted({side for o in overs for side in ("top", "bottom") if o[side] > 0})
+    if rows:
+        msg += f" (a margin does not fix the {' and '.join(rows)} overhang)"
+    return msg
 
 
 def cmd_matte(a):
@@ -165,6 +199,9 @@ def cmd_qc(a):
 
 def cmd_run(a):
     d = _down(a)
+    margin = a.margin or 0
+    if margin < 0 or margin % d["step"]:
+        raise ClipError(f"--margin {margin}: give 0 or more, a multiple of the downscale step {d['step']}")
     prof = None
     if a.profile and (a.anchor or a.target_height):
         raise ClipError("give --profile, or --anchor with --target-height, not both")
@@ -181,15 +218,21 @@ def cmd_run(a):
     matted = matte.matte_clip(raw, a.key, a.loose, a.tight, a.despill, names)
     qc.check_frames(matted, names)
     if prof is None:
-        prof = register.build_profile(_anchor_matted(anchor_path, a), anchor_path, a.target_height, a.key)
+        prof = register.build_profile(_widen(_anchor_matted(anchor_path, a), margin), anchor_path, a.target_height,
+                                      a.key)
     H, W = matted[0].shape[:2]
-    if [W, H] != prof["working_size"]:
-        raise ClipError(f"{a.clip}: working size {W}x{H} differs from the profile's {prof['working_size']}")
-    cyc = cycle.pick(matted, a.frames, not a.one_shot, a.view)
+    if [W + 2 * margin, H] != prof["working_size"]:
+        widened = f" widened by --margin {margin} to {W + 2 * margin}x{H}" if margin else ""
+        raise ClipError(f"{a.clip}: working size {W}x{H}{widened} differs from the profile's {prof['working_size']}")
+    cyc = cycle.pick(matted, a.frames, not a.one_shot, a.view, a.period)
     mode = _mode(a)
+    picked = [_widen(matted[i], margin) for i in cyc["picks"]]
+    msg = _canvas_refusal(picked, [names[i] for i in cyc["picks"]], prof, mode, d["step"], margin, bool(a.profile))
+    if msg:
+        raise ClipError(msg)
     registered, shifts = [], []
-    for i in cyc["picks"]:
-        r, rep = register.register(matted[i], prof, mode, d["step"], names[i])
+    for f, i in zip(picked, cyc["picks"]):
+        r, rep = register.register(f, prof, mode, d["step"], names[i])
         registered.append(r); shifts.append({"frame": names[i], **rep})
     finished = [finish.finish(f, a.key, a.loose, a.tight, d["mode"], d["f"], d["size"], a.erode, names[i])
                 for f, i in zip(registered, cyc["picks"])]
@@ -202,7 +245,8 @@ def cmd_run(a):
     anchor_rgba = _anchor_matted(anchor_path, a)
     period = cyc["period"] if not cyc["fell_back"] else None
     report = {
-        "params": {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(a).items() if k != "func"},
+        "params": {k: (str(v) if isinstance(v, Path) else v) for k, v in vars(a).items()
+                   if k != "func" and not (k in ("period", "margin") and v is None)},
         "mode": mode,
         "cycle": cyc,
         "profile": prof,
@@ -278,6 +322,8 @@ def parser():
     s.add_argument("--palette"); s.add_argument("--hold", type=float, default=0.02)
     s.add_argument("--colors", type=int, default=32); s.add_argument("--merge", type=float, default=0.04)
     s.add_argument("--fps", type=float, default=10); s.add_argument("--tau", type=float, default=0.08)
+    s.add_argument("--period", type=int, help="use this loop period instead of searching for one")
+    s.add_argument("--margin", type=int, help="transparent px added left and right before registering")
     s.add_argument("--name"); s.set_defaults(func=cmd_run)
     return ap
 
