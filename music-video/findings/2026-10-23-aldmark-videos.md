@@ -12,9 +12,11 @@ im Stein* (German) and *Doon in the Deep* (English), through `run_brief.py` in p
 ## Tooling
 
 - `run_brief.py`, driven by `prototypes/outputs/aldmark/aldmark_videos.py`, which copies the accepted
-  takes into the run's `song/` folder (the song stage reuses them) and aligns a non-English song
-  through `align_lang.py`, a wrapper that sets WhisperX's language and model (`small`). The aligner
-  hard-codes `small.en` and language `en` (asset-harness WI 2462 now covers both stages).
+  takes into the run's `song/` folder (the song stage reuses them). A non-English song is aligned
+  through the song spec's `language` field: the driver passes it to `align_posthoc.py --language`,
+  which picks the multilingual `small` model (asset-harness WI 2462). These runs went through a
+  wrapper, `align_lang.py`, that set WhisperX's language and model before the aligner took a
+  language. The wrapper was retired with aldmark WIs 2876 and 2892.
 - Stills: Z-Image base, 3 candidates per shot, machine-provisional picks. Ken Burns on every shot.
 - **No Wan clips.** A Wan job requires a ComfyUI restart on `ai2` before the next Z-Image or ACE-Step
   batch, and the `notdave` account cannot restart the service (it runs as `dave`); a clip left

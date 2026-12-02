@@ -2,8 +2,8 @@
 """Aldmark song sweep: songs from the tickets song book through the song stage (select_song.py).
 
 The song book (tickets docs/projects/aldmark/songs.md) is the single source of the tags, settings and
-lyrics. generate_song.build_graph sends `language: en` to the encoder; this script wraps it to send
-each spec's `language` instead, so German songs are sung as German.
+lyrics. Each spec carries its `language`, which the pipeline sends to the encoder (asset-harness WI
+2462), so German songs are sung as German.
 
     python3 aldmark_songs.py "Namen im Stein" "Die Feuerkette" "Doon in the Deep" [--seeds 4611,4612,4613]
 """
@@ -14,7 +14,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
-import generate_song as gs  # noqa: E402
 import select_song  # noqa: E402
 
 SONG_BOOK = Path("/home/notdave/Documents/tickets/docs/projects/aldmark/songs.md")
@@ -37,20 +36,11 @@ def parse_song(book: str, title: str) -> dict:
             "key": nums.group(2).strip(), "tags": tags, "lyrics": lyrics, "language": nums.group(4)}
 
 
-def with_language(build_graph):
-    def wrapped(spec, seed, prefix, **kw):
-        graph = build_graph(spec, seed, prefix, **kw)
-        graph["5"]["inputs"]["language"] = spec.get("language", "en")
-        return graph
-    return wrapped
-
-
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("titles", nargs="+")
     ap.add_argument("--seeds", default="4611,4612,4613")
     args = ap.parse_args()
-    gs.build_graph = with_language(gs.build_graph)
     book = SONG_BOOK.read_text()
     worst = 0
     for title in args.titles:
