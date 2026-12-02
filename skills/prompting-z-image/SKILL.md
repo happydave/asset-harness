@@ -24,8 +24,9 @@ seed frames for [`prompting-wan-i2v`](../prompting-wan-i2v/SKILL.md), or standal
 **Each model has its own ControlNet.** The Turbo file on Base gives noise; the Base file on Turbo is untested. Both load with the core nodes `ModelPatchLoader` +
 `ZImageFunControlnet` (ComfyUI 0.22.0 recognises them by their keys; the vendor's cards name only VideoX-Fun).
 
-- **Base:** `alibaba-pai/Z-Image-Fun-Controlnet-Union-2.1` (apache-2.0; on `ai2` in `~notdave/wi2872/models/model_patches/`,
-  outside the shared tree, so a run adds it with `--extra-model-paths-config`): full (6.7 GB) and lite (2.0 GB). At
+- **Base:** `alibaba-pai/Z-Image-Fun-Controlnet-Union-2.1` (apache-2.0; on `ai2` the full file is in the shared
+  `/opt/comfyui/models/model_patches/` since 2026-12-01, and the lite file in `~notdave/wi2872/models/model_patches/`,
+  reached with `--extra-model-paths-config`): full (6.7 GB) and lite (2.0 GB). At
   Base's own 28 steps / cfg 4 it follows a canny control and the image stays a Base image: negatives work and seeds
   still vary inside the layout. Strength (`control_context_scale`, vendor range 0.65–1.00) **1.0 on the full file** for
   layout (canny recall 0.78–0.80 against Base's 0.11 without control), though it paints clearly softer than Base
