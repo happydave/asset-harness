@@ -51,7 +51,7 @@ python3 -m venv 2d/cliptools/.venv
   the head (`--mode` overrides).
 - **`--period P`:** use `P` as the loop period instead of searching. A loop that is not a whole number of frames repeats
   exactly only after several cycles (21.33 frames repeats at 64), and the search takes that repeat, so its picks span
-  several gaits. `P` must be one the search scores: `max(4, frames // 2)` to `0.8 × (clip frames − 1)`.
+  several gaits. `P` must be one the search scores: `max(4, --frames // 2)` to `0.8 × (clip frames − 1)`, rounded down.
 - **`--margin M`:** adds `M` transparent px on the left and the right of the canvas before registering, for a wide stride
   that would leave it. A refusal on the left or right side names the smallest margin that fits every pick. `M` is a
   multiple of the k-centroid factor. The finished frames are wider by `2M` working px; a `--smooth` size is still the
