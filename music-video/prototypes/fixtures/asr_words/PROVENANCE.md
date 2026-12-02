@@ -4,6 +4,8 @@ The words WhisperX recognised on three Clamor *Hold the Line* takes, and on one 
 `test_align_replay.py` replays them through `align_posthoc.reconcile` against the song's sheet,
 without a GPU or the track venv.
 They are tool output. Do not hand-edit them: regenerate them with the command below.
+A live alignment filed as a defect attaches its `<stem>.words.json`, and that file joins this folder
+when the defect is fixed (the live list below is the first).
 
 | Fixture | Audio | Audio SHA-256 | Words |
 |---|---|---|---|
@@ -113,3 +115,25 @@ The sheet it replays against, `namen_im_stein.lyrics.txt`, is a copy of the `lyr
                              "model": model_name, "words": words}, ensure_ascii=False, indent=1) + "\n")
   print(f"{audio.name}: {len(words)} words in {time.time()-t0:.0f}s -> {out}")
   ```
+
+## The live list (WI 2896)
+
+| Fixture | Audio | Audio SHA-256 | Words |
+|---|---|---|---|
+| `clamor_seed702_live93.words.json` | `outputs/runs/clamor_hold_the_line/song/clamor_hold_the_line_seed702.flac` (the WI 1180 run's machine pick, as above) | `2dd08eef3fa17969fc3cd4333bfa27e57e81ff9e33feb3fcfa6b443b73eb2900` | 93 |
+
+This is the first fixture the aligner wrote itself, in the format above, with its own provenance keys.
+WI 2891's live run wrote it on 2026-12-01, on `ai`'s CPU in the track venv with `HF_HUB_OFFLINE=1`.
+That run used the versions in its `versions` key (whisperx 3.8.6, faster-whisper 1.2.1, demucs 4.1.0,
+torch 2.8.0) and asset-harness `8791b37`'s aligner. The command, from `prototypes/`:
+
+```
+HF_HUB_OFFLINE=1 ../.venv/bin/python -B align_posthoc.py --audio outputs/runs/clamor_hold_the_line/song/clamor_hold_the_line_seed702.flac --lyrics outputs/runs/clamor_hold_the_line/clamor_hold_the_line.lyrics.txt --out outputs/scratch2891/live702
+```
+
+On this list today's `reconcile` steals chorus 1: it binds the sheet's first chorus to the second
+heard chorus at 55–70 s, and squeezes lines 8–15 into the tail (8/16). This is the September failure
+WI 1277 could not reproduce. The words file has no `demucs_shifts` key, because it was written while
+Demucs applied its default random time shift. The same audio gave 93, 94, 116 and 125 words on
+different runs (WI 2896's measurement).
+

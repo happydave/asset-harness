@@ -210,7 +210,7 @@ one clean fallback worth knowing about — CogVideoX-5B is not.
     [`test_align_posthoc.py`](prototypes/test_align_posthoc.py) (38 checks, WhisperX faked).
     The aligner and the driver print a per-song repeated-section check (`timeline.repeat_consistency`:
     do the renditions of a repeated chorus agree on their inter-line intervals?).
-    [`test_align_replay.py`](prototypes/test_align_replay.py) (17 checks) replays the recorded
+    [`test_align_replay.py`](prototypes/test_align_replay.py) (18 checks) replays the recorded
     WhisperX words of three Clamor takes and one German take ([`fixtures/asr_words/`](prototypes/fixtures/asr_words/PROVENANCE.md))
     through `reconcile` with no GPU or venv, pinning today's results.
   - [`tap_align.py`](prototypes/tap_align.py) — tap ENTER per line. The floor: stdlib + `ffplay`,

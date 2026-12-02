@@ -93,6 +93,13 @@ PINNED = {"clamor_seed701_run.words.json": ("111e97bac2f2f05e129ef40f516f0de6602
 for name, (want, lines) in PINNED.items():
     check(f"{name}: timeline bytes unchanged", digest(load(name), lines) == want)
 
+# --- the live 93-word list (WI 2896): the September steal, recorded by the aligner itself ----------------
+d93 = load("clamor_seed702_live93.words.json")
+l93 = ap.replay(d93, ENTRIES, ap.MIN_MATCH)
+check("live 93: today's reconcile steals chorus 1 (known defect, 8/16, chorus 1 bound from 55 s)",
+      high(l93) == 8 and l93[4].start >= 55.0 and not chorus_1_in_window(l93) and not nothing_in_tail(l93),
+      (high(l93), [(l.index, l.start, l.confidence) for l in l93]))
+
 # --- German: raw words through the aligner's own token rule (WI 2866) --------------------------------------
 dde = load("namen_im_stein_4613_de.words.json")
 de_entries = T.parse_lyric_sheet((FIX / "namen_im_stein.lyrics.txt").read_text())

@@ -1,0 +1,484 @@
+{
+ "audio": "clamor_hold_the_line_seed702.flac",
+ "duration": 75.0,
+ "language": "en",
+ "model": "small.en",
+ "compute_type": "int8",
+ "device": "cpu",
+ "route": "demucs-whisperx",
+ "min_match": 0.34,
+ "lyrics": "outputs/runs/clamor_hold_the_line/clamor_hold_the_line.lyrics.txt",
+ "versions": {
+  "whisperx": "3.8.6",
+  "faster-whisper": "1.2.1",
+  "demucs": "4.1.0",
+  "torch": "2.8.0"
+ },
+ "words": [
+  {
+   "word": "Six",
+   "start": 4.899,
+   "end": 5.279
+  },
+  {
+   "word": "of",
+   "start": 5.359,
+   "end": 5.459
+  },
+  {
+   "word": "us",
+   "start": 5.599,
+   "end": 5.739
+  },
+  {
+   "word": "went",
+   "start": 5.9,
+   "end": 6.24
+  },
+  {
+   "word": "out",
+   "start": 6.42,
+   "end": 6.54
+  },
+  {
+   "word": "at",
+   "start": 6.62,
+   "end": 6.7
+  },
+  {
+   "word": "first",
+   "start": 6.821,
+   "end": 7.461
+  },
+  {
+   "word": "line",
+   "start": 7.521,
+   "end": 7.982
+  },
+  {
+   "word": "Counting",
+   "start": 9.903,
+   "end": 10.464
+  },
+  {
+   "word": "every",
+   "start": 10.724,
+   "end": 11.065
+  },
+  {
+   "word": "step",
+   "start": 11.125,
+   "end": 11.505
+  },
+  {
+   "word": "and",
+   "start": 11.605,
+   "end": 11.785
+  },
+  {
+   "word": "every",
+   "start": 12.025,
+   "end": 12.386
+  },
+  {
+   "word": "round",
+   "start": 12.446,
+   "end": 12.766
+  },
+  {
+   "word": "The",
+   "start": 14.688,
+   "end": 14.828
+  },
+  {
+   "word": "colony",
+   "start": 14.928,
+   "end": 15.889
+  },
+  {
+   "word": "is",
+   "start": 16.049,
+   "end": 16.129
+  },
+  {
+   "word": "waiting",
+   "start": 16.209,
+   "end": 16.81
+  },
+  {
+   "word": "on",
+   "start": 17.01,
+   "end": 17.15
+  },
+  {
+   "word": "the",
+   "start": 17.19,
+   "end": 17.391
+  },
+  {
+   "word": "far",
+   "start": 17.471,
+   "end": 18.011
+  },
+  {
+   "word": "side",
+   "start": 18.091,
+   "end": 18.472
+  },
+  {
+   "word": "Of",
+   "start": 19.493,
+   "end": 19.593
+  },
+  {
+   "word": "a",
+   "start": 19.673,
+   "end": 19.713
+  },
+  {
+   "word": "city",
+   "start": 19.813,
+   "end": 20.253
+  },
+  {
+   "word": "that",
+   "start": 20.293,
+   "end": 20.614
+  },
+  {
+   "word": "I've",
+   "start": 20.714,
+   "end": 20.894
+  },
+  {
+   "word": "forgotten",
+   "start": 20.934,
+   "end": 21.494
+  },
+  {
+   "word": "how",
+   "start": 21.555,
+   "end": 21.735
+  },
+  {
+   "word": "to",
+   "start": 21.755,
+   "end": 21.835
+  },
+  {
+   "word": "make",
+   "start": 21.895,
+   "end": 22.215
+  },
+  {
+   "word": "a",
+   "start": 22.295,
+   "end": 22.395
+  },
+  {
+   "word": "sound",
+   "start": 22.455,
+   "end": 22.776
+  },
+  {
+   "word": "Hold",
+   "start": 25.124,
+   "end": 25.424
+  },
+  {
+   "word": "the",
+   "start": 25.464,
+   "end": 25.624
+  },
+  {
+   "word": "line,",
+   "start": 25.684,
+   "end": 26.044
+  },
+  {
+   "word": "hold",
+   "start": 26.204,
+   "end": 26.624
+  },
+  {
+   "word": "the",
+   "start": 26.684,
+   "end": 26.864
+  },
+  {
+   "word": "line",
+   "start": 26.925,
+   "end": 27.445
+  },
+  {
+   "word": "Take",
+   "start": 27.485,
+   "end": 27.625
+  },
+  {
+   "word": "what",
+   "start": 27.665,
+   "end": 27.765
+  },
+  {
+   "word": "we",
+   "start": 27.785,
+   "end": 27.925
+  },
+  {
+   "word": "can",
+   "start": 27.945,
+   "end": 28.045
+  },
+  {
+   "word": "carry,",
+   "start": 28.065,
+   "end": 28.685
+  },
+  {
+   "word": "leave",
+   "start": 28.725,
+   "end": 28.865
+  },
+  {
+   "word": "the",
+   "start": 28.885,
+   "end": 29.025
+  },
+  {
+   "word": "rest",
+   "start": 29.045,
+   "end": 29.185
+  },
+  {
+   "word": "behind",
+   "start": 29.205,
+   "end": 29.685
+  },
+  {
+   "word": "One",
+   "start": 30.065,
+   "end": 30.185
+  },
+  {
+   "word": "more",
+   "start": 30.265,
+   "end": 30.546
+  },
+  {
+   "word": "streak,",
+   "start": 30.566,
+   "end": 30.846
+  },
+  {
+   "word": "one",
+   "start": 31.266,
+   "end": 31.406
+  },
+  {
+   "word": "more",
+   "start": 31.526,
+   "end": 31.826
+  },
+  {
+   "word": "night",
+   "start": 31.886,
+   "end": 32.466
+  },
+  {
+   "word": "We",
+   "start": 32.486,
+   "end": 32.626
+  },
+  {
+   "word": "are",
+   "start": 32.686,
+   "end": 32.806
+  },
+  {
+   "word": "going",
+   "start": 32.826,
+   "end": 33.086
+  },
+  {
+   "word": "home,",
+   "start": 33.126,
+   "end": 33.406
+  },
+  {
+   "word": "we",
+   "start": 33.426,
+   "end": 33.546
+  },
+  {
+   "word": "are",
+   "start": 33.606,
+   "end": 33.726
+  },
+  {
+   "word": "going",
+   "start": 33.766,
+   "end": 34.307
+  },
+  {
+   "word": "home",
+   "start": 34.347,
+   "end": 34.587
+  },
+  {
+   "word": "tonight",
+   "start": 34.647,
+   "end": 35.287
+  },
+  {
+   "word": "Hold",
+   "start": 55.056,
+   "end": 60.4
+  },
+  {
+   "word": "the",
+   "start": 60.46,
+   "end": 60.56
+  },
+  {
+   "word": "line,",
+   "start": 60.62,
+   "end": 61.081
+  },
+  {
+   "word": "hold",
+   "start": 61.201,
+   "end": 61.641
+  },
+  {
+   "word": "the",
+   "start": 61.701,
+   "end": 61.801
+  },
+  {
+   "word": "line",
+   "start": 61.861,
+   "end": 62.462
+  },
+  {
+   "word": "Take",
+   "start": 62.502,
+   "end": 62.642
+  },
+  {
+   "word": "what",
+   "start": 62.682,
+   "end": 62.782
+  },
+  {
+   "word": "we",
+   "start": 62.802,
+   "end": 62.922
+  },
+  {
+   "word": "can",
+   "start": 62.942,
+   "end": 63.062
+  },
+  {
+   "word": "carry,",
+   "start": 63.102,
+   "end": 63.563
+  },
+  {
+   "word": "leave",
+   "start": 63.643,
+   "end": 63.863
+  },
+  {
+   "word": "the",
+   "start": 63.883,
+   "end": 64.003
+  },
+  {
+   "word": "rest",
+   "start": 64.023,
+   "end": 64.203
+  },
+  {
+   "word": "behind",
+   "start": 64.223,
+   "end": 64.683
+  },
+  {
+   "word": "One",
+   "start": 65.044,
+   "end": 65.184
+  },
+  {
+   "word": "more",
+   "start": 65.264,
+   "end": 65.544
+  },
+  {
+   "word": "street,",
+   "start": 65.584,
+   "end": 65.844
+  },
+  {
+   "word": "one",
+   "start": 66.305,
+   "end": 66.425
+  },
+  {
+   "word": "more",
+   "start": 66.505,
+   "end": 66.825
+  },
+  {
+   "word": "night",
+   "start": 66.845,
+   "end": 67.446
+  },
+  {
+   "word": "We",
+   "start": 67.506,
+   "end": 67.626
+  },
+  {
+   "word": "are",
+   "start": 67.686,
+   "end": 67.786
+  },
+  {
+   "word": "going",
+   "start": 67.826,
+   "end": 68.106
+  },
+  {
+   "word": "home,",
+   "start": 68.126,
+   "end": 68.406
+  },
+  {
+   "word": "we",
+   "start": 68.426,
+   "end": 68.546
+  },
+  {
+   "word": "are",
+   "start": 68.606,
+   "end": 68.727
+  },
+  {
+   "word": "going",
+   "start": 68.767,
+   "end": 69.307
+  },
+  {
+   "word": "home",
+   "start": 69.347,
+   "end": 69.587
+  },
+  {
+   "word": "tonight",
+   "start": 69.647,
+   "end": 70.308
+  }
+ ]
+}
