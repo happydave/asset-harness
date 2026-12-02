@@ -1,0 +1,1 @@
+1067099 sh -c ps -o pid=,args= -p $$ > /home/notdave/wi2877/logs/b12.pid; python3 /home/notdave/wi2877/code/cells.py --dir /home/notdave/wi2877 --seeds 1,2 --only x3b12 > /home/notdave/wi2877/logs/b12.log 2>&1; echo $? > /home/notdave/wi2877/logs/b12.done.tmp; mv /home/notdave/wi2877/logs/b12.done.tmp /home/notdave/wi2877/logs/b12.done

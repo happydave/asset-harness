@@ -1,0 +1,1 @@
+1061283 sh -c ps -o pid=,args= -p $$ > /home/notdave/wi2877/logs/smoke.pid; python3 /home/notdave/wi2877/code/cells.py --dir /home/notdave/wi2877 --seeds 1 --only x3b4_chest > /home/notdave/wi2877/logs/smoke.log 2>&1; echo $? > /home/notdave/wi2877/logs/smoke.done.tmp; mv /home/notdave/wi2877/logs/smoke.done.tmp /home/notdave/wi2877/logs/smoke.done
