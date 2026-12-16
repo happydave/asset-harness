@@ -1,0 +1,148 @@
+{
+ "frames": {
+  "s2_pick2_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 208
+   },
+   "duration": 120
+  },
+  "s2_pick2_1": {
+   "frame": {
+    "x": 120,
+    "y": 0,
+    "w": 120,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 208
+   },
+   "duration": 60
+  },
+  "s2_pick2_2": {
+   "frame": {
+    "x": 240,
+    "y": 0,
+    "w": 120,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 208
+   },
+   "duration": 120
+  },
+  "s2_pick2_3": {
+   "frame": {
+    "x": 360,
+    "y": 0,
+    "w": 120,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 208
+   },
+   "duration": 120
+  },
+  "s2_pick2_4": {
+   "frame": {
+    "x": 480,
+    "y": 0,
+    "w": 120,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 208
+   },
+   "duration": 120
+  },
+  "s2_pick2_5": {
+   "frame": {
+    "x": 600,
+    "y": 0,
+    "w": 120,
+    "h": 208
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 120,
+    "h": 208
+   },
+   "sourceSize": {
+    "w": 120,
+    "h": 208
+   },
+   "duration": 300
+  }
+ },
+ "meta": {
+  "app": "asset-harness",
+  "image": "s2_pick2.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 720,
+   "h": 208
+  },
+  "scale": 1,
+  "frameTags": [
+   {
+    "name": "s2_pick2",
+    "from": 0,
+    "to": 5,
+    "direction": "forward"
+   }
+  ]
+ }
+}

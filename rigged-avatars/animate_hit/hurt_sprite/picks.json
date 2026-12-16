@@ -1,0 +1,19 @@
+{
+ "s1_pick1": {"clip": "gtr/hit_auth_s1", "file": "f_{:05d}_.png", "first": 1, "anchor": "in/anchor_left.png",
+  "frames": [10, 12, 16, 20, 24, 32], "ms": [120, 60, 120, 120, 120, 300]},
+ "s2_pick1": {"clip": "gtr/hit_auth_s2", "file": "f_{:05d}_.png", "first": 1, "anchor": "in/anchor_left.png",
+  "frames": [10, 12, 20, 24, 32], "ms": [120, 60, 180, 120, 300]},
+ "s1_pick2": {"clip": "gtr/hit_auth_s1", "file": "f_{:05d}_.png", "first": 1, "anchor": "in/anchor_left.png", "merge": 0.03,
+  "frames": [10, 12, 16, 20, 24, 32], "ms": [120, 60, 120, 120, 120, 300]},
+ "s2_pick2": {"clip": "gtr/hit_auth_s2", "file": "f_{:05d}_.png", "first": 1, "anchor": "in/anchor_left.png",
+  "frames": [10, 12, 16, 20, 24, 32], "ms": [120, 60, 120, 120, 120, 300]},
+ "splice": {"clip": "gtr/hit_auth_s1", "file": "f_{:05d}_.png", "first": 1, "anchor": "in/anchor_left.png",
+  "frames": [9, 10, 24, 26, 28, 32], "ms": [120, 60, 120, 120, 120, 300]},
+ "smear": {"clip": "gtr/hit_auth_s1", "file": "f_{:05d}_.png", "first": 1, "anchor": "in/anchor_left.png",
+  "frames": [10, 12, 13, 14, 20, 32], "ms": [120, 60, 120, 120, 120, 300]},
+ "clean": {"clip": "authored/r1/render/left/mannequin", "file": "f_{:04d}.png", "first": 0,
+  "anchor": "authored/r1/render/left/mannequin/f_0000.png",
+  "frames": [0, 10, 12, 16, 20, 32], "ms": [120, 60, 120, 120, 120, 300]},
+ "nohit": {"clip": "gtr/static_auth_s1", "file": "f_{:05d}_.png", "first": 1, "anchor": "in/anchor_left.png",
+  "frames": [10, 12, 16, 20, 24, 32], "ms": [120, 60, 120, 120, 120, 300]}
+}

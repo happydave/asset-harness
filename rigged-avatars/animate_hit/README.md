@@ -18,6 +18,7 @@ usable hit reaction entered from the guard, and does spreading the guard's drop 
 | `gtr_start.sh`, `gtr_watch.sh`, `gtr_clip.sh` | `gtr`: the spike's own container on 7124 beside the standing service, its memory watchdog, one clip per call |
 | `fetch_clip.sh`, `clip_iou.py` | copy a clip from `gtr`, check it by sha256 and measure it; silhouette overlap of two clips |
 | `blind_set.py` | coded sheets and key for a blind read |
+| `hurt_sprite/` | WI 3196: picked frames of WI 2901's clips as a 128 px held-frame sprite (`picks.json`, `build.py` over cliptools `run`), its coded sheets (`sprite_sheets.py`), both blind reads with their keys, and the last pick of each seed in `sprites/` |
 
 `findings/` holds the compose report and `.blend`, the drives' sheets and render reports, run records, measures,
 every-frame and onset sheets, and the blind read with its key. Clips and raw frames stay in `work/` on `ai` (ignored).
@@ -29,3 +30,12 @@ seeds, so the clips are not usable whole (tickets `docs/pending/2901-ah-spike-hi
 
 A blind reader can swap two codes: ask for one identifying detail per clip, and check the answers against the key by
 content.
+
+`hurt_sprite/` verdict: frames 10, 12, 16, 20, 24 and 32 read as a hit from the front in both seeds, but neither passed:
+the recoil cell's hands break up at 128 px, and seed 2's plume is cut by the canvas (tickets
+`docs/pending/3196-ah-spike-hurt-sprite-from-clean-frames/spike.md`). Seed 1 needs `--merge 0.03`, or its shield gets a
+tan patch that changes from cell to cell.
+
+```
+2d/cliptools/.venv/bin/python rigged-avatars/animate_hit/hurt_sprite/build.py WORK OUT s1_pick2 s2_pick2
+```
