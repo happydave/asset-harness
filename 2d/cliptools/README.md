@@ -62,8 +62,16 @@ python3 -m venv 2d/cliptools/.venv
 - **Number ranges:** `--target-height` takes 1 or more; `--tau` 0 or more; `--fps` above 0 and below 2000, since the atlas
   gives a frame's duration in whole ms; `--hold` and `--merge` any number. `inf` and `nan` are refused for all five. A
   value out of range is refused before anything is read or written.
+- **Registration:** a frame is shifted so that its foot or head pivot lands on the anchor's. The pivot is the mean opaque
+  column in a band at that end of the figure, 3% of the anchor's height for every frame, so a change at the other end does
+  not move it. With `--kcentroid F` the shift is a multiple of `F`, so a pivot near the middle between two steps can still
+  move a steady figure by one finished pixel.
 - **Palette:** with no `--palette`, `run` builds one from this clip. For a character with several clips, build one palette
   over all their finished frames (`palette`) and pass it to each.
+- **`--merge`** (default 0.04) joins palette shades closer than this OKLab distance. If it joins a tone the figure needs,
+  a patch takes another material's colour and changes shape from cell to cell, as a grey shield did with tan in
+  `rigged-avatars/animate_hit/hurt_sprite`'s `s1_pick1`. Try `--merge 0.03`, then look at the whole sheet: a lower value
+  can put such patches elsewhere, and on most of the other clips it was tried on it looked the same or worse.
 
 `OUT` gets `frames/` (the finished frames in pick order, named `<pick>_<source frame>`), `<name>.png` and `<name>.json`
 (the atlas), `<name>_indexed.png` and `<name>_palette.png`, `palette.json`, `profile.json`, and `report.json`, which holds

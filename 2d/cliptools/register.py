@@ -21,16 +21,20 @@ def bbox(alpha):
     return int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())
 
 
-def pivot(alpha, mode):
-    """(x, y) of the foot or head pivot, in edge coordinates."""
+def band_rows(box):
+    """Rows of a pivot's band: 3% of the height of the figure with this bbox."""
+    return max(1, round(0.03 * (box[3] - box[1] + 1)))
+
+
+def pivot(alpha, mode, rows=None):
+    """(x, y) of the foot or head pivot, in edge coordinates. `rows` is the band's height, the figure's own by default."""
     b = bbox(alpha)
     if b is None:
         raise ClipError("no opaque pixel to anchor on")
     x0, y0, x1, y1 = b
-    h = y1 - y0 + 1
-    k = max(1, round(0.03 * h))
-    rows = alpha[y1 - k + 1:y1 + 1] if mode == "foot" else alpha[y0:y0 + k]
-    cols = np.nonzero(rows > 0)[1]
+    k = min(rows or band_rows(b), y1 - y0 + 1)
+    band = alpha[y1 - k + 1:y1 + 1] if mode == "foot" else alpha[y0:y0 + k]
+    cols = np.nonzero(band > 0)[1]
     x = float(cols.mean()) + 0.5
     return (x, float(y1 + 1)) if mode == "foot" else (x, float(y0))
 
@@ -86,9 +90,11 @@ def placement(frame, profile, mode="foot", step=1):
     passes each canvas edge in px ("over"; above 0 leaves the canvas)."""
     H, W = frame.shape[:2]
     s = profile["scale"]
-    px, py = pivot(frame[..., 3], mode)
+    px, py = pivot(frame[..., 3], mode)                                  # the frame is scaled about this one
+    # The shift takes the anchor's band: with each frame's own, a 1 px change at the head can move a still foot's pivot.
+    ax, ay = pivot(frame[..., 3], mode, band_rows(profile["bbox"]))
     tx, ty = profile[mode]
-    dx, dy = snap(tx - px, step), snap(ty - py, step)
+    dx, dy = snap(tx - ax, step), snap(ty - ay, step)
     x0, y0, x1, y1 = bbox(frame[..., 3])
     left, right = px + (x0 - px) * s + dx, px + (x1 + 1 - px) * s + dx
     top, bottom = py + (y0 - py) * s + dy, py + (y1 + 1 - py) * s + dy

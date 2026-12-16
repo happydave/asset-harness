@@ -287,6 +287,67 @@ def test_register(tmp):
     check("register: a frame of another working size is refused", msg is not None and "working size" in msg, msg)
 
 
+def test_register_band(tmp):
+    """A pivot's band is the anchor's height for every frame. Figures are 50 rows (band 1.5, 2 rows) and 49 (1.47, 1 row);
+    the toe, or the plume, is only in the band's second row."""
+    import cliptools
+    blue = (60, 90, 160, 255)
+
+    def foot(cut=0, dx=0, dy=0):
+        f = rgba(96, 96); f[10 + cut + dy:60 + dy, 30 + dx:40 + dx] = blue; f[58 + dy, 40 + dx:60 + dx] = blue
+        return f
+
+    def head(cut=0):
+        f = rgba(96, 96); f[10:60 - cut, 30:40] = blue; f[11, 40:60] = blue
+        return f
+
+    path = tmp / "band" / "anchor.png"; path.parent.mkdir()
+    for mode, fig in (("foot", foot), ("head", head)):
+        own = [register.pivot(fig(c)[..., 3], mode)[0] for c in (0, 1)]
+        check(f"band: the {mode} fixture's own bands put the pivots 2 px or more apart", abs(own[0] - own[1]) >= 2, own)
+        Image.fromarray(fig()).save(path)
+        prof = register.build_profile(fig(), path, 25, "magenta")      # 3% of 25 is 1 row, not the anchor's 2
+        shifts = [register.register(fig(c), prof, mode, 1)[1]["shift"] for c in (0, 1)]
+        check(f"band: {mode} mode, a row lost at the other end leaves the shift at (0, 0)", shifts == [[0, 0], [0, 0]], shifts)
+
+    Image.fromarray(foot()).save(path)
+    prof = register.build_profile(foot(), path, 25, "magenta")
+    moved = register.register(foot(1, 5, 3), prof, "foot", 1)[1]["shift"]
+    check("band: the 49-row figure moved by (5, 3) is shifted (-5, -3)", moved == [-5, -3], moved)
+
+    f = foot(1, 5, 3); own = register.pivot(f[..., 3], "foot")
+    out, rep = register.register(f, prof, "foot", 1)
+    check("band: the frame is scaled about its own pivot", rep["pivot"] == list(own)
+          and (out == register._scale_about(f, prof["scale"], *own, *rep["shift"])).all(), (rep["pivot"], own))
+
+    register.save_profile(prof, tmp / "band.json")
+    loaded = register.load_profile(tmp / "band.json")
+    got = register.register(foot(1), loaded, "foot", 1)[1]["shift"]
+    check("band: a saved profile gives the same shift", got == [0, 0], got)
+    check("band: a profile has the fields it always had", list(loaded) == ["anchor", "anchor_sha256", "key", "working_size",
+          "bbox", "target_height", "scale", "foot", "head"], list(loaded))
+
+    # At scale 1 the toe ends 3 px from the right edge, and the frame's own band would shift it 8 px right.
+    near = lambda cut: foot(cut, 33)
+    Image.fromarray(near(0)).save(path)
+    prof = register.build_profile(near(0), path, 50, "magenta")
+    msg = cliptools._canvas_refusal([near(1)], ["f.png"], prof, "foot", 1, 0, False)
+    check("band: the canvas refusal uses the anchor's band", msg is None, msg)
+
+    # 20 px left of the anchor's place, with a pixel at column 95: it goes 20 px over, or 28 px by the frame's own band.
+    far = foot(1, 13); far[30, 95] = blue
+    msg = cliptools._canvas_refusal([far], ["f.png"], prof, "foot", 1, 0, False)
+    check("band: the margin hint uses the anchor's band", msg is not None and "--margin 20 widens" in msg, msg)
+
+    for mode, row in (("foot", 0), ("head", 95)):
+        one = rgba(96, 96); one[row, 20:30] = blue
+        dx = register.placement(one, prof, mode, 1)["shift"][0]
+        check(f"band: a one-row figure on row {row} is shifted from its centre in {mode} mode",
+              dx == register.snap(prof[mode][0] - 25, 1), dx)
+    msg = raises(register.placement, rgba(96, 96), prof, "foot", 1)
+    check("band: a frame with no opaque pixel is refused", msg == "no opaque pixel to anchor on", msg)
+
+
 # --- finish --------------------------------------------------------------------------------------------------------
 
 def test_finish():
@@ -1905,6 +1966,7 @@ def main():
         test_matte()
         test_cycle()
         test_register(tmp)
+        test_register_band(tmp)
         test_refusal_rounding()
         test_float_refusal()
         test_float_flags_cli(tmp)
