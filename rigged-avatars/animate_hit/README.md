@@ -11,6 +11,11 @@ usable hit reaction entered from the guard, and does spreading the guard's drop 
 | `container.sh`, `run.sh`, `extra_models.yaml` | the `wi2877` container (WI 1611 image, 0.34.6) on `ai2`, and a detached batch runner |
 | `hit_measure.py` | follow against the drive with a frozen null, top-of-figure direction, the per-frame step, real frames |
 | `strip.py` | onset strips of a clip |
+| `probe_clips.py` | Blender: head and hand positions per clip of a library, to find one that starts in a guard |
+| `author_hit.py`, `author.sh` | Blender: one hit keyed from the guard out of `findings/authored/<round>/keys.json`, rendered on WI 2877's camera with its every-frame sheet |
+| `measure_drive.py` | fists forward of the guard, largest fist step and head recoil, against `x3b12_chest` |
 
 `findings/` holds the compose report and `.blend`, the drives' sheets and render reports, run records, measures,
 every-frame and onset sheets, and the blind read with its key. Clips and raw frames stay in `work/` on `ai` (ignored).
+
+`findings/authored/` is WI 2901's: each round's keys, report, `.blend`, sheet, and blind read with its key.
