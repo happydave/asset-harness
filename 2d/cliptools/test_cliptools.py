@@ -288,8 +288,8 @@ def test_register(tmp):
 
 
 def test_register_band(tmp):
-    """A frame's shift is worked out over a band of 3% of the anchor's height, whatever its own height. Figures are 50 rows (band 1.5, 2 rows) and 49 (1.47, 1 row);
-    the toe, or the plume, is only in the band's second row."""
+    """A frame's shift is worked out over a band of 3% of the anchor's height, whatever its own height. Figures are 50 rows
+    (band 1.5, 2 rows) and 49 (1.47, 1 row); the toe, or the plume, is only in the band's second row."""
     import cliptools
     blue = (60, 90, 160, 255)
 
@@ -318,6 +318,17 @@ def test_register_band(tmp):
     small = register.build_profile(foot(), path, 13, "magenta")       # scale 0.26
     sides = [fig_bbox(register.register(foot(c), small, "foot", 1)[0])[::2] for c in (0, 1)]
     check("band: at a small scale the two figures land on the same columns", sides[0] == sides[1], sides)
+
+    b = fig_bbox(register.register(foot(1), small, "foot", 1)[0])
+    over = register.placement(foot(1), small, "foot", 1)["over"]
+    edges = (-over["left"], 96 + over["right"])
+    check("band: the overhang is worked out from where the figure is drawn", abs(edges[0] - b[0]) < 1
+          and abs(edges[1] - (b[2] + 1)) < 1, (edges, b))
+
+    for col, gap, want in ((45, 0.5, 35.0), (46, 0.55, 35.55)):      # one toe pixel: the anchor-band pivot is 35 + gap
+        f = foot(1); f[58, 40:60] = 0; f[58, col] = blue
+        x = register.placement(f, prof, "foot", 1)["pivot"][0]
+        check(f"band: pivots {gap} px apart, the frame is scaled about {want}", abs(x - want) < 0.01, x)
 
     f = foot(1); f[58, 41:60] = 0                     # a toe one pixel wide: the two bands' pivots are 0.26 px apart
     own, anchors = register.pivot(f[..., 3], "foot"), register.pivot(f[..., 3], "foot", 2)
