@@ -1817,6 +1817,7 @@ def test_float_refusal():
             except Exception:  # noqa: BLE001
                 continue
             found.add((cmd, a.option_strings[0]))
+            check(f"float: {cmd} {a.option_strings[0]} keeps the value it is given", a.type("7.25") == 7.25, a.type("7.25"))
             try:
                 a.type("nan"); loose.append((cmd, a.option_strings[0]))
             except argparse.ArgumentTypeError:

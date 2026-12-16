@@ -54,7 +54,7 @@ def float_refusal(flag, v):
 
 
 def _float_arg(ap, flag, **kw):
-    """A float option refused while parsing, so no command starts with a value it cannot use."""
+    """A float option whose value `float_refusal` checks while parsing, before any command code runs."""
     def parse(text):
         v = float(text)
         reason = float_refusal(flag, v)
