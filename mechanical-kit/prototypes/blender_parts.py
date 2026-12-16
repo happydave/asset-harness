@@ -8,13 +8,14 @@ pbr-materials skinning is a follow-up).
 
 Export contract (read from crates/sim/src/{voxel,rover}.rs):
   - Frame: +Y up, +Z forward, +X lateral (the wheel axle). Steering is about +Y.
-  - Origin = the part's mount point (what `Part.mount` positions). Units: metres. glTF Y-up.
+  - Origin = the part's mount point (what `Part.mount` positions). Units: metres. The exporter turns
+    this frame by -90 degrees about X, so the file holds a part on its back.
   - cell_size-parameterised: all dimensions scale by (cell_size / 0.5).
 Each part exports to <out>/<name>.glb plus a manifest.json describing origin/axis/dims.
 
 Node names: the root node is the part's ID (its name with `-` for `_`). `--mounts FILE` adds child mount
 points, as JSON {part name: [{"id", "position_m", "rotation_deg"}]}: metres from the part's origin and
-degrees about X, then Y, then Z, in the frame above. Each becomes an empty `mount:<id>` node under the root.
+degrees about X, then Y, then Z, each about the fixed axes of the frame above. Each becomes an empty `mount:<id>` node under the root.
 """
 import bpy, bmesh, sys, json, math, re
 from pathlib import Path
@@ -92,12 +93,24 @@ MOUNTS = {}
 ID = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 MOUNT_KEYS = {"id", "position_m", "rotation_deg", "size_class", "standard"}   # the last two are unused here
 
+def unique_keys(pairs):
+    """Object hook: json.loads alone keeps only the last of two equal keys."""
+    keys = [k for k, _ in pairs]
+    for k in keys:
+        if keys.count(k) > 1:
+            raise ValueError(f"mounts: key {k!r} used twice in one object")
+    return dict(pairs)
+
 def load_mounts(path):
     """Read and check the whole mount file, so that a bad entry stops the run before any export."""
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(), object_pairs_hook=unique_keys)
+    if not isinstance(data, dict):
+        raise ValueError(f"mounts: the file holds a {type(data).__name__}, not an object keyed by part")
     for part, mounts in data.items():
         if part not in PARTS:
             raise ValueError(f"mounts: {part!r} is not a part")
+        if not isinstance(mounts, list) or not all(isinstance(m, dict) for m in mounts):
+            raise ValueError(f"mounts: {part}: not a list of mount objects: {mounts!r}")
         seen = set()
         for m in mounts:
             where = f"mounts: {part} {m.get('id')!r}"
@@ -122,7 +135,7 @@ def name_root(root, part):
         e = new_empty(f"mount:{m['id']}")
         e.parent = root
         e.location = tuple(c * S for c in m["position_m"])
-        e.rotation_mode = 'XYZ'          # about X, then Y, then Z, each about the parent's axes
+        e.rotation_mode = 'XYZ'          # about X, then Y, then Z, each about the parent's fixed axes
         e.rotation_euler = tuple(math.radians(d) for d in m.get("rotation_deg", [0, 0, 0]))
         empties.append(e)
     return empties

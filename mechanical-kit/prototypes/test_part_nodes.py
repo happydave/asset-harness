@@ -174,14 +174,18 @@ def test_refusals(tmp):
         "an unknown part": ({"fuel_tank": [CAP], "no_such_part": [CAP]}, "no_such_part"),
         "an id with an underscore": (side(id="left_side"), "left_side"),
         "an id used twice": (side(id="cap"), "cap"),
-        "a vector of two numbers": (side(position_m=[0.25, 0.4]), "side"),
-        "a vector holding a string": (side(rotation_deg=[20, "30", -90]), "side"),
-        "a vector holding NaN": (side(position_m=[0.25, math.nan, 0.1]), "side"),
+        "a vector of two numbers": (side(position_m=[0.25, 0.4]), "position_m"),
+        "a vector holding a string": (side(rotation_deg=[20, "30", -90]), "rotation_deg"),
+        "a vector holding NaN": (side(position_m=[0.25, math.nan, 0.1]), "position_m"),
         "a misspelled key": ({"fuel_tank": [CAP, misspelled]}, "rotation_degs"),
+        "a part given twice": (f'{{"fuel_tank": [{json.dumps(CAP)}], "fuel_tank": []}}', "'fuel_tank' used twice"),
+        "an empty object for a part's list": ({"fuel_tank": {}}, "fuel_tank: not a list"),
+        "a mount that is not an object": ({"fuel_tank": [CAP, "side"]}, "fuel_tank: not a list"),
+        "a list for the whole file": ([CAP], "not an object keyed by part"),
     }
     for n, (label, (data, offender)) in enumerate(cases.items()):
         out, path = tmp / f"refused{n}", tmp / f"refused{n}.json"
-        path.write_text(json.dumps(data))
+        path.write_text(data if isinstance(data, str) else json.dumps(data))
         code, log = run_blender("blender_parts.py", "--out", out, "--only", "tire,fuel_tank", "--mounts", path)
         errors = [line for line in log.splitlines() if line.startswith("ValueError: mounts: ")]
         check(f"refuses {label}, exporting nothing",

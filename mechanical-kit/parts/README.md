@@ -54,12 +54,13 @@ under 5.2 with the same geometry, UVs, materials and maps.
   ```
 
   - `position_m` is in metres from the part's origin. `rotation_deg` (optional) turns about X, then Y, then Z, each
-    about the part's own axes. Both are in the frame above, as Dust and Steel writes its mounts. Positions scale
-    with `--cell-size`.
+    about the fixed axes of the part that carries the mount (as a matrix, Rz·Ry·Rx). Both are in the frame above,
+    as Dust and Steel writes its mounts. Positions scale with `--cell-size`.
   - Each becomes an empty node `mount:<id>` under the root, stored turned as the mesh is: that example has
     translation (0.25, 0.1, −0.4) in the file. A quaternion (x, y, z, w) is stored as (x, z, −y, w). To compare a
     node with the data, convert one of them, or turn the root first.
-  - Another part's file attaches to a mount node as it is; only the assembled root is turned.
+  - Another part's file attaches to a mount node as it is; only the assembled root is turned. A dish's root
+    translation must be cleared first, or it sits 0.21 m off the mount.
 - **In three.js the colon goes missing.** `GLTFLoader` strips `[ ] . : /` from node names, so `mount:side` loads as
   `mountside`. The original is in the object's `userData.name`; look mounts up there.
 
@@ -68,7 +69,7 @@ No decoder is needed: the files use no mesh or texture compression.
 ## Parts
 
 **Rover** — `tire`, `rim`, `suspension` (a wheel station = these three, WI 630, sharing the
-hub-centre mount), `seat`, `antenna`, `solar_panel`, `bumper`; variants `seat_leather`,
+hub-centre mount), `seat`, `antenna`, `solar_panel`, `bumper`, `battery`, `motor`; variants `seat_leather`,
 `solar_panel_2x1`, `steering_wheel` (leather-wrapped).
 
 **Rocket-domain** (axial parts stack along +Y, origin at the bottom mount plane) — `fuel_tank`,
@@ -79,7 +80,7 @@ hub-centre mount), `seat`, `antenna`, `solar_panel`, `bumper`; variants `seat_le
 
 Previews: [`../findings/samples-2026-06-24/`](../findings/samples-2026-06-24/) —
 `parts_contact_sheet.png`, `new_parts_2026-06-25.png`, `rocket_parts_2026-06-25.png`. See
-[`manifest.json`](manifest.json) for the full per-part contract (20 parts).
+[`manifest.json`](manifest.json) for the full per-part contract (22 parts).
 
 ## Surfaces
 
