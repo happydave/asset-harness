@@ -14,8 +14,18 @@ usable hit reaction entered from the guard, and does spreading the guard's drop 
 | `probe_clips.py` | Blender: head and hand positions per clip of a library, to find one that starts in a guard |
 | `author_hit.py`, `author.sh` | Blender: one hit keyed from the guard out of `findings/authored/<round>/keys.json`, rendered on WI 2877's camera with its every-frame sheet |
 | `measure_drive.py` | fists forward of the guard, largest fist step and head recoil, against `x3b12_chest` |
+| `cells_auth.py` | WI 2901's clips over the same graph, on ComfyUI 0.46.3: submit, or `--collect` a finished prompt |
+| `gtr_start.sh`, `gtr_watch.sh`, `gtr_clip.sh` | `gtr`: the spike's own container on 7124 beside the standing service, its memory watchdog, one clip per call |
+| `fetch_clip.sh`, `clip_iou.py` | copy a clip from `gtr`, check it by sha256 and measure it; silhouette overlap of two clips |
+| `blind_set.py` | coded sheets and key for a blind read |
 
 `findings/` holds the compose report and `.blend`, the drives' sheets and render reports, run records, measures,
 every-frame and onset sheets, and the blind read with its key. Clips and raw frames stay in `work/` on `ai` (ignored).
 
 `findings/authored/` is WI 2901's: each round's keys, report, `.blend`, sheet, and blind read with its key.
+`findings/gtr/` is its GPU half: run records, server logs, measures, the coded sheets, and the blind read
+(`blind_read.md`). Verdict: the authored drive gives a hit that reads as one, but frames 13 and 14 are smeared in both
+seeds, so the clips are not usable whole (tickets `docs/pending/2901-ah-spike-hit-reaction-authored-from-guard/spike.md`).
+
+A blind reader can swap two codes: ask for one identifying detail per clip, and check the answers against the key by
+content.

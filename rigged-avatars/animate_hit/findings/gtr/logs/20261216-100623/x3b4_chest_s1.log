@@ -1,0 +1,12 @@
+2026-12-16T10:06:39 x3b4_chest_s1 submitted 768284cc-8236-4b04-abd8-ff3872800faa
+Traceback (most recent call last):
+  File "/home/notdave/wi2901/code/cells_auth.py", line 63, in <module>
+    main()
+  File "/home/notdave/wi2901/code/cells_auth.py", line 58, in main
+    A.run(d, name, g, {"cell": cell, "seed": int(seed), "ref": "anchor_left.png", "video": video,
+  File "/home/notdave/wi2901/code/a2784.py", line 155, in run
+    shutil.copyfile(d / "output" / im["subfolder"] / im["filename"], od / im["filename"])
+  File "/usr/lib/python3.12/shutil.py", line 260, in copyfile
+    with open(src, 'rb') as fsrc:
+         ^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/home/notdave/wi2901/data/output/drive_x3b4_chest.mp4'
