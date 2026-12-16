@@ -1,5 +1,13 @@
 # Track: rigged-avatars
 
+**A stylized head's vertex positions and face textures repeat exactly from build to build (WI 3195, 2026-12-16):**
+Blender's UV sphere comes with its faces and some of its edges in a different order on every run, and the eye and mouth
+carving turned that into vertices up to about 0.0001 mm apart on five heads, 0.53 mm on `steampunk_automaton`, and one
+pixel of `bear_cub`'s albedo. The generator now puts the head's sphere in one order first (Blender 4.2.22), and each head
+keeps the geometry its builds most often had. To see whether a change moved anything, compare positions and face
+textures, not files: the exported files still differ from run to run, because the automatic skin weights vary by up to
+about 0.001 (WI 3203).
+
 **The head's UV folds are measured and relaxed (WI 2731, 2026-12-01):** the stylized head's UVs are a spherical
 projection, and where the surface turns past edge-on to its centre a face triangle folds over in UV and shares
 texels with surface points elsewhere. A generator row counts the folded triangles and fails when a texel, on the

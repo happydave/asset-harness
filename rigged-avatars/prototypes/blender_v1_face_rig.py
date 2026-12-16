@@ -71,6 +71,7 @@ imposes nothing on exported assets. Describe the result as "ARKit-compatible" / 
 import bpy
 import bmesh
 import hashlib
+import itertools
 import json
 import math
 import sys
@@ -584,10 +585,35 @@ def _flipped(me):
     return out
 
 
+def _settle_sphere(me, rings):
+    """Put a raw UV sphere's elements in one order. `uv_sphere_add` shuffles each slice's faces and level edges, and
+    turns some of those edges round, differently on every run; `inset_region` numbers and links its new vertices by
+    that order, and `_untangle`'s sums and in-place relax turn it into positions."""
+    vs = me.vertices
+    for e in me.edges:
+        a, b = (vs[i].co for i in e.vertices)
+        if abs(a.z - b.z) < 1e-6 and a.x * b.y - a.y * b.x < 0.0:
+            e.vertices = tuple(e.vertices)[::-1]
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    top_down = lambda el: -sum(v.co.z for v in el.verts)
+    edges, faces = [], list(bm.faces)
+    for level, run in itertools.groupby(bm.edges, key=lambda e: abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6):
+        edges += sorted(run, key=top_down) if level else run
+    faces = [f for k in range(0, len(faces), rings) for f in sorted(faces[k:k + rings], key=top_down)]
+    for seq, order in ((bm.edges, edges), (bm.faces, faces)):
+        place = {el: i for i, el in enumerate(order)}
+        seq.sort(key=place.__getitem__)
+    bm.to_mesh(me)
+    bm.free()
+
+
 def build_head(mats):
     resolve_params()
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=HR, location=(0, 0, HZ), segments=128, ring_count=72)
+    rings = 72
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=HR, location=(0, 0, HZ), segments=128, ring_count=rings)
     o = bpy.context.active_object
+    _settle_sphere(o.data, rings)
     o.name = HEAD
     o.scale = HS
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
@@ -779,8 +805,8 @@ def _uv_folds(me):
 
 def _relax_uv_folds(me):
     """Relax the front folds within UV_FOLD_REACH of one whose spread has exceeded UV_FOLD_MM: each of their
-    vertices takes its edge neighbours' mean UV, in place, in order of position: vertex indices differ from
-    build to build and the order is part of the result. Returns (vertices moved, passes)."""
+    vertices takes its edge neighbours' mean UV, in place, in order of position, since the order is part of the
+    result. Returns (vertices moved, passes)."""
     np = toon_paint.np
     loops_of, nbrs = {}, {}
     for lp in me.loops:
