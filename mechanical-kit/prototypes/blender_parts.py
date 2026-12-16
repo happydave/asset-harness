@@ -11,8 +11,12 @@ Export contract (read from crates/sim/src/{voxel,rover}.rs):
   - Origin = the part's mount point (what `Part.mount` positions). Units: metres. glTF Y-up.
   - cell_size-parameterised: all dimensions scale by (cell_size / 0.5).
 Each part exports to <out>/<name>.glb plus a manifest.json describing origin/axis/dims.
+
+Node names: the root node is the part's ID (its name with `-` for `_`). `--mounts FILE` adds child mount
+points, as JSON {part name: [{"id", "position_m", "rotation_deg"}]}: metres from the part's origin and
+degrees about X, then Y, then Z, in the frame above. Each becomes an empty `mount:<id>` node under the root.
 """
-import bpy, bmesh, sys, json, math
+import bpy, bmesh, sys, json, math, re
 from pathlib import Path
 
 # ---- args after '--' -------------------------------------------------------
@@ -20,6 +24,7 @@ argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = Path(argv[argv.index("--out") + 1]) if "--out" in argv else Path("/tmp/mk_parts")
 CELL = float(argv[argv.index("--cell-size") + 1]) if "--cell-size" in argv else 0.5
 ONLY = argv[argv.index("--only") + 1].split(",") if "--only" in argv else None  # subset of part names
+MOUNTS_FILE = Path(argv[argv.index("--mounts") + 1]) if "--mounts" in argv else None
 S = CELL / 0.5  # scale factor relative to the 0.5 m reference cell
 OUT.mkdir(parents=True, exist_ok=True)
 
@@ -82,9 +87,50 @@ def set_origin(obj, loc):
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.origin_set(type='ORIGIN_CURSOR')
 
+# ---- node names and mounts --------------------------------------------------
+MOUNTS = {}
+ID = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
+MOUNT_KEYS = {"id", "position_m", "rotation_deg", "size_class", "standard"}   # the last two are unused here
+
+def load_mounts(path):
+    """Read and check the whole mount file, so that a bad entry stops the run before any export."""
+    data = json.loads(path.read_text())
+    for part, mounts in data.items():
+        if part not in PARTS:
+            raise ValueError(f"mounts: {part!r} is not a part")
+        seen = set()
+        for m in mounts:
+            where = f"mounts: {part} {m.get('id')!r}"
+            if not isinstance(m.get("id"), str) or not ID.fullmatch(m["id"]):
+                raise ValueError(f"{where}: an id is lower-case words and digits joined by '-'")
+            if m["id"] in seen:
+                raise ValueError(f"{where}: id used twice")   # Blender would rename the second node
+            seen.add(m["id"])
+            if set(m) - MOUNT_KEYS:
+                raise ValueError(f"{where}: unknown keys {sorted(set(m) - MOUNT_KEYS)}")
+            for key, v in (("position_m", m.get("position_m")), ("rotation_deg", m.get("rotation_deg", [0, 0, 0]))):
+                if not (isinstance(v, list) and len(v) == 3 and
+                        all(type(c) in (int, float) and math.isfinite(c) for c in v)):
+                    raise ValueError(f"{where}: {key} is not three finite numbers: {v!r}")
+    return data
+
+def name_root(root, part):
+    """Name the root after the part's ID and parent its mounts to it; returns the mount empties."""
+    root.name = part.replace("_", "-")
+    empties = []
+    for m in MOUNTS.get(part, []):
+        e = new_empty(f"mount:{m['id']}")
+        e.parent = root
+        e.location = tuple(c * S for c in m["position_m"])
+        e.rotation_mode = 'XYZ'          # about X, then Y, then Z, each about the parent's axes
+        e.rotation_euler = tuple(math.radians(d) for d in m.get("rotation_deg", [0, 0, 0]))
+        empties.append(e)
+    return empties
+
 def export(obj, name):
+    mounts = name_root(obj, name)
     for o in bpy.context.scene.objects: o.select_set(False)
-    obj.select_set(True)
+    for o in [obj] + mounts: o.select_set(True)
     bpy.context.view_layer.objects.active = obj
     bpy.ops.export_scene.gltf(filepath=str(OUT / f"{name}.glb"), export_format='GLB',
                               use_selection=True)
@@ -102,9 +148,10 @@ def new_empty(name):
     return e
 
 def export_group(name, subparts):
-    """subparts: list of (obj, node_name, role_props). Parents each under an Empty named
-    `name` at the origin (identity → world transform preserved), tags it, and exports."""
+    """subparts: list of (obj, node_name, role_props). Parents each under an Empty root named
+    for the part at the origin (identity → world transform preserved), tags it, and exports."""
     root = new_empty(name)
+    mounts = name_root(root, name)
     for obj, node_name, props in subparts:
         obj.name = node_name
         for k, v in props.items():
@@ -112,7 +159,7 @@ def export_group(name, subparts):
         obj.parent = root
     for o in bpy.context.scene.objects: o.select_set(False)
     root.select_set(True)
-    for obj, _, _ in subparts: obj.select_set(True)
+    for obj in [o for o, _, _ in subparts] + mounts: obj.select_set(True)
     bpy.context.view_layer.objects.active = root
     bpy.ops.export_scene.gltf(filepath=str(OUT / f"{name}.glb"), export_format='GLB',
                               use_selection=True, export_extras=True)
@@ -319,6 +366,8 @@ PARTS = {
 
 
 def main():
+    if MOUNTS_FILE:
+        MOUNTS.update(load_mounts(MOUNTS_FILE))
     mpath = OUT / "manifest.json"
     manifest = json.loads(mpath.read_text()) if mpath.exists() else {
         "frame": "+Y up, +Z forward, +X lateral(axle); metres; glTF Y-up",

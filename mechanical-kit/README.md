@@ -1,7 +1,7 @@
 # Track: mechanical-kit
 
 **Status:** 🟡 rover part catalog in [`parts/`](parts/) (7 **AI-textured** glb + manifest,
-mount-at-origin, metres, Y-up) for Sounding WI 608 — parametric Blender shape + AI PBR surfaces
+mount-at-origin, metres, modelled Y-up) for Sounding WI 608 — parametric Blender shape + AI PBR surfaces
 (pbr-materials). See [discover.md](discover.md), [catalog](findings/2026-06-24-rover-part-catalog.md)
 + [surfaces](findings/2026-06-24-part-surfaces.md) findings. Next: rocket-domain catalog
 (tank/bell/nose/fins/decoupler).
@@ -22,8 +22,9 @@ metal/glossy skins read evenly. (See [motor/battery + solar findings](findings/2
 - Build parts **parametrically in Blender** (bpy primitives + modifiers; geometry nodes optional) —
   primitive shapes, achievable without modeling skill; confirmed runnable headless on `ai2`.
 - Let AI supply the **surface**: PBR materials (from [pbr-materials](../pbr-materials/)) + decals.
-- Export glTF with **origin at the mount point, metres, Y-up, cell_size-parameterised** (matching
-  Sounding's `Part.mount`).
+- Export glTF with **origin at the mount point, metres, cell_size-parameterised** (matching
+  Sounding's `Part.mount`), the root node named after the part's ID and a `mount:<id>` node for each mount
+  given. [`parts/README.md`](parts/README.md) has the names, the mount data and the file's frame.
 
 ## Licensing
 

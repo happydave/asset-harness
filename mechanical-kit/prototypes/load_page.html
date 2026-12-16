@@ -1,0 +1,36 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>part load check</title>
+<pre id="result">PENDING</pre>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }
+</script>
+<script type="module">
+// Loads each file named in job.json with a bare GLTFLoader (no DRACO, KTX2 or meshopt decoder attached).
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const out = {};
+try {
+  const loader = new GLTFLoader();
+  for (const file of await (await fetch('job.json')).json()) {
+    try {
+      const { scene } = await loader.loadAsync(file);
+      const nodes = [];
+      let maps = 0, vertices = 0;
+      scene.traverse((o) => {
+        if (o !== scene) nodes.push({ name: o.name, original: o.userData.name ?? null, parent: o.parent === scene ? null : o.parent.name });
+        if (o.isMesh) {
+          vertices += o.geometry.attributes.position.count;
+          for (const k of ['map', 'normalMap', 'roughnessMap']) if (o.material[k]?.image?.width > 0) maps++;
+        }
+      });
+      out[file] = { roots: scene.children.length, nodes, maps, vertices };
+    } catch (e) {
+      out[file] = { error: String(e) };
+    }
+  }
+} catch (e) {
+  out.error = String(e);
+}
+document.getElementById('result').textContent = JSON.stringify(out);
+</script>

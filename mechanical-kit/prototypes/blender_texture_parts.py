@@ -5,7 +5,10 @@ on `ai2`:  blender --background --python blender_texture_parts.py -- --in DIR --
 Per part: import the v1 glb (geometry/orientation/origin already correct), UV-unwrap, bind a
 Principled material from the pbr-materials map set (albedo + tangent normal + packed metallic-
 roughness, Bevy convention G=rough/B=metal), tile via a Mapping scale, and re-export a textured glb.
-Embedded textures are downscaled to 256 px (parts are small) to keep glbs lean.
+The maps are embedded as they are supplied (512 px in the shipped parts): the exporter writes the source
+files, so `load_img`'s scaling does not reach the glb.
+
+The root node is named after the part's ID (its name with `-` for `_`), and `mount:<id>` nodes are kept.
 
 Revolved parts (tire/rim) get a **cylindrical** unwrap about their axle so the tread wraps
 circumferentially and the brushed grain follows the surface; the rest use smart-project. The
@@ -23,7 +26,7 @@ MATS = Path(arg("--materials", "/tmp/mk_materials"))
 OUT = Path(arg("--out", "/tmp/mk_parts_tex")); OUT.mkdir(parents=True, exist_ok=True)
 ONLY = arg("--only", None)
 ONLY = ONLY.split(",") if ONLY else None
-TEX = 256  # embedded texture size
+TEX = 256  # in-Blender texture size; not what the glb embeds
 
 # part -> material set, unwrap method, (and axis for cyl), tiling (sx around, sy along)
 SKIN = {
@@ -187,9 +190,12 @@ def skin_single(glb, part):
     if len(meshes) > 1:
         bpy.ops.object.join()
     obj = bpy.context.active_object
+    obj.name = part.replace("_", "-")
     unwrap(obj, sk)
     m = make_material(f"{part}_mat", MATS / mat_name, mat_name, sk["sx"], sk["sy"])
     obj.data.materials.clear(); obj.data.materials.append(m)
+    for o in bpy.context.scene.objects:          # the mesh and its mount empties
+        o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(OUT / f"{part}.glb"), export_format='GLB',
                               use_selection=True)
     print(f"skinned {part} with {mat_name} ({sk['uw']} uv {sk['sx']}x{sk['sy']})")
@@ -212,6 +218,8 @@ def skin_split(glb, part):
         obj.data.materials.clear(); obj.data.materials.append(m)
         for k, v in tags.get(obj.name, {}).items():
             obj[k] = v
+    root, = [o for o in bpy.context.scene.objects if o.parent is None]
+    root.name = part.replace("_", "-")
     for o in bpy.context.scene.objects:
         o.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(OUT / f"{part}.glb"), export_format='GLB',
