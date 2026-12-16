@@ -27,7 +27,7 @@ def band_rows(box):
 
 
 def pivot(alpha, mode, rows=None):
-    """(x, y) of the foot or head pivot, in edge coordinates. `rows` is the band's height, the figure's own by default."""
+    """(x, y) of the foot or head pivot, in edge coordinates. `rows` is the band's height, by default the figure's."""
     b = bbox(alpha)
     if b is None:
         raise ClipError("no opaque pixel to anchor on")
@@ -86,13 +86,16 @@ def snap(v, step):
 
 
 def placement(frame, profile, mode="foot", step=1):
-    """Where `frame` lands when registered to `profile`: its pivot, the snapped shift, and how far the scaled figure
-    passes each canvas edge in px ("over"; above 0 leaves the canvas)."""
+    """Where `frame` lands when registered to `profile`: the pivot it is scaled about, the snapped shift, and how far
+    the scaled figure passes each canvas edge in px ("over"; above 0 leaves the canvas)."""
     H, W = frame.shape[:2]
     s = profile["scale"]
-    px, py = pivot(frame[..., 3], mode)                                  # the frame is scaled about this one
     # The shift takes the anchor's band: with each frame's own, a 1 px change at the head can move a still foot's pivot.
     ax, ay = pivot(frame[..., 3], mode, band_rows(profile["bbox"]))
+    px, py = pivot(frame[..., 3], mode)
+    # Nearer than this the frame keeps its own band's pivot: resampling it by a hair gives the clip another palette.
+    if abs(px - ax) > 0.5:
+        px = ax
     tx, ty = profile[mode]
     dx, dy = snap(tx - ax, step), snap(ty - ay, step)
     x0, y0, x1, y1 = bbox(frame[..., 3])
@@ -114,8 +117,8 @@ def refusal(name, over):
 
 
 def register(frame, profile, mode="foot", step=1, name="frame"):
-    """Scale `frame` by the profile's scale about its own pivot, move the pivot onto the profile's, on a canvas of the
-    working size. Returns (rgba, report). Refuses a frame that would leave the canvas."""
+    """Scale `frame` by the profile's scale about its pivot and shift it (`placement`), on a canvas of the working
+    size. Returns (rgba, report). Refuses a frame that would leave the canvas."""
     H, W = frame.shape[:2]
     if [W, H] != profile["working_size"]:
         raise ClipError(f"{name}: size {W}x{H} differs from the profile's working size {profile['working_size']}")

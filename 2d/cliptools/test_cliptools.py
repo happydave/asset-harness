@@ -288,7 +288,7 @@ def test_register(tmp):
 
 
 def test_register_band(tmp):
-    """A pivot's band is the anchor's height for every frame. Figures are 50 rows (band 1.5, 2 rows) and 49 (1.47, 1 row);
+    """A frame's shift is worked out over a band of 3% of the anchor's height, whatever its own height. Figures are 50 rows (band 1.5, 2 rows) and 49 (1.47, 1 row);
     the toe, or the plume, is only in the band's second row."""
     import cliptools
     blue = (60, 90, 160, 255)
@@ -315,10 +315,16 @@ def test_register_band(tmp):
     moved = register.register(foot(1, 5, 3), prof, "foot", 1)[1]["shift"]
     check("band: the 49-row figure moved by (5, 3) is shifted (-5, -3)", moved == [-5, -3], moved)
 
-    f = foot(1, 5, 3); own = register.pivot(f[..., 3], "foot")
+    small = register.build_profile(foot(), path, 13, "magenta")       # scale 0.26
+    sides = [fig_bbox(register.register(foot(c), small, "foot", 1)[0])[::2] for c in (0, 1)]
+    check("band: at a small scale the two figures land on the same columns", sides[0] == sides[1], sides)
+
+    f = foot(1); f[58, 41:60] = 0                     # a toe one pixel wide: the two bands' pivots are 0.26 px apart
+    own, anchors = register.pivot(f[..., 3], "foot"), register.pivot(f[..., 3], "foot", 2)
     out, rep = register.register(f, prof, "foot", 1)
-    check("band: the frame is scaled about its own pivot", rep["pivot"] == list(own)
-          and (out == register._scale_about(f, prof["scale"], *own, *rep["shift"])).all(), (rep["pivot"], own))
+    check("band: pivots within half a pixel leave the frame scaled about its own", 0 < abs(own[0] - anchors[0]) < 0.5
+          and rep["pivot"] == list(own) and (out == register._scale_about(f, prof["scale"], *own, *rep["shift"])).all(),
+          (rep["pivot"], own, anchors))
 
     register.save_profile(prof, tmp / "band.json")
     loaded = register.load_profile(tmp / "band.json")

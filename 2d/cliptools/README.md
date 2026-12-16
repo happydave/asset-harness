@@ -62,10 +62,10 @@ python3 -m venv 2d/cliptools/.venv
 - **Number ranges:** `--target-height` takes 1 or more; `--tau` 0 or more; `--fps` above 0 and below 2000, since the atlas
   gives a frame's duration in whole ms; `--hold` and `--merge` any number. `inf` and `nan` are refused for all five. A
   value out of range is refused before anything is read or written.
-- **Registration:** a frame is shifted so that its foot or head pivot lands on the anchor's. The pivot is the mean opaque
-  column in a band at that end of the figure, 3% of the anchor's height for every frame, so a change at the other end does
-  not move it. With `--kcentroid F` the shift is a multiple of `F`, so a pivot near the middle between two steps can still
-  move a steady figure by one finished pixel.
+- **Registration:** a frame is scaled about its foot or head pivot, then shifted towards the anchor's pivot, by a multiple
+  of `F` with `--kcentroid F`. A pivot is the mean opaque column in a band at that end of the figure. The shift takes a
+  band of 3% of the anchor's height for every frame, so a change at the other end of the figure does not alter it. A
+  steady figure can still move by one step when its pivot is near the middle between two.
 - **Palette:** with no `--palette`, `run` builds one from this clip. For a character with several clips, build one palette
   over all their finished frames (`palette`) and pass it to each.
 - **`--merge`** (default 0.04) joins palette shades closer than this OKLab distance. If it joins a tone the figure needs,
