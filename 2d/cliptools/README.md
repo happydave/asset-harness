@@ -69,9 +69,8 @@ python3 -m venv 2d/cliptools/.venv
 - **Palette:** with no `--palette`, `run` builds one from this clip. For a character with several clips, build one palette
   over all their finished frames (`palette`) and pass it to each.
 - **`--merge`** (default 0.04) joins palette shades closer than this OKLab distance. If it joins a tone the figure needs,
-  a patch takes another material's colour and changes shape from cell to cell, as a grey shield did with tan in
-  `rigged-avatars/animate_hit/hurt_sprite`'s `s1_pick1`. Try `--merge 0.03`, then look at the whole sheet: a lower value
-  can put such patches elsewhere, and on most of the other clips it was tried on it looked the same or worse.
+  a patch takes another material's colour and changes shape from cell to cell: tan on a grey shield, for example. Try
+  `--merge 0.03`, then look at the whole sheet, since a lower value can put such patches elsewhere.
 
 `OUT` gets `frames/` (the finished frames in pick order, named `<pick>_<source frame>`), `<name>.png` and `<name>.json`
 (the atlas), `<name>_indexed.png` and `<name>_palette.png`, `palette.json`, `profile.json`, and `report.json`, which holds
@@ -121,6 +120,9 @@ one-pixel outline at the final scale. WI 2784's first generated clips set the re
 ```
 
 Plain python with no pytest, in the style of `../prototypes/test_build_atlas.py`. It exits non-zero on any failed check.
+
+After a change to registration, finishing or the palette, also build the sprites of a few real clips with the old code and
+the new, and look at each one that differs.
 
 ## Licences
 
