@@ -29,11 +29,13 @@ breaks, and the row it must fail (the generator's own rows unless the gate is na
   (VRM 1.0)".
 * `tangled` -- skips `_untangle`, so the aperture rims keep their flipped faces. Fails "no face around an
   aperture points into the head".
-* `uv-folded` -- skips the UV fold relax in `set_face_uv`. Fails "UV folds: no front texel is shared by surface
+* `uv-folded` -- skips the UV fold relax in `set_face_uv`. Fails "UV folds: no texel is shared by surface
   points over 0.5 mm apart" only on a head with a front fold over 0.5 mm, the threshold that also seeds the
   relax. Which heads have one is measured, not readable here: WI 2731 ran it on the fox
   (`characters/chars/fox_ember.json`), which also fails position registration; the mushroom is the other head
   the relax moves. A head with no such fold, the default among them, is refused.
+* `pole-folded` -- gives the crown and chin poles the projection's one longitude instead of each face's own. Fails
+  the same UV folds row, behind the front, on every head.
 * `prop-on-chest` -- skins the props to `chest` instead of `head`. Fails "every prop vertex is weighted 1.0 to
   the head bone"; a head whose props build no mesh (the default head has none) is refused.
 * `center-head` -- sets each hair chain's centre to `head`. Fails "every chain measures its inertia against the
@@ -90,9 +92,9 @@ CHAR = json.loads(Path(_arg("--char")).read_text()) if _arg("--char") else {}
 CHAR_KEYS = {"name", "about", "params", "paint", "props", "hair", "material", "metal", "outline_mm"}
 # Negative controls (plan section G): deliberately break one thing so the checks are seen to fail.
 NEGATIVE = _arg("--negative-control")
-NEGATIVE_CONTROLS = ("old-facing", "tangled", "uv-folded", "prop-on-chest", "center-head", "no-center", "no-collider",
-                     "collider-blender-frame", "flat-morph", "nonzero-stub", "compound-falloff", "stray-object",
-                     "blender-frame-offset")
+NEGATIVE_CONTROLS = ("old-facing", "tangled", "uv-folded", "pole-folded", "prop-on-chest", "center-head", "no-center",
+                     "no-collider", "collider-blender-frame", "flat-morph", "nonzero-stub", "compound-falloff",
+                     "stray-object", "blender-frame-offset")
 HAIR_CONTROLS = ("center-head", "no-center", "no-collider", "collider-blender-frame")
 
 
@@ -669,16 +671,17 @@ def build_eyeball(name, cx, mats):
 # toon art lane: UVs, painted textures, MToon
 # ---------------------------------------------------------------------------
 FACE_UV_POW = (0.6, 0.8)        # longitude, latitude compression toward the face; below 1 gives it more texels
+POLE_R = 1e-6                   # m from the vertical axis: a vertex this close is a pole
 
 
 def set_face_uv(head):
     """Replace the head's UVs with a spherical projection about the head centre, seam at the back. The
     primitive's own UVs give every inset ring zero area, and those rings are where the lids and lips are
-    painted."""
+    painted. A pole has no longitude, so in each face it takes the mean `u` of the other corners."""
     me = head.data
     uv = me.uv_layers.active.data
     for poly in me.polygons:
-        pts = []
+        rim, poles = [], []
         for li in poly.loop_indices:
             co = me.vertices[me.loops[li].vertex_index].co
             x, d, z = co.x, _depth(co), co.z - HZ
@@ -686,12 +689,15 @@ def set_face_uv(head):
             lat = math.atan2(z, math.hypot(x, d))
             u = 0.5 + 0.5 * math.copysign(abs(lon / math.pi) ** FACE_UV_POW[0], lon)
             v = 0.5 + 0.5 * math.copysign(abs(lat / (math.pi / 2)) ** FACE_UV_POW[1], lat)
-            pts.append([li, u, v])
-        if max(q[1] for q in pts) - min(q[1] for q in pts) > 0.5:      # straddles the seam
-            for q in pts:
+            pole = math.hypot(x, d) < POLE_R and NEGATIVE != "pole-folded"
+            (poles if pole else rim).append([li, u, v])
+        if max(q[1] for q in rim) - min(q[1] for q in rim) > 0.5:      # straddles the seam
+            for q in rim:
                 if q[1] < 0.5:
                     q[1] += 1.0
-        for li, u, v in pts:
+        for q in poles:
+            q[1] = sum(r[1] for r in rim) / len(rim)
+        for li, u, v in rim + poles:
             uv[li].uv = (u, v)
     if NEGATIVE == "uv-folded":
         seeds = sum(f[1] > 0.03 and f[2] > UV_FOLD_MM / 1000 for f in _uv_folds(me))
@@ -802,9 +808,9 @@ def _relax_uv_folds(me):
 
 
 def _texel_spread(me):
-    """(worst m, texels over UV_FOLD_MM) over front texel centres: the largest distance between the surface
-    points of two face triangles covering one texel. A texel is on the front when any of its points is. A fold
-    shows here, and so does an overlap that folds nothing."""
+    """((worst m, texels over UV_FOLD_MM) on the front, the same behind it) over texel centres: the largest
+    distance between the surface points of two face triangles covering one texel. A texel is on the front when
+    any of its points is. A fold shows here, and so does an overlap that folds nothing."""
     np = toon_paint.np
     tris, T, P = _face_tris(me)
     T = T * UV_GRID
@@ -831,13 +837,12 @@ def _texel_spread(me):
     o = np.argsort(cell, kind="stable")
     cell, pts = cell[o], pts[o]
     starts = np.flatnonzero(np.r_[True, cell[1:] != cell[:-1]])
-    worst, over = 0.0, 0
-    for g in np.split(pts, starts[1:]):
-        if not (g[:, 1] * FACE_Y > 0.03).any():
-            continue
+    front, behind = [0.0, 0], [0.0, 0]
+    for g in np.split(pts, starts[1:]) if len(pts) else ():
+        side = front if (g[:, 1] * FACE_Y > 0.03).any() else behind
         d = float(np.linalg.norm(g[:, None] - g[None], axis=2).max())
-        worst, over = max(worst, d), over + (d > UV_FOLD_MM / 1000)
-    return worst, over
+        side[:] = max(side[0], d), side[1] + (d > UV_FOLD_MM / 1000)
+    return tuple(front), tuple(behind)
 
 
 def _uv_area(me, poly):
@@ -1631,13 +1636,14 @@ def check_paint(ck, head, eyeballs, tex, again, eye_arr, spec):
     ck.add("no face poly has zero UV area", zero == 0, f"{zero} zero-area polys")
     folds = _uv_folds(me)
     front = [f for f in folds if f[1] > 0.03]
-    worst, over = _texel_spread(me)
-    ck.add(f"UV folds: no front texel is shared by surface points over {UV_FOLD_MM} mm apart",
-           worst <= UV_FOLD_MM / 1000,
+    (worst, over), (worst_b, over_b) = _texel_spread(me)
+    ck.add(f"UV folds: no texel is shared by surface points over {UV_FOLD_MM} mm apart",
+           max(worst, worst_b) <= UV_FOLD_MM / 1000,
            f"{len(folds)} folded face triangles: {len(front)} on the front "
            f"({sum(f[2] > UV_FOLD_MM / 1000 for f in front)} over {UV_FOLD_MM} mm), {len(folds) - len(front)} "
            f"behind it (worst {max([f[2] for f in folds if f[1] <= 0.03], default=0.0) * 1000:.3f} mm); "
            f"front texels worst {worst * 1000:.3f} mm, {over} over; "
+           f"texels behind worst {worst_b * 1000:.3f} mm, {over_b} over; "
            f"relax moved {RES.uv_relax[0]} vertices in {RES.uv_relax[1]} pass{'' if RES.uv_relax[1] == 1 else 'es'}")
 
     size = tex["albedo"].shape[0]

@@ -1,16 +1,18 @@
 # Track: rigged-avatars
 
-**The head's UV folds are measured and relaxed (WI 2731, 2026-12-01):** the stylized head's UVs are a
-spherical projection, and where the surface turns past edge-on to its centre a face triangle folds over in UV
-and shares texels with surface points elsewhere. A new generator row counts the folded triangles and fails
-when a front texel is shared by points more than 0.5 mm apart. After the projection, a fold over 0.5 mm seeds
-a relax of the UVs of every front fold within 20 mm. Only the fox (5 vertices at its muzzle-tip lip) and the
+**The head's UV folds are measured and relaxed (WI 2731, 2026-12-01):** the stylized head's UVs are a spherical
+projection, and where the surface turns past edge-on to its centre a face triangle folds over in UV and shares
+texels with surface points elsewhere. A generator row counts the folded triangles and fails when a texel, on the
+front or behind it, is shared by points more than 0.5 mm apart. After the projection, a fold over 0.5 mm seeds a
+relax of the UVs of every front fold within 20 mm. Only the fox (5 vertices at its muzzle-tip lip) and the
 mushroom (20 at its mouth rim) are relaxed; the fox now passes position registration (0.30 mm-equivalent, was
-2.53), and the default head's rows, textures and UVs are unchanged. The lid-crease folds stay (under 0.3 mm),
-and so do the two at the crown and chin poles (13.6 mm, behind the front, where the default paints one
-colour), routed to WI 2870. `--negative-control uv-folded` skips the relax. An unknown `--negative-control` value,
-or a control whose precondition the character does not meet (a hair control without hair, `prop-on-chest` without a
-prop mesh, `uv-folded` without a fold to relax), is refused (WI 2880).
+2.53), and the relax leaves the default head's rows, textures and UVs unchanged. The lid-crease folds stay (under
+0.3 mm). The crown and chin poles have no longitude, so each face there gives the pole the mean `u` of its other
+two corners (WI 2870, 2026-12-16), and a pattern runs into the pole without smearing or folding. That changes
+every head's pole UVs, but not the default's textures. `--negative-control uv-folded` skips the relax, and
+`pole-folded` gives the poles one longitude again. An unknown `--negative-control` value, or a control whose
+precondition the character does not meet (a hair control without hair, `prop-on-chest` without a prop mesh,
+`uv-folded` without a fold to relax), is refused (WI 2880).
 
 **Clip sets from library clips (WI 2794, 2026-11-29):** [`clips/`](clips/README.md) retargets
 licence-recorded library clips onto MPFB 2's `game_engine` armature (built from MPFB's own rig file) with
