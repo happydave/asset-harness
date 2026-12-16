@@ -7,6 +7,14 @@
 # Arguments, and EXTRA (word-split, as WI 2579's launch.sh took it), go to main.py: WI 2579's VACE run needed
 # async offload and pinned memory off. Order: remove the old container, clear a dead container's lock, probe the
 # GPU, start; nothing starts when the probe fails.
+#
+# Fun-Control fp8 without a LoRA can give an all-black clip with the default memory settings (2 of 3 clips in WI 2850;
+# cause unknown). Until it is explained:
+#   - start with: funcontrol_container.sh --disable-pinned-memory --disable-async-offload
+#   - send one prompt per fresh container;
+#   - check that a clip is not black before using it.
+# Starting again removes the old container, so wait until its prompt has finished. If a prompt stalls, leave the
+# container alone: killing one that holds the GPU can wedge the host until a reboot.
 set -u
 
 NAME=${COMFYUI_NAME:-wi2579}

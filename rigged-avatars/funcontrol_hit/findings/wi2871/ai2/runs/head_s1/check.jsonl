@@ -1,0 +1,3 @@
+{"file": "head_s1_final_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -7.287, "max": 7.851, "sd": 1.9637}
+{"file": "head_s1_high_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -102.679, "max": 116.886, "sd": 16.8864}
+{"dir": "runs/head_s1", "clips": {"head_s1_regular": {"frames": 33, "sd_min": 29.63, "sd_max": 31.09}, "head_s1_tiled": {"frames": 33, "sd_min": 29.65, "sd_max": 31.08}}}

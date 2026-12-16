@@ -1,0 +1,3 @@
+preflight: removed a dead container's empty /home/notdave/wi1611/ComfyUI/user/comfyui.db.lock
+preflight: GPU probe passed (silu sum 802.9188232421875)
+36b35ff9ccd2ad7fd8276c7ee28794bbf4b9cb0f05c577c7d150dcab2fc94cea

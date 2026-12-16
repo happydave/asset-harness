@@ -1,0 +1,292 @@
+{
+ "tag": "encode",
+ "prompt_id": "16f9f7bb-c065-47a9-a37c-95e0cde1b30e",
+ "seconds": 30.5,
+ "graph": {
+  "2": {
+   "class_type": "VAELoader",
+   "inputs": {
+    "vae_name": "wan_2.1_vae.safetensors"
+   }
+  },
+  "100": {
+   "class_type": "LoadVideo",
+   "inputs": {
+    "file": "wi2871/chest.mp4"
+   }
+  },
+  "101": {
+   "class_type": "GetVideoComponents",
+   "inputs": {
+    "video": [
+     "100",
+     0
+    ]
+   }
+  },
+  "102": {
+   "class_type": "VAEEncode",
+   "inputs": {
+    "pixels": [
+     "101",
+     0
+    ],
+    "vae": [
+     "2",
+     0
+    ]
+   }
+  },
+  "103": {
+   "class_type": "VAEEncodeTiled",
+   "inputs": {
+    "pixels": [
+     "101",
+     0
+    ],
+    "vae": [
+     "2",
+     0
+    ],
+    "tile_size": 256,
+    "overlap": 64,
+    "temporal_size": 4096,
+    "temporal_overlap": 4
+   }
+  },
+  "104": {
+   "class_type": "SaveLatent",
+   "inputs": {
+    "samples": [
+     "102",
+     0
+    ],
+    "filename_prefix": "wi2871/enc_chest_regular"
+   }
+  },
+  "105": {
+   "class_type": "SaveLatent",
+   "inputs": {
+    "samples": [
+     "103",
+     0
+    ],
+    "filename_prefix": "wi2871/enc_chest_tiled"
+   }
+  },
+  "200": {
+   "class_type": "LoadVideo",
+   "inputs": {
+    "file": "wi2871/head.mp4"
+   }
+  },
+  "201": {
+   "class_type": "GetVideoComponents",
+   "inputs": {
+    "video": [
+     "200",
+     0
+    ]
+   }
+  },
+  "202": {
+   "class_type": "VAEEncode",
+   "inputs": {
+    "pixels": [
+     "201",
+     0
+    ],
+    "vae": [
+     "2",
+     0
+    ]
+   }
+  },
+  "203": {
+   "class_type": "VAEEncodeTiled",
+   "inputs": {
+    "pixels": [
+     "201",
+     0
+    ],
+    "vae": [
+     "2",
+     0
+    ],
+    "tile_size": 256,
+    "overlap": 64,
+    "temporal_size": 4096,
+    "temporal_overlap": 4
+   }
+  },
+  "204": {
+   "class_type": "SaveLatent",
+   "inputs": {
+    "samples": [
+     "202",
+     0
+    ],
+    "filename_prefix": "wi2871/enc_head_regular"
+   }
+  },
+  "205": {
+   "class_type": "SaveLatent",
+   "inputs": {
+    "samples": [
+     "203",
+     0
+    ],
+    "filename_prefix": "wi2871/enc_head_tiled"
+   }
+  },
+  "300": {
+   "class_type": "LoadVideo",
+   "inputs": {
+    "file": "wi2871/knock.mp4"
+   }
+  },
+  "301": {
+   "class_type": "GetVideoComponents",
+   "inputs": {
+    "video": [
+     "300",
+     0
+    ]
+   }
+  },
+  "302": {
+   "class_type": "VAEEncode",
+   "inputs": {
+    "pixels": [
+     "301",
+     0
+    ],
+    "vae": [
+     "2",
+     0
+    ]
+   }
+  },
+  "303": {
+   "class_type": "VAEEncodeTiled",
+   "inputs": {
+    "pixels": [
+     "301",
+     0
+    ],
+    "vae": [
+     "2",
+     0
+    ],
+    "tile_size": 256,
+    "overlap": 64,
+    "temporal_size": 4096,
+    "temporal_overlap": 4
+   }
+  },
+  "304": {
+   "class_type": "SaveLatent",
+   "inputs": {
+    "samples": [
+     "302",
+     0
+    ],
+    "filename_prefix": "wi2871/enc_knock_regular"
+   }
+  },
+  "305": {
+   "class_type": "SaveLatent",
+   "inputs": {
+    "samples": [
+     "303",
+     0
+    ],
+    "filename_prefix": "wi2871/enc_knock_tiled"
+   }
+  }
+ },
+ "status": {
+  "status_str": "success",
+  "completed": true,
+  "messages": [
+   [
+    "execution_start",
+    {
+     "prompt_id": "16f9f7bb-c065-47a9-a37c-95e0cde1b30e",
+     "timestamp": 1797416765464
+    }
+   ],
+   [
+    "execution_cached",
+    {
+     "nodes": [],
+     "prompt_id": "16f9f7bb-c065-47a9-a37c-95e0cde1b30e",
+     "timestamp": 1797416765467
+    }
+   ],
+   [
+    "execution_success",
+    {
+     "prompt_id": "16f9f7bb-c065-47a9-a37c-95e0cde1b30e",
+     "timestamp": 1797416795343
+    }
+   ]
+  ]
+ },
+ "outputs": {
+  "304": {
+   "latents": [
+    {
+     "filename": "enc_knock_regular_00001_.latent",
+     "subfolder": "wi2871",
+     "type": "output"
+    }
+   ]
+  },
+  "305": {
+   "latents": [
+    {
+     "filename": "enc_knock_tiled_00001_.latent",
+     "subfolder": "wi2871",
+     "type": "output"
+    }
+   ]
+  },
+  "205": {
+   "latents": [
+    {
+     "filename": "enc_head_tiled_00001_.latent",
+     "subfolder": "wi2871",
+     "type": "output"
+    }
+   ]
+  },
+  "204": {
+   "latents": [
+    {
+     "filename": "enc_head_regular_00001_.latent",
+     "subfolder": "wi2871",
+     "type": "output"
+    }
+   ]
+  },
+  "104": {
+   "latents": [
+    {
+     "filename": "enc_chest_regular_00001_.latent",
+     "subfolder": "wi2871",
+     "type": "output"
+    }
+   ]
+  },
+  "105": {
+   "latents": [
+    {
+     "filename": "enc_chest_tiled_00001_.latent",
+     "subfolder": "wi2871",
+     "type": "output"
+    }
+   ]
+  }
+ }
+}
