@@ -18,17 +18,23 @@ clips' head-back is the control's; `Hit_Head` goes head-back at 9–10, then for
 | `drive.py` | one Fun-Control clip per call: WI 2790's graph without its LoRA nodes, WI 2839's sampling, 33 f; refuses a graph with a LoRA or pose-estimator node |
 | `follow.py` | the generated figure's mask against the control mannequin's, over the control's motion window, with a frozen-pose null |
 | `post.sh` | on `ai`: fetch a clip from `ai2`, check frames, measure, follow, sheet |
+| `nan_split.py` | WI 2871: `drive.py`'s graph with both latents saved and two decodes, a check for non-finite values and black frames |
+| `nan_run.sh`, `nan_run_ai3.sh` | WI 2871: `nan_split.py` calls on `ai2`, one per fresh container behind guards, and on `ai3`, in a row in one temporary container |
 | `sheet_every.py`, `blind.py` | every-frame contact sheets; coded sheets and a key for a blind read |
 
-`drive.py` runs on `ai2` with `/opt/comfyui-env/bin/python` beside `video_fit/gen.py`. Run it against the host install
-(`/opt/comfyui` 0.22.0, the Fun-Control pair reached through `--extra-model-paths-config`), not the `wi1611` container:
-fp8 without a LoRA gave black clips there in 2 of 3 runs (WI 2871).
+`drive.py` runs on `ai2` with `/opt/comfyui-env/bin/python` beside `video_fit/gen.py`. WI 2850 ran it against the host
+install (`/opt/comfyui` 0.22.0, the Fun-Control pair reached through `--extra-model-paths-config`), because the `wi1611`
+container gave black clips in 2 of 3 runs. WI 2871 ran the same three cells in that container with pinned memory and
+async offload off and one prompt per fresh container, and had real frames in all three, one run each. The cause is
+unknown; [`funcontrol_container.sh`](../../tools/comfyui-container/funcontrol_container.sh)'s header says how to start it.
 
 `findings/` holds:
 - the controls' sheets and render reports;
 - run records (host and container), measures and every-frame sheets;
 - GIFs of the verdict cells;
 - the blind read and its key;
-- the servers' logs and scripts.
+- the servers' logs and scripts;
+- `wi2871/`: that item's run records, server logs and a sheet.
 
-The clips and control videos are mp4s in `findings/clips/`, on `ai` only (`*.mp4` is ignored).
+The clips and control videos are mp4s in `findings/clips/`, on `ai` only (`*.mp4` is ignored). So are WI 2871's
+frames and latents, in `findings/wi2871/frames-and-latents.zip`.

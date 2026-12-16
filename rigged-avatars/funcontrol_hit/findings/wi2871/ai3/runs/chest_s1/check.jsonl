@@ -1,0 +1,3 @@
+{"file": "chest_s1_final_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -7.208, "max": 7.826, "sd": 2.0039}
+{"file": "chest_s1_high_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -102.695, "max": 116.908, "sd": 16.8891}
+{"dir": "/opt/comfyui/output/wi2871", "clips": {"chest_s1_regular": {"frames": 33, "sd_min": 29.46, "sd_max": 31.51}, "chest_s1_tiled": {"frames": 33, "sd_min": 29.49, "sd_max": 31.48}}}

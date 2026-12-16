@@ -1,0 +1,769 @@
+{
+ "tag": "redecode_head_s1_final_00001_",
+ "prompt_id": "be8fe91c-4fb9-4388-a8fa-1dff77b7315a",
+ "seconds": 8.0,
+ "graph": {
+  "1": {
+   "class_type": "LoadLatent",
+   "inputs": {
+    "latent": "head_s1_final_00001_.latent"
+   }
+  },
+  "2": {
+   "class_type": "VAELoader",
+   "inputs": {
+    "vae_name": "wan_2.1_vae.safetensors"
+   }
+  },
+  "50": {
+   "class_type": "VAEDecode",
+   "inputs": {
+    "samples": [
+     "1",
+     0
+    ],
+    "vae": [
+     "2",
+     0
+    ]
+   }
+  },
+  "52": {
+   "class_type": "SaveImage",
+   "inputs": {
+    "images": [
+     "50",
+     0
+    ],
+    "filename_prefix": "wi2871/redecode_head_s1_final_00001__regular"
+   }
+  },
+  "70": {
+   "class_type": "VAEDecodeTiled",
+   "inputs": {
+    "samples": [
+     "1",
+     0
+    ],
+    "vae": [
+     "2",
+     0
+    ],
+    "tile_size": 256,
+    "overlap": 64,
+    "temporal_size": 4096,
+    "temporal_overlap": 4
+   }
+  },
+  "72": {
+   "class_type": "SaveImage",
+   "inputs": {
+    "images": [
+     "70",
+     0
+    ],
+    "filename_prefix": "wi2871/redecode_head_s1_final_00001__tiled"
+   }
+  }
+ },
+ "status": {
+  "status_str": "success",
+  "completed": true,
+  "messages": [
+   [
+    "execution_start",
+    {
+     "prompt_id": "be8fe91c-4fb9-4388-a8fa-1dff77b7315a",
+     "timestamp": 1797418438605
+    }
+   ],
+   [
+    "execution_cached",
+    {
+     "nodes": [
+      "2"
+     ],
+     "prompt_id": "be8fe91c-4fb9-4388-a8fa-1dff77b7315a",
+     "timestamp": 1797418438607
+    }
+   ],
+   [
+    "execution_success",
+    {
+     "prompt_id": "be8fe91c-4fb9-4388-a8fa-1dff77b7315a",
+     "timestamp": 1797418444775
+    }
+   ]
+  ]
+ },
+ "outputs": {
+  "52": {
+   "images": [
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00001_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00002_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00003_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00004_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00005_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00006_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00007_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00008_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00009_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00010_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00011_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00012_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00013_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00014_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00015_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00016_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00017_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00018_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00019_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00020_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00021_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00022_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00023_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00024_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00025_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00026_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00027_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00028_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00029_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00030_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00031_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00032_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__regular_00033_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    }
+   ]
+  },
+  "72": {
+   "images": [
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00001_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00002_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00003_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00004_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00005_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00006_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00007_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00008_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00009_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00010_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00011_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00012_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00013_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00014_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00015_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00016_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00017_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00018_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00019_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00020_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00021_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00022_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00023_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00024_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00025_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00026_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00027_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00028_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00029_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00030_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00031_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00032_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    },
+    {
+     "filename": "redecode_head_s1_final_00001__tiled_00033_.png",
+     "subfolder": "wi2871",
+     "type": "output",
+     "metadata": {
+      "kind": "image",
+      "width": 480,
+      "height": 832
+     }
+    }
+   ]
+  }
+ }
+}

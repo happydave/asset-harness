@@ -1,0 +1,7 @@
+2026-12-16 03:35:10 knock_s1: run --cell knock
+{"tag": "knock_s1", "seconds": 347.8, "ok": true, "finished": true}
+{"file": "knock_s1_final_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -7.768, "max": 8.446, "sd": 1.9531}
+{"file": "knock_s1_high_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -103.474, "max": 117.22, "sd": 16.8863}
+{"dir": "/home/notdave/wi2871/runs/knock_s1", "clips": {"knock_s1_regular": {"frames": 33, "sd_min": 20.37, "sd_max": 24.22}, "knock_s1_tiled": {"frames": 33, "sd_min": 20.37, "sd_max": 24.21}}}
+[1m[33m[WARNING][0m Warning: Ran out of memory when regular VAE decoding, retrying with tiled VAE decoding.
+2026-12-16 03:41:20 LIST DONE

@@ -1,0 +1,3 @@
+{"file": "knock_s1_final_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -7.966, "max": 8.581, "sd": 1.9641}
+{"file": "knock_s1_high_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -103.424, "max": 117.28, "sd": 16.886}
+{"dir": "/opt/comfyui/output/wi2871", "clips": {"knock_s1_regular": {"frames": 33, "sd_min": 20.86, "sd_max": 24.46}, "knock_s1_tiled": {"frames": 33, "sd_min": 20.85, "sd_max": 24.44}}}

@@ -1,0 +1,39 @@
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model storage policy: fast_disk=False paths=['/opt/comfyui/models/vae/wan_2.1_vae.safetensors']
+[32m[INFO][0m Using pytorch attention in VAE
+[32m[INFO][0m Using pytorch attention in VAE
+[32m[INFO][0m VAE load device: cuda:0, offload device: cpu, dtype: torch.bfloat16
+[32m[INFO][0m Found quantization metadata version 1
+[32m[INFO][0m Using MixedPrecisionOps for text encoder
+[32m[INFO][0m Model storage policy: fast_disk=False paths=['/opt/comfyui/models/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors']
+[32m[INFO][0m CLIP/text encoder model load device: cuda:0, offload device: cpu, current: cpu, dtype: torch.float16
+[32m[INFO][0m Requested to load WanTEModel
+[32m[INFO][0m Model WanTEModel prepared for dynamic VRAM loading. 6419MB Staged. 0 patches attached. Force pre-loaded 73 weights: 488 KB.
+[32m[INFO][0m Model WanTEModel prepared for dynamic VRAM loading. 6419MB Staged. 0 patches attached. Force pre-loaded 73 weights: 488 KB.
+[32m[INFO][0m Requested to load WanVAE
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m Found quantization metadata version 1
+[32m[INFO][0m Detected mixed precision quantization
+[32m[INFO][0m Using mixed precision operations
+[32m[INFO][0m Native ops: float8_e4m3fn, float8_e5m2, convrot_w4a4, asym_w4a8_int8, mxfp8, nvfp4, int8_tensorwise, w6a8_int8 
+[32m[INFO][0m model weight dtype torch.float16, manual cast: torch.float16
+[32m[INFO][0m model_type FLOW
+[32m[INFO][0m Model storage policy: fast_disk=False paths=['/opt/comfyui/models/diffusion_models/wan2.2_fun_control_high_noise_14B_fp8_scaled.safetensors']
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13632MB Staged. 0 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/8 [00:00<?, ?it/s]  0%|          | 0/8 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/8 [00:04<?, ?it/s,  Model Initialization complete!  ] 12%|█▎        | 1/8 [00:04<00:31,  4.49s/it,  Model Initialization complete!  ] 12%|█▎        | 1/8 [00:05<00:31,  4.49s/it]                                    25%|██▌       | 2/8 [00:05<00:16,  2.71s/it] 38%|███▊      | 3/8 [00:09<00:19,  3.94s/it] 50%|█████     | 4/8 [00:13<00:15,  3.95s/it] 62%|██████▎   | 5/8 [00:17<00:11,  3.95s/it] 75%|███████▌  | 6/8 [00:21<00:07,  3.96s/it] 88%|████████▊ | 7/8 [00:25<00:03,  3.96s/it]100%|██████████| 8/8 [00:29<00:00,  3.96s/it]100%|██████████| 8/8 [00:29<00:00,  3.64s/it]
+[32m[INFO][0m Found quantization metadata version 1
+[32m[INFO][0m Detected mixed precision quantization
+[32m[INFO][0m Using mixed precision operations
+[32m[INFO][0m Native ops: float8_e4m3fn, float8_e5m2, convrot_w4a4, asym_w4a8_int8, mxfp8, nvfp4, int8_tensorwise, w6a8_int8 
+[32m[INFO][0m model weight dtype torch.float16, manual cast: torch.float16
+[32m[INFO][0m model_type FLOW
+[32m[INFO][0m Model storage policy: fast_disk=False paths=['/opt/comfyui/models/diffusion_models/wan2.2_fun_control_low_noise_14B_fp8_scaled.safetensors']
+[32m[INFO][0m Requested to load WAN21
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13632MB Staged. 0 patches attached. Force pre-loaded 160 weights: 1603 KB.
+  0%|          | 0/12 [00:00<?, ?it/s]  0%|          | 0/12 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/12 [00:04<?, ?it/s,  Model Initialization complete!  ]  8%|▊         | 1/12 [00:04<00:54,  5.00s/it,  Model Initialization complete!  ]  8%|▊         | 1/12 [00:04<00:54,  5.00s/it]                                    17%|█▋        | 2/12 [00:04<00:21,  2.16s/it] 25%|██▌       | 3/12 [00:08<00:35,  3.97s/it] 33%|███▎      | 4/12 [00:12<00:31,  3.97s/it] 42%|████▏     | 5/12 [00:16<00:27,  3.97s/it] 50%|█████     | 6/12 [00:20<00:23,  3.99s/it] 58%|█████▊    | 7/12 [00:24<00:19,  3.98s/it] 67%|██████▋   | 8/12 [00:28<00:15,  3.98s/it] 75%|███████▌  | 9/12 [00:32<00:11,  3.99s/it] 83%|████████▎ | 10/12 [00:36<00:07,  3.99s/it] 92%|█████████▏| 11/12 [00:40<00:03,  3.98s/it]100%|██████████| 12/12 [00:44<00:00,  3.98s/it]100%|██████████| 12/12 [00:44<00:00,  3.68s/it]
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m [32mPrompt executed in 99.11 seconds[0m
+[32m[INFO][0m ComfyUI is developed by Comfy Org. We also offer commercial products to deploy ComfyUI as scalable cloud endpoints. Visit platform.comfy.org/ascii-job for more information.

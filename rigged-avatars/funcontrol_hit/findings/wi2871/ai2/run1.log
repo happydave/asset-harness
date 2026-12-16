@@ -1,0 +1,12 @@
+2026-12-16 03:25:56 encode: encode
+{"tag": "encode", "seconds": 30.5, "ok": true, "finished": true}
+{"file": "enc_chest_regular_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -8.0, "max": 9.25, "sd": 3.5492}
+{"file": "enc_chest_tiled_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -8.007, "max": 9.25, "sd": 3.5419}
+{"file": "enc_head_regular_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -7.812, "max": 9.125, "sd": 3.5495}
+{"file": "enc_head_tiled_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -7.83, "max": 9.125, "sd": 3.5426}
+{"file": "enc_knock_regular_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -8.062, "max": 9.75, "sd": 3.5891}
+{"file": "enc_knock_tiled_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -8.062, "max": 9.688, "sd": 3.583}
+{"dir": "/home/notdave/wi2871/runs/encode", "clips": {}}
+2026-12-16 03:26:39 head_s1: run --cell head
+{"tag": "head_s1", "seconds": 330.8, "ok": true, "finished": true}
+2026-12-16 03:32:29 STOP: head_s1: a model loaded partially

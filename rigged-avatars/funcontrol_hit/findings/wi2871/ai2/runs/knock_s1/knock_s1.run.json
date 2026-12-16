@@ -1,0 +1,641 @@
+{
+ "tag": "knock_s1",
+ "prompt_id": "fd3bf149-24a5-4339-91ad-ae772b6ec023",
+ "seconds": 347.8,
+ "graph": {
+  "1": {
+   "class_type": "CLIPLoader",
+   "inputs": {
+    "clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors",
+    "type": "wan",
+    "device": "default"
+   }
+  },
+  "2": {
+   "class_type": "VAELoader",
+   "inputs": {
+    "vae_name": "wan_2.1_vae.safetensors"
+   }
+  },
+  "3": {
+   "class_type": "CLIPTextEncode",
+   "inputs": {
+    "clip": [
+     "1",
+     0
+    ],
+    "text": "The fighter in a boxing guard is struck hard and knocked off their feet, thrown backward and landing flat on the ground. Side view, full body in frame, the camera is completely static, plain flat green background, even lighting."
+   }
+  },
+  "4": {
+   "class_type": "CLIPTextEncode",
+   "inputs": {
+    "clip": [
+     "1",
+     0
+    ],
+    "text": "\u8272\u8c03\u8273\u4e3d\uff0c\u8fc7\u66dd\uff0c\u9759\u6001\uff0c\u7ec6\u8282\u6a21\u7cca\u4e0d\u6e05\uff0c\u5b57\u5e55\uff0c\u98ce\u683c\uff0c\u4f5c\u54c1\uff0c\u753b\u4f5c\uff0c\u753b\u9762\uff0c\u9759\u6b62\uff0c\u6574\u4f53\u53d1\u7070\uff0c\u6700\u5dee\u8d28\u91cf\uff0c\u4f4e\u8d28\u91cf\uff0cJPEG\u538b\u7f29\u6b8b\u7559\uff0c\u4e11\u964b\u7684\uff0c\u6b8b\u7f3a\u7684\uff0c\u591a\u4f59\u7684\u624b\u6307\uff0c\u753b\u5f97\u4e0d\u597d\u7684\u624b\u90e8\uff0c\u753b\u5f97\u4e0d\u597d\u7684\u8138\u90e8\uff0c\u7578\u5f62\u7684\uff0c\u6bc1\u5bb9\u7684\uff0c\u5f62\u6001\u7578\u5f62\u7684\u80a2\u4f53\uff0c\u624b\u6307\u878d\u5408\uff0c\u9759\u6b62\u4e0d\u52a8\u7684\u753b\u9762\uff0c\u6742\u4e71\u7684\u80cc\u666f\uff0c\u4e09\u6761\u817f\uff0c\u80cc\u666f\u4eba\u5f88\u591a\uff0c\u5012\u7740\u8d70, camera movement, camera pan, zoom, cut, scene change, extra person, background change, shadow, floor texture"
+   }
+  },
+  "10": {
+   "class_type": "UNETLoader",
+   "inputs": {
+    "unet_name": "wan2.2_fun_control_high_noise_14B_fp8_scaled.safetensors",
+    "weight_dtype": "default"
+   }
+  },
+  "20": {
+   "class_type": "UNETLoader",
+   "inputs": {
+    "unet_name": "wan2.2_fun_control_low_noise_14B_fp8_scaled.safetensors",
+    "weight_dtype": "default"
+   }
+  },
+  "12": {
+   "class_type": "ModelSamplingSD3",
+   "inputs": {
+    "model": [
+     "10",
+     0
+    ],
+    "shift": 5.0
+   }
+  },
+  "22": {
+   "class_type": "ModelSamplingSD3",
+   "inputs": {
+    "model": [
+     "20",
+     0
+    ],
+    "shift": 5.0
+   }
+  },
+  "5": {
+   "class_type": "LoadImage",
+   "inputs": {
+    "image": "wi2871/guard_s4.png"
+   }
+  },
+  "6": {
+   "class_type": "LoadVideo",
+   "inputs": {
+    "file": "wi2871/knock.mp4"
+   }
+  },
+  "61": {
+   "class_type": "GetVideoComponents",
+   "inputs": {
+    "video": [
+     "6",
+     0
+    ]
+   }
+  },
+  "30": {
+   "class_type": "Wan22FunControlToVideo",
+   "inputs": {
+    "positive": [
+     "3",
+     0
+    ],
+    "negative": [
+     "4",
+     0
+    ],
+    "vae": [
+     "2",
+     0
+    ],
+    "width": 480,
+    "height": 832,
+    "length": 33,
+    "batch_size": 1,
+    "ref_image": [
+     "5",
+     0
+    ],
+    "control_video": [
+     "61",
+     0
+    ]
+   }
+  },
+  "40": {
+   "class_type": "KSamplerAdvanced",
+   "inputs": {
+    "noise_seed": 1,
+    "steps": 20,
+    "cfg": 3.5,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "positive": [
+     "30",
+     0
+    ],
+    "negative": [
+     "30",
+     1
+    ],
+    "model": [
+     "12",
+     0
+    ],
+    "add_noise": "enable",
+    "latent_image": [
+     "30",
+     2
+    ],
+    "start_at_step": 0,
+    "end_at_step": 8,
+    "return_with_leftover_noise": "enable"
+   }
+  },
+  "41": {
+   "class_type": "KSamplerAdvanced",
+   "inputs": {
+    "noise_seed": 1,
+    "steps": 20,
+    "cfg": 3.5,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "positive": [
+     "30",
+     0
+    ],
+    "negative": [
+     "30",
+     1
+    ],
+    "model": [
+     "22",
+     0
+    ],
+    "add_noise": "disable",
+    "latent_image": [
+     "40",
+     0
+    ],
+    "start_at_step": 8,
+    "end_at_step": 20,
+    "return_with_leftover_noise": "disable"
+   }
+  },
+  "50": {
+   "class_type": "VAEDecode",
+   "inputs": {
+    "samples": [
+     "41",
+     0
+    ],
+    "vae": [
+     "2",
+     0
+    ]
+   }
+  },
+  "52": {
+   "class_type": "SaveImage",
+   "inputs": {
+    "images": [
+     "50",
+     0
+    ],
+    "filename_prefix": "wi2871/knock_s1_regular"
+   }
+  },
+  "60": {
+   "class_type": "SaveLatent",
+   "inputs": {
+    "samples": [
+     "40",
+     0
+    ],
+    "filename_prefix": "wi2871/knock_s1_high"
+   }
+  },
+  "62": {
+   "class_type": "SaveLatent",
+   "inputs": {
+    "samples": [
+     "41",
+     0
+    ],
+    "filename_prefix": "wi2871/knock_s1_final"
+   }
+  },
+  "70": {
+   "class_type": "VAEDecodeTiled",
+   "inputs": {
+    "samples": [
+     "41",
+     0
+    ],
+    "vae": [
+     "2",
+     0
+    ],
+    "tile_size": 256,
+    "overlap": 64,
+    "temporal_size": 4096,
+    "temporal_overlap": 4
+   }
+  },
+  "72": {
+   "class_type": "SaveImage",
+   "inputs": {
+    "images": [
+     "70",
+     0
+    ],
+    "filename_prefix": "wi2871/knock_s1_tiled"
+   }
+  }
+ },
+ "status": {
+  "status_str": "success",
+  "completed": true,
+  "messages": [
+   [
+    "execution_start",
+    {
+     "prompt_id": "fd3bf149-24a5-4339-91ad-ae772b6ec023",
+     "timestamp": 1797417330891
+    }
+   ],
+   [
+    "execution_cached",
+    {
+     "nodes": [],
+     "prompt_id": "fd3bf149-24a5-4339-91ad-ae772b6ec023",
+     "timestamp": 1797417330898
+    }
+   ],
+   [
+    "execution_success",
+    {
+     "prompt_id": "fd3bf149-24a5-4339-91ad-ae772b6ec023",
+     "timestamp": 1797417677221
+    }
+   ]
+  ]
+ },
+ "outputs": {
+  "60": {
+   "latents": [
+    {
+     "filename": "knock_s1_high_00001_.latent",
+     "subfolder": "wi2871",
+     "type": "output"
+    }
+   ]
+  },
+  "62": {
+   "latents": [
+    {
+     "filename": "knock_s1_final_00001_.latent",
+     "subfolder": "wi2871",
+     "type": "output"
+    }
+   ]
+  },
+  "52": {
+   "images": [
+    {
+     "filename": "knock_s1_regular_00001_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00002_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00003_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00004_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00005_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00006_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00007_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00008_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00009_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00010_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00011_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00012_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00013_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00014_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00015_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00016_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00017_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00018_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00019_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00020_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00021_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00022_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00023_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00024_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00025_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00026_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00027_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00028_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00029_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00030_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00031_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00032_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_regular_00033_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    }
+   ]
+  },
+  "72": {
+   "images": [
+    {
+     "filename": "knock_s1_tiled_00001_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00002_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00003_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00004_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00005_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00006_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00007_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00008_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00009_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00010_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00011_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00012_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00013_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00014_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00015_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00016_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00017_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00018_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00019_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00020_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00021_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00022_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00023_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00024_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00025_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00026_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00027_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00028_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00029_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00030_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00031_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00032_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    },
+    {
+     "filename": "knock_s1_tiled_00033_.png",
+     "subfolder": "wi2871",
+     "type": "output"
+    }
+   ]
+  }
+ }
+}

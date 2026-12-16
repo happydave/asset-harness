@@ -1,0 +1,78 @@
+2026-12-16 03:49:17 chest_s1: run --cell chest
+{"tag": "chest_s1", "seconds": 100.1, "ok": true, "finished": true}
+{"file": "chest_s1_final_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -7.208, "max": 7.826, "sd": 2.0039}
+{"file": "chest_s1_high_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -102.695, "max": 116.908, "sd": 16.8891}
+{"dir": "/opt/comfyui/output/wi2871", "clips": {"chest_s1_regular": {"frames": 33, "sd_min": 29.46, "sd_max": 31.51}, "chest_s1_tiled": {"frames": 33, "sd_min": 29.49, "sd_max": 31.48}}}
+[32m[INFO][0m Model WanTEModel prepared for dynamic VRAM loading. 6419MB Staged. 0 patches attached. Force pre-loaded 73 weights: 488 KB.
+[32m[INFO][0m Model WanTEModel prepared for dynamic VRAM loading. 6419MB Staged. 0 patches attached. Force pre-loaded 73 weights: 488 KB.
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13632MB Staged. 0 patches attached. Force pre-loaded 160 weights: 1603 KB.
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13632MB Staged. 0 patches attached. Force pre-loaded 160 weights: 1603 KB.
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+2026-12-16 03:50:59 head_s1: run --cell head
+{"tag": "head_s1", "seconds": 88.1, "ok": true, "finished": true}
+{"file": "head_s1_final_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -7.281, "max": 8.022, "sd": 1.9676}
+{"file": "head_s1_high_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -102.939, "max": 116.873, "sd": 16.8863}
+{"dir": "/opt/comfyui/output/wi2871", "clips": {"head_s1_regular": {"frames": 33, "sd_min": 29.86, "sd_max": 31.54}, "head_s1_tiled": {"frames": 33, "sd_min": 29.88, "sd_max": 31.56}}}
+[32m[INFO][0m Model WanTEModel prepared for dynamic VRAM loading. 6419MB Staged. 0 patches attached. Force pre-loaded 73 weights: 488 KB.
+[32m[INFO][0m 0 models unloaded.
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m 0 models unloaded.
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13632MB Staged. 0 patches attached. Force pre-loaded 160 weights: 1603 KB.
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13632MB Staged. 0 patches attached. Force pre-loaded 160 weights: 1603 KB.
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+2026-12-16 03:52:29 knock_s1: run --cell knock
+{"tag": "knock_s1", "seconds": 88.0, "ok": true, "finished": true}
+{"file": "knock_s1_final_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -7.966, "max": 8.581, "sd": 1.9641}
+{"file": "knock_s1_high_00001_.latent", "shape": [1, 16, 9, 104, 60], "values": 898560, "nonfinite": 0, "min": -103.424, "max": 117.28, "sd": 16.886}
+{"dir": "/opt/comfyui/output/wi2871", "clips": {"knock_s1_regular": {"frames": 33, "sd_min": 20.86, "sd_max": 24.46}, "knock_s1_tiled": {"frames": 33, "sd_min": 20.85, "sd_max": 24.44}}}
+[32m[INFO][0m Model WanTEModel prepared for dynamic VRAM loading. 6419MB Staged. 0 patches attached. Force pre-loaded 73 weights: 488 KB.
+[32m[INFO][0m 0 models unloaded.
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m 0 models unloaded.
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13632MB Staged. 0 patches attached. Force pre-loaded 160 weights: 1603 KB.
+[32m[INFO][0m Model WAN21 prepared for dynamic VRAM loading. 13632MB Staged. 0 patches attached. Force pre-loaded 160 weights: 1603 KB.
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+2026-12-16 03:53:58 LIST DONE
+2026-12-16 03:53:58 redec_head: decode --latent head_s1_final_00001_.latent
+{"tag": "redecode_head_s1_final_00001_", "seconds": 8.0, "ok": true, "finished": true}
+Traceback (most recent call last):
+  File "/wi2871code/nan_split.py", line 160, in <module>
+    main()
+  File "/wi2871code/nan_split.py", line 146, in main
+    print(json.dumps(check(p)))
+                     ^^^^^^^^
+  File "/wi2871code/nan_split.py", line 117, in check
+    t = load_file(str(path))["latent_tensor"].float()
+        ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/safetensors/torch.py", line 359, in load_file
+    with safe_open(filename, framework="pt", device=device, backend=backend) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: No such file or directory: /opt/comfyui/output/wi2871/*.latent
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+2026-12-16 03:54:07 redec_knock: decode --latent knock_s1_final_00001_.latent
+{"tag": "redecode_knock_s1_final_00001_", "seconds": 6.0, "ok": true, "finished": true}
+Traceback (most recent call last):
+  File "/wi2871code/nan_split.py", line 160, in <module>
+    main()
+  File "/wi2871code/nan_split.py", line 146, in main
+    print(json.dumps(check(p)))
+                     ^^^^^^^^
+  File "/wi2871code/nan_split.py", line 117, in check
+    t = load_file(str(path))["latent_tensor"].float()
+        ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/safetensors/torch.py", line 359, in load_file
+    with safe_open(filename, framework="pt", device=device, backend=backend) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: No such file or directory: /opt/comfyui/output/wi2871/*.latent
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+[32m[INFO][0m Model WanVAE prepared for dynamic VRAM loading. 241MB Staged. 0 patches attached. Force pre-loaded 60 weights: 61 KB.
+2026-12-16 03:54:14 LIST DONE
+ALL-ENDED
