@@ -32,6 +32,39 @@ from safety import may_write, may_write_file, may_write_under
 from vendor.comfy_sprite_lab import palette as palettes
 
 
+def _has_duration(fps):
+    return fps > 0 and math.isfinite(1000 / fps) and round(1000 / fps) >= 1
+
+
+# Each float flag's range, and the condition a finite value must meet to be in it.
+FLOAT_RANGES = {
+    "--target-height": ("a finite number, 1 or more", lambda v: v >= 1),
+    "--hold": ("a finite number", lambda v: True),
+    "--merge": ("a finite number", lambda v: True),
+    "--fps": ("a finite number above 0 and below 2000 (a frame lasts 1000 / fps ms, rounded: a finite 1 or more)",
+              _has_duration),
+    "--tau": ("a finite number, 0 or more", lambda v: v >= 0),
+}
+
+
+def float_refusal(flag, v):
+    """Why `flag` cannot take the float `v`, or None when it can."""
+    wanted, in_range = FLOAT_RANGES[flag]
+    return None if math.isfinite(v) and in_range(v) else f"must be {wanted}"
+
+
+def _float_arg(ap, flag, **kw):
+    """A float option refused while parsing, so no command starts with a value it cannot use."""
+    def parse(text):
+        v = float(text)
+        reason = float_refusal(flag, v)
+        if reason:
+            raise argparse.ArgumentTypeError(f"{text}: {reason}")
+        return v
+    parse.__name__ = "float"                  # argparse prints it for a word that is not a number
+    ap.add_argument(flag, type=parse, **kw)
+
+
 def _key_args(ap):
     ap.add_argument("--key", default="magenta", choices=sorted(matte.KEYS))
     ap.add_argument("--loose", type=int, default=35, help="loose band: key excess removed where border-connected")
@@ -292,7 +325,7 @@ def parser():
     s.set_defaults(func=cmd_cycle)
 
     s = sub.add_parser("profile"); s.add_argument("anchor"); s.add_argument("out"); _key_args(s)
-    s.add_argument("--despill", type=int, default=2); s.add_argument("--target-height", type=float, required=True)
+    s.add_argument("--despill", type=int, default=2); _float_arg(s, "--target-height", required=True)
     s.set_defaults(func=cmd_profile)
 
     s = sub.add_parser("register"); s.add_argument("clip"); s.add_argument("out"); s.add_argument("--profile", required=True)
@@ -301,28 +334,28 @@ def parser():
     s.set_defaults(func=cmd_register)
 
     s = sub.add_parser("finish"); s.add_argument("clip"); s.add_argument("out"); _key_args(s); _down_args(s)
-    s.add_argument("--palette"); s.add_argument("--hold", type=float, default=0.02); s.set_defaults(func=cmd_finish)
+    s.add_argument("--palette"); _float_arg(s, "--hold", default=0.02); s.set_defaults(func=cmd_finish)
 
     s = sub.add_parser("palette"); s.add_argument("out"); s.add_argument("clips", nargs="+")
-    s.add_argument("--colors", type=int, default=32); s.add_argument("--merge", type=float, default=0.04)
+    s.add_argument("--colors", type=int, default=32); _float_arg(s, "--merge", default=0.04)
     s.set_defaults(func=cmd_palette)
 
     s = sub.add_parser("atlas"); s.add_argument("out"); s.add_argument("name"); s.add_argument("clips", nargs="+")
-    s.add_argument("--names"); s.add_argument("--fps", type=float, default=10); s.add_argument("--palette")
+    s.add_argument("--names"); _float_arg(s, "--fps", default=10); s.add_argument("--palette")
     s.set_defaults(func=cmd_atlas)
 
     s = sub.add_parser("qc"); s.add_argument("clip"); s.add_argument("--anchor"); _key_args(s)
     s.add_argument("--despill", type=int, default=2); s.add_argument("--one-shot", action="store_true")
-    s.add_argument("--period", type=int); s.add_argument("--tau", type=float, default=0.08); s.set_defaults(func=cmd_qc)
+    s.add_argument("--period", type=int); _float_arg(s, "--tau", default=0.08); s.set_defaults(func=cmd_qc)
 
     s = sub.add_parser("run"); s.add_argument("clip"); s.add_argument("out"); _key_args(s); _down_args(s)
     s.add_argument("--despill", type=int, default=2); s.add_argument("--frames", type=int, default=8)
     s.add_argument("--one-shot", action="store_true"); s.add_argument("--view", default="side", choices=sorted(cycle.SIGNALS))
     s.add_argument("--mode", choices=["foot", "head"], help="default: foot for side views, head for front and back")
-    s.add_argument("--profile"); s.add_argument("--anchor"); s.add_argument("--target-height", type=float)
-    s.add_argument("--palette"); s.add_argument("--hold", type=float, default=0.02)
-    s.add_argument("--colors", type=int, default=32); s.add_argument("--merge", type=float, default=0.04)
-    s.add_argument("--fps", type=float, default=10); s.add_argument("--tau", type=float, default=0.08)
+    s.add_argument("--profile"); s.add_argument("--anchor"); _float_arg(s, "--target-height")
+    s.add_argument("--palette"); _float_arg(s, "--hold", default=0.02)
+    s.add_argument("--colors", type=int, default=32); _float_arg(s, "--merge", default=0.04)
+    _float_arg(s, "--fps", default=10); _float_arg(s, "--tau", default=0.08)
     s.add_argument("--period", type=int, help="use this loop period instead of searching for one")
     s.add_argument("--margin", type=int, help="transparent px added left and right before registering")
     s.add_argument("--name"); s.set_defaults(func=cmd_run)

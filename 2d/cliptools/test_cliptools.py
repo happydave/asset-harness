@@ -5,6 +5,7 @@
 
 Exits 0 when every check passes, 1 otherwise. Fixtures are synthetic and built in a temporary folder.
 """
+import argparse
 import hashlib
 import json
 import math
@@ -1782,6 +1783,119 @@ def test_refusal_rounding():
     del cliptools
 
 
+FLOAT_FLAGS = {("profile", "--target-height"), ("run", "--target-height"), ("finish", "--hold"), ("run", "--hold"),
+               ("palette", "--merge"), ("run", "--merge"), ("atlas", "--fps"), ("run", "--fps"), ("qc", "--tau"),
+               ("run", "--tau")}
+
+
+def test_float_refusal():
+    """The predicate at each range's edges, and a walk over the parser for a float flag that skips it."""
+    import cliptools
+    big = sys.float_info.max
+    rows = {"--target-height": ([math.nextafter(1, 0), 0.0, -1.0], [1.0, big]),
+            "--fps": ([0.0, -0.0, -1e-9, 5.5e-306, 2000.0, big], [5.6e-306, 10.0, 1999.0, 1999.9999999999998]),
+            "--tau": ([-1e-9], [0.0, -0.0, big]),
+            "--hold": ([], [-1.0, 0.0, big]),
+            "--merge": ([], [-1.0, 0.0, big])}
+    for flag, (refused, accepted) in rows.items():
+        for v in (math.inf, -math.inf, math.nan, *refused, *accepted):
+            try:
+                got = cliptools.float_refusal(flag, v)
+            except Exception as e:  # noqa: BLE001
+                got = e
+            want = v in accepted
+            check(f"float: {flag} {v!r} is {'accepted' if want else 'refused'}",
+                  got is None if want else isinstance(got, str), got)
+
+    subs = next(a for a in cliptools.parser()._actions if isinstance(a.choices, dict)).choices
+    found, loose = set(), []
+    for cmd, sub in subs.items():
+        for a in sub._actions:
+            try:
+                if a.type is None or not isinstance(a.type("10"), float):
+                    continue
+            except Exception:  # noqa: BLE001
+                continue
+            found.add((cmd, a.option_strings[0]))
+            try:
+                a.type("nan"); loose.append((cmd, a.option_strings[0]))
+            except argparse.ArgumentTypeError:
+                pass
+    check("float: the parser's float flags are the ones tested here", found == FLOAT_FLAGS, sorted(found ^ FLOAT_FLAGS))
+    check("float: every float flag of the parser refuses nan", found and not loose, loose)
+
+
+def test_float_flags_cli(tmp):
+    """Each float flag of each command: non-finite and out-of-range values end at parsing, with nothing written."""
+    tmp = tmp / "floats"; tmp.mkdir()
+    clip = synthetic_clip(tmp / "clip")
+    anchor = tmp / "anchors" / "start.png"; anchor.parent.mkdir(); Image.open(clip / "f_0.png").save(anchor)
+    k8 = ("--kcentroid", 8, "--frames", 6)
+    base, matted = tmp / "base", tmp / "matted"
+    ok = [cli("run", clip, base, "--anchor", anchor, "--target-height", 144, *k8).returncode, cli("matte", clip, matted).returncode]
+    check("floats cli: the inputs are made", ok == [0, 0], ok)
+    pal, frames = base / "palette.json", base / "frames"
+    run = lambda o: ("run", clip, o / "r", "--anchor", anchor, *k8)
+    run_h = lambda o: (*run(o), "--target-height", 144)
+    cmds = {("profile", "--target-height"): (lambda o: ("profile", anchor, o / "p.json"), 144, "1 or more"),
+            ("run", "--target-height"): (run, 144, "1 or more"),
+            ("finish", "--hold"): (lambda o: ("finish", clip, o / "f", "--kcentroid", 8, "--palette", pal), 0.02, "a finite number"),
+            ("run", "--hold"): (run_h, 0.02, "a finite number"),
+            ("palette", "--merge"): (lambda o: ("palette", o / "p.json", frames), 0.04, "a finite number"),
+            ("run", "--merge"): (run_h, 0.04, "a finite number"),
+            ("atlas", "--fps"): (lambda o: ("atlas", o / "a", "x", frames), 10, "below 2000"),
+            ("run", "--fps"): (run_h, 10, "below 2000"),
+            ("qc", "--tau"): (lambda o: ("qc", matted, "--anchor", anchor), 0.08, "0 or more"),
+            ("run", "--tau"): (run_h, 0.08, "0 or more")}
+    check("floats cli: every float flag has a command here", set(cmds) == FLOAT_FLAGS)
+    n = 0
+
+    def call(args):
+        nonlocal n
+        n += 1
+        o = tmp / f"o{n}"; o.mkdir()
+        try:
+            return o, subprocess.run([sys.executable, str(HERE / "cliptools.py"), *map(str, args(o))], capture_output=True,
+                                     text=True, timeout=60)
+        except subprocess.TimeoutExpired:
+            return o, subprocess.CompletedProcess([], "timeout", "", "")
+
+    def refused(name, args, flag, text, wanted):
+        o, r = call(lambda o: (*args(o), f"{flag}={text}"))
+        check(name, r.returncode == 2 and f"argument {flag}: {text}: must be" in r.stderr and wanted in r.stderr
+              and "Traceback" not in r.stderr and r.stdout == "" and not list(o.iterdir()),
+              (r.returncode, sorted(p.name for p in o.iterdir()), r.stderr.strip()[-160:]))
+
+    bounds = {"--target-height": ("0.99", "0"), "--fps": ("2000", "0", "-1"), "--tau": ("-1e-9",)}
+    for (cmd, flag), (args, plain, wanted) in cmds.items():
+        o, r = call(lambda o: (*args(o), f"{flag}={plain}"))
+        check(f"floats cli: {cmd} {flag}={plain} is accepted", r.returncode == 0 and (cmd == "qc" or any(o.iterdir())),
+              r.stderr.strip()[-160:])
+        for text in ("inf", "-inf", "nan", *bounds.get(flag, ())):
+            refused(f"floats cli: {cmd} {flag}={text} is refused at parsing", args, flag, text, wanted)
+
+    o, r = call(lambda o: ("profile", anchor, o / "p.json", "--target-height=1"))
+    check("floats cli: profile --target-height=1 is accepted", r.returncode == 0 and (o / "p.json").is_file(), r.stderr[-160:])
+    o, r = call(lambda o: (*run(o), "--target-height=1"))
+    check("floats cli: run --target-height=1 passes the parser (the matte then finds no figure)", r.returncode == 2
+          and "argument" not in r.stderr and "cleared the whole frame" in r.stderr, r.stderr.strip()[-160:])
+    for cmd, sheet in (("atlas", "a/x.json"), ("run", "r/clip.json")):
+        o, r = call(lambda o: (*cmds[cmd, "--fps"][0](o), "--fps=1999"))
+        dur = {f["duration"] for f in json.loads((o / sheet).read_text())["frames"].values()} if (o / sheet).is_file() else None
+        check(f"floats cli: {cmd} --fps=1999 is accepted, 1 ms a frame", r.returncode == 0 and dur == {1}, (dur, r.stderr[-160:]))
+    for cmd in ("qc", "run"):
+        o, r = call(lambda o: (*cmds[cmd, "--tau"][0](o), "--tau=0"))
+        check(f"floats cli: {cmd} --tau=0 is accepted", r.returncode == 0, r.stderr[-160:])
+
+    atlas_args = cmds["atlas", "--fps"][0]
+    refused("floats cli: a number too large for a float is refused as typed", atlas_args, "--fps", "1e999", "below 2000")
+    o, r = call(lambda o: (*atlas_args(o), "--fps=abc"))
+    check("floats cli: a word keeps argparse's message", r.returncode == 2 and not list(o.iterdir())
+          and "argument --fps: invalid float value: 'abc'" in r.stderr, r.stderr.strip()[-160:])
+    refused("floats cli: run with --profile refuses --target-height=0 too",
+            lambda o: ("run", clip, o / "r", "--profile", base / "profile.json", *k8), "--target-height", "0", "1 or more")
+
+
 def main():
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
@@ -1791,6 +1905,8 @@ def main():
         test_cycle()
         test_register(tmp)
         test_refusal_rounding()
+        test_float_refusal()
+        test_float_flags_cli(tmp)
         test_finish()
         test_atlas(tmp)
         test_qc(tmp)

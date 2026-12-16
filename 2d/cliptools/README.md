@@ -59,6 +59,9 @@ python3 -m venv 2d/cliptools/.venv
   that would leave it. A refusal on the left or right side names the smallest margin that fits every pick. `M` is a
   multiple of the k-centroid factor. The finished frames are wider by `2M` working px; a `--smooth` size is still the
   output size. A profile is made for one canvas: a profile written by `run --margin M` takes `--margin M` again.
+- **Number ranges:** `--target-height` takes 1 or more; `--tau` 0 or more; `--fps` above 0 and below 2000, since the atlas
+  gives a frame's duration in whole ms; `--hold` and `--merge` any number. `inf` and `nan` are refused for all five. A
+  value out of range is refused before anything is read or written.
 - **Palette:** with no `--palette`, `run` builds one from this clip. For a character with several clips, build one palette
   over all their finished frames (`palette`) and pass it to each.
 
