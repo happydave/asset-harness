@@ -1,0 +1,2 @@
+start: gtt_mib=521 (max 2048) avail_mib=111725 (min 102400) foundry_loaded=0 owner_queue=0 port_7124_listeners=0
+start conditions hold
