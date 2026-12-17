@@ -7,8 +7,8 @@ ENV PYTORCH_CUDA_ALLOC_CONF=expandable_segments:False
 
 RUN python -c "import torch,json;open('/opt/torch-base.json','w').write(json.dumps({'v':torch.__version__,'hip':torch.version.hip}))" && cat /opt/torch-base.json
 
-COPY requirements.txt /tmp/requirements.txt
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
+COPY requirements.txt constraints-0.37.2.txt /tmp/
+RUN pip install --no-cache-dir -r /tmp/requirements.txt -c /tmp/constraints-0.37.2.txt
 
 COPY numba-requirements.txt /tmp/numba-requirements.txt
 RUN pip install --no-cache-dir --no-deps --require-hashes -r /tmp/numba-requirements.txt

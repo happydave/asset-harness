@@ -18,6 +18,22 @@ ComfyUI's source, models, input and output are **runtime bind mounts** — the i
 lists `torch`/`torchvision`/`torchaudio` unpinned, so the build fails loudly if pip ever replaces the
 base's ROCm wheels with CUDA ones instead of silently producing a CPU-bound box.
 
+`constraints-0.37.2.txt` pins everything the pip layer installs or upgrades for v0.37.2's `requirements.txt`, so a
+rebuild has the same package list (WI 3213). It leaves out two sets: the packages the base image supplies unchanged
+(torch and its companions, triton, numpy, pip), which the base's digest fixes, and numba's two (below). The pins are
+versions, not hashes. A build against v0.34.6's `requirements.txt` fails on them.
+
+For another ComfyUI version, build once without `-c`, then make that version's file from the two package lists and name
+it in the `Containerfile`:
+
+```
+podman run --rm --network none <BASE> python -m pip list --format=freeze > base.txt
+podman run --rm --network none <IMAGE> python -m pip list --format=freeze > image.txt
+LC_ALL=C comm -13 <(LC_ALL=C sort base.txt) <(LC_ALL=C sort image.txt) | grep -vE '^(numba|llvmlite)=='
+```
+
+Build again with it and compare the lists: pip does not complain about a package the file does not name.
+
 The image also carries numba (`numba-requirements.txt`: hash-pinned, installed with `--no-deps` so
 numpy stays the base image's own). ComfyUI's UV packer (`comfy_extras/mesh3d/uv_unwrap/pack.py`) runs
 on the CPU when numba imports. Without it, the packer's torch path demands about 29 GiB of GPU memory
@@ -28,14 +44,14 @@ On `ai2`, run the lane through `ai2_lane.sh` (below) and the tickets runbook
 R9700 can wedge that host, and the script never does. The bare commands, for reference:
 
 ```
-podman build -t localhost/wi1600-comfyui:0.34.6 -f Containerfile .
+podman build -t localhost/wi1600-comfyui:<TAG> -f Containerfile .     # with the checkout's requirements.txt beside it
 podman run -d --name wi1600 \
   --device /dev/kfd --device /dev/dri --group-add keep-groups --ipc=host \
   -e ROCR_VISIBLE_DEVICES=0 -e HSA_ENABLE_SDMA=0 \
   -p 127.0.0.1:7121:7121 \
   -v $PWD/ComfyUI:/opt/comfyui:z -v $PWD/models:/opt/comfyui/models:ro \
   -v $PWD/input:/opt/comfyui/input:z -v $PWD/output:/opt/comfyui/output:z \
-  localhost/wi1600-comfyui:0.34.6 \
+  localhost/wi1600-comfyui:<TAG> \
   python main.py --listen 0.0.0.0 --port 7121 \
   --disable-mmap --disable-pinned-memory --disable-async-offload
 ```
@@ -90,7 +106,9 @@ takes about 21 min against `ai2`'s 5 and peaks at about 25 GB of the shared pool
 `gtr` also runs the lane on v0.37.2, the first tag line with `Pixal3DMultiViewConditioning` (from
 v0.36.0). It uses its own checkout `~/wi1745/ComfyUI-0.37.2` and image
 `localhost/wi1600-comfyui:0.37.2`, built from the same `Containerfile` with v0.37.2's
-`requirements.txt`. The v0.34.6 lane stays alongside.
+`requirements.txt`. That image (`c5db1a05a18c`) predates `constraints-0.37.2.txt`: a rebuild on `gtr` gets `ai2`'s
+package list, which differs from it in 29 versions, with five packages added and three gone. The v0.34.6 lane stays
+alongside.
 
 `ai2` has the same version beside its v0.34.6 lane, in `~/wi1767/` (WI 1767). The decode gate and the
 geometry tail pass there with the GEMM guard, and the gate fails without it on 22 of 22 decodes. The
