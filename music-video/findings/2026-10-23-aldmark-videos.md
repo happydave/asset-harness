@@ -68,7 +68,7 @@ pseudo-lettering throughout, as expected.
 **A comma in a section tag** (`[bridge - spoken, low]`) is not matched by `timeline.SECTION_RE`, so the
 tag became a lyric line and the run stopped on a line-count mismatch (28 against 27) before any still
 was made. The brief's sheet and the song book now read `[bridge - spoken low]`; the generated song is
-unchanged.
+unchanged. (Fixed 2026-12-16, WI 3201: a comma in a tag is read.)
 
 ## Next
 

@@ -32,7 +32,7 @@ paths = comfy_client.run_job(server, graph, out_stem, kinds=("videos",), backsto
 
 - **`run_brief.py`** — the driver (WI 1180): brief JSON → every stage in order, resumable via
   `run.json`; assisted pauses (exit 3) / provisional drafts; re-pick handling. `brief.schema.json` +
-  `inputs/*.brief.json`. **`test_run_brief.py`** — 59 checks.
+  `inputs/*.brief.json`. **`test_run_brief.py`** — 60 checks.
 - **`preflight.py`** — run before a session: server, `--disable-mmap`, queue + load-hang fingerprint,
   last-job-was-Wan, recipe artifacts (names imported from the generators), workstation ffmpeg, track
   venvs. Every failure prints its fix; exit 1 on any FAIL. Read-only, stdlib + requests.
@@ -41,7 +41,7 @@ paths = comfy_client.run_job(server, graph, out_stem, kinds=("videos",), backsto
   each waited on) → QC vetoes (truncation; then, read by aligning each take, one whose repeated sections
   depart from its sheet, and one with a whole section of the sheet low) → Audiobox CE rank → auto-pick →
   `<name>.song.json`; `--into` lands it in a manifest. A spec's optional `language` (default `en`) reaches the encoder and the record.
-  **`test_select_song.py`** — 66 checks, sweep and scorer faked; **`test_generate_song.py`** — 17.
+  **`test_select_song.py`** — 67 checks, sweep and scorer faked; **`test_generate_song.py`** — 17.
   **`scoring/score_audiobox.py`** — Audiobox-only scorer for the stage (venv), with its determinism control.
 - **`cull_stills.py`** — the still stage (WI 1177): `sweep` → score (`scoring/score_stills.py`, venv)
   → group-relative cull → shuffled lettered sheets + `pick_form.md` + `_tile_key.json`; `apply-form`

@@ -106,6 +106,8 @@ with tempfile.TemporaryDirectory() as _td:
 
 # --- fakes ----------------------------------------------------------------------------------------------
 class FakeTools:
+    line_step = 4.4  # seconds between the starts of the faked lines
+
     def __init__(self):
         self.calls = []
         self.align_languages = []  # the language= each align call passed; None for the three-argument call
@@ -130,7 +132,7 @@ class FakeTools:
         self.align_languages.append(kw.get("language"))
         entries = T.parse_lyric_sheet(Path(sheet).read_text())
         dur = 75.0
-        lines = [T.Line(index=i, section=sec, text=txt, start=round(2 + i * 4.4, 3), end=round(5 + i * 4.4, 3), confidence="high")
+        lines = [T.Line(index=i, section=sec, text=txt, start=round(2 + i * self.line_step, 3), end=round(5 + i * self.line_step, 3), confidence="high")
                  for i, (sec, txt) in enumerate(entries)]
         T.write(T.Timeline(audio=Path(audio).name, duration=dur, route="fake", lines=lines), Path(out_stem))
         return Path(out_stem).with_suffix(".timeline.json")
@@ -294,6 +296,19 @@ with tempfile.TemporaryDirectory() as td:
     with contextlib.redirect_stdout(buf):
         rc = rb.run(bnr, tmp / "norep", mode="provisional", tools=FakeTools())
     check("report: a song with no repeated section prints no such line", rc == 0 and " x2:" not in buf.getvalue(), buf.getvalue()[-600:])
+
+    # --- a tag with a comma is not counted as a line ---
+    _comma = json.loads(json.dumps(BRIEF))
+    _comma["song"]["lyrics"] = _comma["song"]["lyrics"].replace("[chorus]", "[chorus - slow, minor]", 1)
+    bcm = tmp / "brief_comma.json"; bcm.write_text(json.dumps(_comma, indent=2))
+    tcm = FakeTools(); tcm.line_step = 4.0  # room for one line too many inside the faked song
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = rb.run(bcm, tmp / "comma", mode="provisional", tools=tcm)
+    except rb.Stop as e:
+        got = str(e)
+    check("a brief with a comma in a tag runs to its cut, its line counts unchanged",
+          got == 0 and (tmp / "comma" / "clamor_hold_the_line.mp4").exists(), got)
 
     # --- assisted: pause, fill, resume, pause, fill, resume ---
     out = tmp / "assist"; tools = FakeTools()

@@ -23,7 +23,9 @@ import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-SECTION_RE = re.compile(r"^\s*\[([a-zA-Z][a-zA-Z0-9 _-]*)\]\s*$")
+# A section tag: a line that is one pair of square brackets round text with a letter or digit in it. Nobody
+# sings such a line, so a direction like [instrumental] or [slow, fading] is a tag too. Any other line is a lyric.
+SECTION_RE = re.compile(r"^\s*\[([^\[\]]*[^\W_][^\[\]]*)\]\s*$")
 
 # How confident we are in a line's timing.
 #   owner -- a human tapped it; authoritative by definition

@@ -65,6 +65,33 @@ check("keeps line text verbatim", e[0][1] == "first line here")
 check("section names lowercased", T.parse_lyric_sheet("[Chorus]\nx")[0][0] == "chorus")
 check("untagged leading lines get 'unknown'", T.parse_lyric_sheet("loose line")[0][0] == "unknown")
 
+
+def parsed(name, sheet, want):
+    got = T.parse_lyric_sheet(sheet)
+    check(f"tag: {name}", got == want, got)
+
+
+for _tag in ("bridge - spoken, low", "bridge - slow, minor"):
+    parsed(f"[{_tag}] is a tag, and the lines under it carry it", f"[verse]\na b\n[{_tag}]\nc d\ne f",
+           [("verse", "a b"), (_tag, "c d"), (_tag, "e f")])
+for _tag in ("verse: 2/3", "outro (x2). it's over", "chorus \u2013 loud", 'verse + choir & strings: "loud" 120%!',
+             "br\u00fccke", "1st verse", "2"):
+    parsed(f"[{_tag}] is a tag", f"[verse]\na b\n[{_tag}]\nc d", [("verse", "a b"), (_tag, "c d")])
+parsed("the label is lower case, without the space round it", "  [ Bridge - Spoken, Low ]  \na b", [("bridge - spoken, low", "a b")])
+parsed("a direction on its own line labels the lines after it",
+       "[verse]\na\n[instrumental]\nb\n[softly, almost spoken]\nc\n[oh, oh]\nd\n[instrumental, 8 bars]",
+       [("verse", "a"), ("instrumental", "b"), ("softly, almost spoken", "c"), ("oh, oh", "d")])
+for _name, _lines in (
+        ("an unclosed bracket is a lyric line", ["[bridge - spoken, low", "bridge - spoken, low]"]),
+        ("a lyric with brackets inside it is a lyric line",
+         ["we hold [hold] the line", "[hey] we go", "we go [hey]", "[hey] we go [hey]", "[hey [hey]]", "[hey [hey]", "[hey] hey]", "[chorus] [x2]"]),
+        ("brackets with no letter or digit are a lyric line", ["[]", "[ ]", "[...]", "[___]"])):
+    parsed(_name, "\n".join(["[verse]", *_lines]), [("verse", ln) for ln in _lines])
+# Every tag in the sheets recorded before commas were read.
+for _tag in ("bridge - soft", "bridge - spoken low", "bridge - whispered", "bridge", "chorus - anthemic", "chorus - full choir",
+             "chorus", "intro - a cappella", "intro", "outro - whispered", "outro", "pre-chorus", "verse"):
+    parsed(f"recorded tag [{_tag}]", f"[{_tag}]\na b", [(_tag, "a b")])
+
 print("\ntaps_to_timeline")
 tl = demo()
 check("one line per lyric line", len(tl.lines) == 4)
@@ -291,6 +318,12 @@ low_case("a sung line that mentions a whisper is sung",
          _low("[verse]\nwe go (whispered)\nwe whisper it (whispered)", 0, 1), ["verse"])
 low_case("a section tagged spoken is reported", _low("[bridge - spoken low]\na b\nc d", 0, 1), ["bridge - spoken low"])
 
+_spoken = "[verse]\na b\n[bridge - spoken, low]\nc d\ne f"
+low_case("a bridge whose tag has a comma is its own section", _low(_spoken, 1, 2), ["bridge - spoken, low"])
+low_case("a whispered tag with a comma keeps its exemption: none", _low("[verse]\na b\n[outro - whispered, slow]\nc d\ne f", *range(4)), [])
+low_case("a direction under a tag replaces it, a whisper included", _low("[outro - whispered]\n[slow, fading]\na b\nc d", 0, 1), ["slow, fading"])
+low_case("a direction after a comma is part of the base", _low("[chorus, full choir]\na\nb\n[chorus]\nc\nd", 0, 1, 2, 3),
+         ["chorus, full choir", "chorus"])
 low_case("a sheet with no tags: none", _low("a b\nc d\ne f", 0, 1, 2), [])
 low_case("untagged leading lines are no section", _low("a b\nc d\n[verse]\ne f\ng h", 0, 1, 2, 3), ["verse"])
 low_case("a section after placed untagged lines is read at its own lines", _low("a b\nc d\n[verse]\ne f\ng h", 2, 3), ["verse"])
@@ -300,6 +333,10 @@ _two = T.Timeline(audio="a.flac", duration=9.0, route="demucs-whisperx",
 low_case("the hand-built timeline matches its own sheet", T.low_sections(_two, "[verse]\na b\nc d"), ["verse"])
 raises("low section: a sheet with a line more is refused", lambda: T.low_sections(_two, "[verse]\na b\nc d\ne f"))
 raises("low section: a sheet with a line fewer is refused", lambda: T.low_sections(_two, "[verse]\na b"))
+_tag_as_line = T.Timeline(audio="a.flac", duration=9.0, route="demucs-whisperx",
+                          lines=[T.Line(i, "verse", t, float(i), i + 1.0, "low")
+                                 for i, t in enumerate(["a b", "[bridge - spoken, low]", "c d", "e f"])])
+raises("low section: a timeline that holds a tag as a line is refused", lambda: T.low_sections(_tag_as_line, _spoken))
 raises("low section: a sheet with a changed line is refused", lambda: T.low_sections(_two, "[verse]\na b\nc x"))
 
 print()

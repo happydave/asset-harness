@@ -266,6 +266,15 @@ with tempfile.TemporaryDirectory() as td:
     check("low section: the summary shows the gate and the section",
           "[qc:low-section]" in out.getvalue() and out.getvalue().count("every line low in verse (2 of 2)") == 1, out.getvalue())
 
+    # 3b'. the same read of 702 under a verse tag with a comma: still a section of its own
+    comma = {**SPEC, "lyrics": "[verse - slow, minor]".join(SPEC["lyrics"].rsplit("[verse]", 1))}
+    recc = ss.build_record(comma, sw, sc, out_dir=tmp, checkpoint="turbo",
+                           structure=ss.check_structure(comma, sw, tmp, align=fake_align({701: RUN701, 702: SHIFTS0_702}, [])))
+    cc = by_seed(recc)
+    check("low section: a tag with a comma is read, so 702 is culled by its own section and 701 chosen",
+          (cc[702]["culled_by"], cc[702]["scores"].get("low_sections"), cc[701]["verdict"])
+          == ("qc:low-section", ["verse - slow, minor (2 of 2)"], "chosen"), cc[702])
+
     # 3c. truncation is named first; the other fact is still recorded
     trunc = by_seed(ss.build_record(SPEC, sweep(tmp, [701, 702], truncated=(702,)), sc, out_dir=tmp, checkpoint="turbo", structure=stl))[702]
     check("low section: a truncated take is named by truncation, with the section recorded",

@@ -133,7 +133,7 @@ one clean fallback worth knowing about — CogVideoX-5B is not.
     form path, exit 3, and `resume` continues; `--mode provisional` drafts every pick. `run.json`
     records the stages; a song re-pick re-derives the timeline and keeps shots whose lyric text is
     unchanged; a still re-pick re-renders and the driver reports which shots changed.
-    [`test_run_brief.py`](prototypes/test_run_brief.py) (59 checks, every stage faked).
+    [`test_run_brief.py`](prototypes/test_run_brief.py) (60 checks, every stage faked).
   - [`preflight.py`](prototypes/preflight.py) — **run first.** Checks every operational precondition
     (server up, `--disable-mmap` on, queue idle and not in the load hang, last job not Wan, recipe
     checkpoints/LoRAs/encoders/VAEs installed, workstation ffmpeg, track venvs) and prints the fix for
@@ -160,7 +160,7 @@ one clean fallback worth knowing about — CogVideoX-5B is not.
     `repick.py pick <manifest> --song --allow-culled`, once there is a manifest. When every take is culled
     the driver has not written one yet: re-roll the seeds.
     A spec's optional `language` (default `en`) goes to the encoder, each candidate's recipe and,
-    when not `en`, the spec hash. [`test_select_song.py`](prototypes/test_select_song.py) (66 checks);
+    when not `en`, the spec hash. [`test_select_song.py`](prototypes/test_select_song.py) (67 checks);
     [`test_generate_song.py`](prototypes/test_generate_song.py) (17 checks, the graph bytes pinned).
   - [`cull_stills.py`](prototypes/cull_stills.py) — **the still stage** (WI 1177): `sweep` (N Z-Image
     seeds per shot on `ai2`, whole-frame CLIP + PickScore via
@@ -183,7 +183,11 @@ one clean fallback worth knowing about — CogVideoX-5B is not.
     gives the 3–5 candidates the pick gate wants. The graph, checkpoint arms and save-time
     postprocess that `select_song.py` reuses.
   - [`timeline.py`](prototypes/timeline.py) — the lyric timeline (JSON + LRC). **Every route emits
-    this**, so the shot list cannot tell which produced it. Validates at emit time.
+    this**, so the shot list cannot tell which produced it. Validates at emit time. It also reads the lyric
+    sheet: a line that is one pair of square brackets round text (`[verse]`, `[bridge - spoken, low]`) is a
+    section tag, never a sung line, and labels the lines after it until the next tag. A direction on its own
+    line (`[slow, fading]`) therefore starts a section and replaces the label above it, so write it inside
+    the section's tag, after " - ". An ad-lib goes in parentheses.
   - [`manifest.py`](prototypes/manifest.py) — the **shot-list manifest** schema (the track's durable
     artifact): timeline → 8 shots, each `{lines, t_start/t_end, kind, prompt, asset, kb}`; validates a
     contiguous partition + asset existence at emit, plus the optional `loop` block and the optional
@@ -229,7 +233,7 @@ one clean fallback worth knowing about — CogVideoX-5B is not.
   - [`tap_align.py`](prototypes/tap_align.py) — tap ENTER per line. The floor: stdlib + `ffplay`,
     nothing to install, and it cannot be defeated by melisma.
   - [`generate_clip.py`](prototypes/generate_clip.py) — Wan2.2 image-to-video, both regimes.
-  - [`test_timeline.py`](prototypes/test_timeline.py) — `python3 test_timeline.py`, 94 checks.
+  - [`test_timeline.py`](prototypes/test_timeline.py) — `python3 test_timeline.py`, 126 checks.
 - `findings/` — per [`../_template/findings.md`](../_template/findings.md), **plus** the vocal flag,
   intended use, lyric provenance and check table the [license lane](license-lane.md) requires.
 
