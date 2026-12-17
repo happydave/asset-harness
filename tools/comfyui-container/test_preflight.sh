@@ -34,7 +34,7 @@ bounded() {
 # The podman double keeps each container in $T/ctr/<name> as "state exit-status", and refuses to remove a running one
 # without -f, as podman does. $T/podman.log is cleared between cases; $T/all.log never is. Its answers come from env:
 #   DOUBLE_PS (ids printed by `ps -q`), DOUBLE_MOUNTS (inspect output), DOUBLE_INSPECT_FAIL
-#   DOUBLE_PS_FAIL (every `ps -a`), DOUBLE_PS_FAIL_LATER (`ps -a` once a probe container exists)
+#   DOUBLE_WARN (a warning on stderr from every `ps -a`), DOUBLE_PS_FAIL (every `ps -a`), DOUBLE_PS_FAIL_LATER (`ps -a` once a probe container exists)
 #   DOUBLE_PROBE_STATE (exited), DOUBLE_PROBE_SECS (running this long, then exited), DOUBLE_PROBE_RC, DOUBLE_PROBE_OUT,
 #   DOUBLE_PROBE_SILENT, DOUBLE_RUN_RC with DOUBLE_RUN_LEAVES (the client fails, leaving that state),
 #   DOUBLE_RUN_BLOCK (the client takes this long), DOUBLE_LOGS_FAIL, DOUBLE_CODE_FAIL, DOUBLE_RM_FAIL, DOUBLE_DEAF
@@ -49,6 +49,7 @@ last=${*: -1}
 case "$1 $2" in
   "ps -q") printf '%s' "${DOUBLE_PS-}"; [ -n "${DOUBLE_PS-}" ] && echo; exit 0 ;;
   "ps -a")
+    [ -z "${DOUBLE_WARN-}" ] || echo "WARN[0000] something" >&2
     [ -z "${DOUBLE_PS_FAIL-}" ] || { echo "Error: no answer" >&2; exit 125; }
     [ -z "${DOUBLE_PS_FAIL_LATER-}" ] || ! ls "$C"/comfyui-probe-* >/dev/null 2>&1 || exit 125
     for f in "$C"/*; do
@@ -254,6 +255,13 @@ pl=$(probe_line); rl=$(grep -n '^rm wi2877$' "$T/podman.log" | cut -d: -f1)
 check "animate: its exited old container removed before the probe" test "${rl:-99}" -lt "${pl:-0}"
 check "animate: cleanup ran before the probe" cleanup_before_probe
 
+vram_before_signal() {
+  local free vram int
+  free=$(grep -n 'curl -sf .*/free$' "$T/out" | cut -d: -f1)
+  vram=$(grep -n 'mem_info_vram_used .*below 4294967296' "$T/out" | cut -d: -f1)
+  int=$(grep -n 'podman kill -s INT' "$T/out" | cut -d: -f1)
+  [ "${free:-99}" -lt "${vram:-0}" ] && [ "$vram" -lt "${int:-0}" ]
+}
 # Each launcher beside an old container that still runs.
 refused() { # LABEL NAME CALL...
   local label=$1 name=$2 rc; shift 2
@@ -263,6 +271,7 @@ refused() { # LABEL NAME CALL...
   check "$label: running old container -> no probe, no launch" not called '^run '
   check "$label: running old container -> no lock cleanup" test -e "$hl"
   check "$label: running old container -> named, with the teardown" grep -q "podman kill -s INT $name" "$T/out"
+  check "$label: running old container -> the teardown waits for the VRAM before the signal" vram_before_signal
 }
 refused launcher wi1626 launch
 refused funcontrol wi2579 fc
@@ -370,6 +379,8 @@ DOUBLE_PROBE_STATE=running COMFYUI_PROBE_TIMEOUT=1 probe; rc=$?
 check "probe past its limit: probe-failure status" fails
 check "probe past its limit: returns within 10 s" test $((SECONDS - s0)) -lt 10
 check "probe past its limit: container left running" kept "$P" running
+check "probe past its limit: container and limit printed first" test "$(head -n 1 "$T/out")" = \
+  "preflight: probing the GPU in container $P; waiting up to 1 s"
 check "probe past its limit: container and state printed" grep -qE "^ +$P running\$" "$T/out"
 check "probe past its limit: says not to force-remove it" grep -q 'Do not kill, stop or force-remove it' "$T/out"
 check "probe past its limit: reported" grep -q 'timed out after 1 s' "$T/out"
@@ -386,6 +397,14 @@ check "podman run blocked: container named" grep -qE "^ +$P absent\$" "$T/out"
 for ((i = 0; i < 60; i++)); do called 'client finished' && break; sleep 0.1; done
 check "podman run blocked: the client was left to finish" called 'client finished'
 check "podman run blocked: its container is left" kept "$P" exited
+
+# The deadline here is timeout's, which signals the preflight's whole process group while podman is starting.
+reset
+DOUBLE_RUN_BLOCK=3 TEST_DEADLINE=1 bounded bash "$HERE/preflight.sh" --checkout "$co" >"$T/out" 2>&1; rc=$?
+check "caller's group signalled: the preflight ended" test "$rc" = 124
+for ((i = 0; i < 60; i++)); do called 'client finished' && break; sleep 0.1; done
+check "caller's group signalled: the client was left to finish" called 'client finished'
+check "caller's group signalled: the client got no signal" not called SIGNALLED
 
 DOUBLE_RUN_RC=127 DOUBLE_RUN_LEAVES=created probe; rc=$?
 check "podman run fails: probe-failure status" fails
@@ -405,6 +424,10 @@ check "podman silent after the start: state unknown" grep -qE "^ +$P unknown\$" 
 DOUBLE_PS_FAIL=1 probe; rc=$?
 check "podman silent before the start: probe-failure status" fails
 check "podman silent before the start: nothing started" not called '^run '
+check "podman silent before the start: its message printed" grep -q 'Error: no answer' "$T/out"
+DOUBLE_WARN=1 probe; rc=$?
+check "podman warns on stderr: not read as a container" test "$rc" = 0
+check "podman warns on stderr: the warning printed" grep -q 'WARN\[0000\]' "$T/out"
 # The exited one has this probe's own name and a passing output, so it could answer for a probe that never started.
 for st in running exited; do
   [ "$st" = exited ] && EARLIER=$P || EARLIER=comfyui-probe-1
@@ -456,8 +479,8 @@ re='bash "\$(REPO/(character-art/prototypes/group-shot|rigged-avatars/[a-z_]+)|T
 # shellcheck disable=SC2016
 re+='|bash "\$T/block\.sh"|bash "\$HERE/(preflight|funcontrol_container)\.sh"'
 calls=$(grep -E "$re" "$HERE/test_preflight.sh")
-check "deadline: every wrapper and launcher call is bounded (11 sites)" \
-  test "$(grep -c . <<<"$calls"):$(grep -c 'bounded bash' <<<"$calls")" = 11:11
+check "deadline: every wrapper and launcher call is bounded (12 sites)" \
+  test "$(grep -c . <<<"$calls"):$(grep -c 'bounded bash' <<<"$calls")" = 12:12
 
 # --- 4d. the runbook's launch block ----------------------------------------------------------------------------------
 if [ -n "${RUNBOOK-}" ]; then
@@ -477,7 +500,10 @@ fi
 check "whole run: containers were removed, without force" grep -qE '^rm [^-]' "$T/all.log"
 check "whole run: no kill, stop or forced removal" not grep -E '^(kill|stop|restart|pod|system) |^rm .*(-f|--force|-t)' "$T/all.log"
 check "whole run: no podman client was signalled" not grep SIGNALLED "$T/all.log"
-check "whole run: podman's queries are bounded" grep -q '^timeout -k 5 20 podman ps ' "$T/all.log"
+# animate_hit/container.sh's own inspect, after the launch, is the one with {{.Id}}.
+bare=$(grep -E '^(ps|inspect|logs|rm) ' "$T/all.log" | grep -vcF '{{.Id}}')
+under=$(grep -cE '^timeout -k 5 20 podman (ps|inspect|logs|rm) ' "$T/all.log")
+check "whole run: every query and removal is bounded" test "$bare" -gt 0 -a "$bare" = "$under"
 check "whole run: no podman run is under a time limit" not grep -E '^timeout .*podman run' "$T/all.log"
 
 # --- 4f. nan_run.sh takes an idle old container down before the launcher runs --------------------------------------------
@@ -534,7 +560,7 @@ D_LAUNCH_RC=3 nan
 check "nan_run: the launcher fails -> STOP" grep -q 'the launcher failed' "$stop"
 check "nan_run: the launcher fails -> no prompt" not called 'system_stats'
 D_LAUNCH_SECS=3 LIMIT=1 nan
-check "nan_run: the launcher runs over -> STOP" grep -q 'ran over its time' "$stop"
+check "nan_run: the launcher runs over -> STOP" grep -q 'ran over its time.*may still start' "$stop"
 check "nan_run: the launcher runs over -> no prompt" not called 'system_stats'
 for ((i = 0; i < 60; i++)); do called '^launcher finished' && break; sleep 0.1; done
 check "nan_run: the launcher runs over -> left to finish" called '^launcher finished'

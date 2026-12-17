@@ -4,7 +4,8 @@
 #
 # Nothing here kills, stops or force-removes a container, or signals a podman that is starting one: a container
 # force-removed while it held the R9700 was followed by a wedge of ai2 until a reboot (asset-harness WI 2900). Time
-# limits are on the waiting, and a container that is still running is left and named.
+# limits are on the waiting, and a container that is still running is left and named. Do not run a launcher under
+# timeout: that signals its whole process group, and only the probe's podman is outside it.
 #
 # Sourced by a launcher, in this order:
 #   . preflight.sh; comfyui_replace_container "$NAME" || exit $?; comfyui_clear_stale_lock "$SRC"
@@ -57,12 +58,14 @@ comfyui_replace_container() {
   cat >&2 <<EOF
 preflight: the old container $name was NOT removed (state: $state), and nothing was started.
   Do not force-remove it: if it holds the R9700, that can wedge the host until a reboot (asset-harness WI 2900).
-  If it is running and its work is done, take it down, then run the launcher again:
-    curl -s -X POST -H 'Content-Type: application/json' -d '{"unload_models": true, "free_memory": true}' http://127.0.0.1:<its port>/free
-    podman kill -s INT $name
+  If it is running, with its queue empty and dmesg clean, take it down, then run the launcher again:
+    curl -sf -X POST -H 'Content-Type: application/json' -d '{"unload_models": true, "free_memory": true}' http://127.0.0.1:<its port>/free
+    grep . /sys/class/drm/card*/device/mem_info_vram_used    (wait until the R9700's is below 4294967296)
+    podman kill -s INT $name    (only with the queue still empty and dmesg still clean)
     podman ps -a --filter 'name=^$name\$' --format '{{.Status}}'    (wait until it reads Exited)
     podman rm $name
-  If it is stalled, or does not exit, leave it alone and report it.
+  If /free fails or the VRAM does not fall, send no signal. Then, or if it is stalled or does not exit, leave it alone
+  and report it.
 EOF
   return "$COMFYUI_EXIT_RUNNING"
 }
@@ -131,7 +134,7 @@ comfyui_refusal() {
   WI 2900). Look at it with:
     podman ps -a --filter name=comfyui-probe-
   Once it reads Exited, save its podman logs, remove it with plain podman rm, never with -f, and only then re-probe.
-  If it does not exit, leave it alone and report it.
+  If it does not exit, or never appears, leave it alone, do not re-probe, and report it.
 EOF
   fi
   cat >&2 <<EOF
@@ -159,8 +162,8 @@ comfyui_gpu_probe() {
     return "$COMFYUI_EXIT_USAGE"
   fi
   reprobe=$(comfyui_reprobe_command "$image")
-  found=$(comfyui_podman ps -a --filter 'name=^comfyui-probe-' --format '{{.Names}} {{.State}}' 2>&1) \
-    || { echo "preflight: podman did not list its containers, so no GPU probe was started: $found" >&2
+  found=$(comfyui_podman ps -a --filter 'name=^comfyui-probe-' --format '{{.Names}} {{.State}}') \
+    || { echo "preflight: podman did not list its containers, so no GPU probe was started" >&2
          comfyui_refusal "$reprobe"; return "$COMFYUI_EXIT_PROBE"; }
   if [ -n "$found" ]; then
     echo "preflight: an earlier probe container is still there, so no GPU probe was started" >&2
@@ -170,7 +173,8 @@ comfyui_gpu_probe() {
   log=$(mktemp) || { echo "preflight: no temporary file, so no GPU probe was started" >&2; return "$COMFYUI_EXIT_PROBE"; }
 
   echo "preflight: probing the GPU in container $name; waiting up to $limit s"
-  podman run -d --pull=never --network none --name "$name" "$@" "$image" python -c "$COMFYUI_PROBE_PY" \
+  # In a session of its own, so a signal to the caller's process group or terminal does not reach a starting podman.
+  setsid -w podman run -d --pull=never --network none --name "$name" "$@" "$image" python -c "$COMFYUI_PROBE_PY" \
     >"$log" 2>&1 </dev/null &
   client=$!
   end=$((SECONDS + limit))

@@ -64,7 +64,7 @@ launch() {
 	pid=$!
 	end=$((SECONDS + LAUNCH_LIMIT))
 	while kill -0 "$pid" 2> /dev/null; do
-		[ "$SECONDS" -lt "$end" ] || halt "$1: the launcher ran over its time; it is left alone"
+		[ "$SECONDS" -lt "$end" ] || halt "$1: the launcher ran over its time; it is left alone and may still start ComfyUI"
 		sleep 1
 	done
 	wait "$pid" || halt "$1: the launcher failed; see $res/launch.log"
