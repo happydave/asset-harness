@@ -15,7 +15,11 @@
         "normal",
         "metallic_roughness"
       ],
-      "uv_unwrap": "cylindrical (axle X)"
+      "uv_unwrap": "cylindrical (axle X)",
+      "bounds_m": {
+        "min": [-0.09, -0.3, -0.3],
+        "max": [0.09, 0.3, 0.3]
+      }
     },
     "rim": {
       "file": "rim.glb",
@@ -29,7 +33,11 @@
         "normal",
         "metallic_roughness"
       ],
-      "uv_unwrap": "cylindrical (axle X)"
+      "uv_unwrap": "cylindrical (axle X)",
+      "bounds_m": {
+        "min": [-0.1, -0.185, -0.185],
+        "max": [0.1, 0.185, 0.185]
+      }
     },
     "suspension": {
       "file": "suspension.glb",
@@ -43,7 +51,11 @@
         "normal",
         "metallic_roughness"
       ],
-      "uv_unwrap": "smart"
+      "uv_unwrap": "smart",
+      "bounds_m": {
+        "min": [-0.06, 0.0, -0.06],
+        "max": [0.06, 0.35, 0.06]
+      }
     },
     "seat": {
       "file": "seat.glb",
@@ -57,7 +69,11 @@
         "normal",
         "metallic_roughness"
       ],
-      "uv_unwrap": "smart"
+      "uv_unwrap": "smart",
+      "bounds_m": {
+        "min": [-0.17, 0.0, -0.175],
+        "max": [0.17, 0.375, 0.17]
+      }
     },
     "antenna": {
       "file": "antenna.glb",
@@ -71,7 +87,11 @@
         "normal",
         "metallic_roughness"
       ],
-      "uv_unwrap": "smart"
+      "uv_unwrap": "smart",
+      "bounds_m": {
+        "min": [-0.05, 0.0, -0.05],
+        "max": [0.05, 0.595, 0.05]
+      }
     },
     "solar_panel": {
       "file": "solar_panel.glb",
@@ -85,7 +105,11 @@
         "normal",
         "metallic_roughness"
       ],
-      "uv_unwrap": "smart"
+      "uv_unwrap": "smart",
+      "bounds_m": {
+        "min": [-0.37, 0.0, -0.25],
+        "max": [0.37, 0.06, 0.25]
+      }
     },
     "bumper": {
       "file": "bumper.glb",
@@ -99,7 +123,11 @@
         "normal",
         "metallic_roughness"
       ],
-      "uv_unwrap": "smart"
+      "uv_unwrap": "smart",
+      "bounds_m": {
+        "min": [-0.36, -0.05, -0.02],
+        "max": [0.36, 0.05, 0.1]
+      }
     },
     "seat_leather": {
       "file": "seat_leather.glb",
@@ -112,7 +140,11 @@
         "albedo",
         "normal",
         "metallic_roughness"
-      ]
+      ],
+      "bounds_m": {
+        "min": [-0.17, 0.0, -0.175],
+        "max": [0.17, 0.375, 0.17]
+      }
     },
     "solar_panel_2x1": {
       "file": "solar_panel_2x1.glb",
@@ -125,7 +157,11 @@
         "albedo",
         "normal",
         "metallic_roughness"
-      ]
+      ],
+      "bounds_m": {
+        "min": [-0.37, 0.0, -0.25],
+        "max": [0.37, 0.06, 0.25]
+      }
     },
     "steering_wheel": {
       "file": "steering_wheel.glb",
@@ -138,7 +174,11 @@
         "albedo",
         "normal",
         "metallic_roughness"
-      ]
+      ],
+      "bounds_m": {
+        "min": [-0.198, -0.198, -0.025],
+        "max": [0.198, 0.198, 0.025]
+      }
     },
     "fuel_tank": {
       "file": "fuel_tank.glb",
@@ -151,7 +191,11 @@
         "albedo",
         "normal",
         "metallic_roughness"
-      ]
+      ],
+      "bounds_m": {
+        "min": [-0.25, 0.0, -0.25],
+        "max": [0.25, 0.78, 0.25]
+      }
     },
     "nose_cone": {
       "file": "nose_cone.glb",
@@ -164,7 +208,11 @@
         "albedo",
         "normal",
         "metallic_roughness"
-      ]
+      ],
+      "bounds_m": {
+        "min": [-0.25, 0.0, -0.25],
+        "max": [0.25, 0.46, 0.25]
+      }
     },
     "engine_bell": {
       "file": "engine_bell.glb",
@@ -177,7 +225,11 @@
         "albedo",
         "normal",
         "metallic_roughness"
-      ]
+      ],
+      "bounds_m": {
+        "min": [-0.22, -0.3, -0.22],
+        "max": [0.22, 0.0, 0.22]
+      }
     },
     "decoupler": {
       "file": "decoupler.glb",
@@ -190,7 +242,11 @@
         "albedo",
         "normal",
         "metallic_roughness"
-      ]
+      ],
+      "bounds_m": {
+        "min": [-0.27, 0.0, -0.27],
+        "max": [0.27, 0.08, 0.27]
+      }
     },
     "fin": {
       "file": "fin.glb",
@@ -203,7 +259,11 @@
         "albedo",
         "normal",
         "metallic_roughness"
-      ]
+      ],
+      "bounds_m": {
+        "min": [0.0, 0.0, -0.01],
+        "max": [0.22, 0.3, 0.01]
+      }
     },
     "hatch_round": {
       "file": "hatch_round.glb",
@@ -216,7 +276,11 @@
         "albedo",
         "normal",
         "metallic_roughness"
-      ]
+      ],
+      "bounds_m": {
+        "min": [-0.2, -0.2, -0.02],
+        "max": [0.2, 0.2, 0.045]
+      }
     },
     "hatch_rect": {
       "file": "hatch_rect.glb",
@@ -229,7 +293,11 @@
         "albedo",
         "normal",
         "metallic_roughness"
-      ]
+      ],
+      "bounds_m": {
+        "min": [-0.17, -0.22, -0.02],
+        "max": [0.17, 0.22, 0.055]
+      }
     },
     "dish_small": {
       "file": "dish_small.glb",
@@ -237,12 +305,16 @@
       "orientation": "opens +Z",
       "material_set": "white_hull",
       "uv_unwrap": "smart",
-      "verts": 610,
+      "verts": 674,
       "embedded_maps": [
         "albedo",
         "normal",
         "metallic_roughness"
-      ]
+      ],
+      "bounds_m": {
+        "min": [-0.15, -0.15, 0.0],
+        "max": [0.15, 0.15, 0.3]
+      }
     },
     "dish_large": {
       "file": "dish_large.glb",
@@ -250,25 +322,33 @@
       "orientation": "opens +Z",
       "material_set": "white_hull",
       "uv_unwrap": "smart",
-      "verts": 610,
+      "verts": 674,
       "embedded_maps": [
         "albedo",
         "normal",
         "metallic_roughness"
-      ]
+      ],
+      "bounds_m": {
+        "min": [-0.35, -0.35, 0.0],
+        "max": [0.35, 0.35, 0.38]
+      }
     },
     "tablet": {
       "file": "tablet.glb",
       "origin": "back centre",
       "orientation": "screen faces +Z",
       "material_set": "screen_ui",
-      "uv_unwrap": "smart",
+      "uv_unwrap": "planar (front window), plain patch elsewhere",
       "verts": 56,
       "embedded_maps": [
         "albedo",
         "normal",
         "metallic_roughness"
-      ]
+      ],
+      "bounds_m": {
+        "min": [-0.08, -0.12, 0.0],
+        "max": [0.08, 0.12, 0.012]
+      }
     },
     "motor": {
       "file": "motor.glb",
@@ -282,7 +362,11 @@
         "normal",
         "metallic_roughness"
       ],
-      "uv_unwrap": "smart"
+      "uv_unwrap": "smart",
+      "bounds_m": {
+        "min": [-0.13, -0.125, -0.125],
+        "max": [0.25, 0.15, 0.125]
+      }
     },
     "battery": {
       "file": "battery.glb",
@@ -302,30 +386,38 @@
         {
           "node": "battery_body",
           "role": "body",
-          "material_set": "battery"
+          "material_set": "battery",
+          "base_color_factor": [0.06301, 0.088656, 0.254152, 1.0]
         },
         {
           "node": "battery_lid",
           "role": "lid",
-          "material_set": "battery"
+          "material_set": "battery",
+          "base_color_factor": [0.194618, 0.194618, 0.194618, 1.0]
         },
         {
           "node": "battery_terminal_pos",
           "role": "terminal",
           "polarity": "positive",
-          "material_set": "metal_panel"
+          "material_set": "metal_panel",
+          "base_color_factor": [1.0, 0.0, 0.0, 1.0]
         },
         {
           "node": "battery_terminal_neg",
           "role": "terminal",
           "polarity": "negative",
-          "material_set": "metal_panel"
+          "material_set": "metal_panel",
+          "base_color_factor": [0.0, 0.0, 0.0, 1.0]
         }
-      ]
+      ],
+      "bounds_m": {
+        "min": [-0.16, 0.0, -0.12],
+        "max": [0.16, 0.26, 0.12]
+      }
     }
   },
   "textured": true,
-  "texture_size": 256,
+  "texture_size": 512,
   "surfaces": "AI PBR (pbr-materials: Z-Image albedo -> normal/metallic-roughness), embedded in glb",
   "schema_version": 3,
   "id": "rover-parts",

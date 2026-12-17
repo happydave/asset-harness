@@ -11,23 +11,20 @@ Integration artifacts for the games that use them (Sounding, Dust and Steel). Ge
 # 2. AI-PBR skin (needs the git-ignored material library, prototypes/materials/)
 ~/blender-5.2/blender --background --python-exit-code 1 --python prototypes/blender_texture_parts.py -- \
   --in /tmp/mk_parts --materials prototypes/materials --out /tmp/mk_parts_tex
-# 3. node names, mounts, the shipped files and a three.js load
+# 3. copy the changed glbs into parts/, set their manifest fields, then check the parts against the manifest
+python3 prototypes/check_parts.py
+# 4. the tests: node names, mounts and a three.js load; the contract, its check and both scripts
 python3 prototypes/test_part_nodes.py
+python3 prototypes/test_check_parts.py
 ```
 
-Both scripts take `--only <names>` to (re)build a subset.
+Both scripts take `--only <names>` to (re)build a subset. Build into a temporary folder, not `parts/`: the first
+script writes a part's whole manifest entry anew, without the fields that are set by hand (`bounds_m`,
+`material_set`, `uv_unwrap` and others).
 
-**Do not copy a full re-export over `parts/`.** Two things would be lost:
-
-- **Texture placement.** The parts unwrapped with Blender's `smart_project` (`uw="smart"` in
-  `blender_texture_parts.py`) were made with Blender 4.0, and 5.2 packs their UVs differently; on `tablet` the
-  screen moves. To rename their root without a re-export, use
-  [`../prototypes/name_part_roots.py`](../prototypes/name_part_roots.py).
-- **The battery's colours.** Its blue body and black and red terminals were set by hand in `battery.glb` and are
-  in no script.
-
-The other seven (`tire`, `rim`, `steering_wheel`, `fuel_tank`, `nose_cone`, `engine_bell`, `decoupler`) re-export
-under 5.2 with the same geometry, UVs, materials and maps.
+A rebuild under Blender 5.2 gives the shipped geometry, colours and maps. The texture placement of three parts moves
+with a rebuild: `antenna`, `dish_small` and `dish_large`. Copy those only when their shape has changed; to rename a root
+alone, use [`../prototypes/name_part_roots.py`](../prototypes/name_part_roots.py).
 
 ## Contract (read from `crates/sim/src/{voxel,rover}.rs`)
 
@@ -36,7 +33,10 @@ under 5.2 with the same geometry, UVs, materials and maps.
   (x, y, z) is stored as (x, z, −y), so a part's up is the file's −Z. Turn the loaded root +90° about X to
   stand it in the frame above, as Sounding's loader does.
 - **Origin:** each mesh's origin is its **mount point** — what `Part.mount` (metres, lattice frame)
-  positions. (The two dishes are off it: their root node carries a 0.21 m translation.)
+  positions. No root node is moved, turned or scaled.
+- **Bounds:** `bounds_m` in the manifest is each part's lowest and highest corner from that origin, in the frame above.
+  Work it out from the dimensions in `blender_parts.py`: a value measured from a file passes whatever the script built. It
+  holds a part's outer size, not the size of a piece within it.
 - **Units:** metres. Sized for `cell_size = 0.5 m`; regenerate with `--cell-size` to
   match the build (dimensions scale linearly).
 - See [`manifest.json`](manifest.json) for per-part origin / orientation / material / vert count.
@@ -59,12 +59,25 @@ under 5.2 with the same geometry, UVs, materials and maps.
   - Each becomes an empty node `mount:<id>` under the root, stored turned as the mesh is: that example has
     translation (0.25, 0.1, −0.4) in the file. A quaternion (x, y, z, w) is stored as (x, z, −y, w). To compare a
     node with the data, convert one of them, or turn the root first.
-  - Another part's file attaches to a mount node as it is; only the assembled root is turned. A dish's root
-    translation must be cleared first, or it sits 0.21 m off the mount.
+  - Another part's file attaches to a mount node as it is; only the assembled root is turned.
 - **In three.js the colon goes missing.** `GLTFLoader` strips `[ ] . : /` from node names, so `mount:side` loads as
   `mountside`. The original is in the object's `userData.name`; look mounts up there.
 
 No decoder is needed: the files use no mesh or texture compression.
+
+## The check
+
+[`../prototypes/check_parts.py`](../prototypes/check_parts.py) compares each glb with the manifest and exits 1 when a row
+fails, 2 when the parts could not be measured:
+
+| Row | Passes when |
+|---|---|
+| files | the folder's glbs are those in the manifest |
+| root | there is one root node, not moved, turned or scaled |
+| bounds | each number is within 0.5 mm of `bounds_m` |
+| pieces | no piece stands apart from the rest: its surface crosses another's, one is inside the other, or a corner of one is within 0.1 mm of the other's surface |
+| texture | the part has maps, each `texture_size` square |
+| colour | each piece's colour factor is the `base_color_factor` stated in `subparts`, or white where none is stated |
 
 ## Parts
 
@@ -93,7 +106,8 @@ Geometry embeds PBR **material factors**; the shipped glbs are then **AI-texture
 Most parts ship as one joined mesh. **Split parts** instead export a named node hierarchy under an
 Empty root at the mount origin (named as above), with per-piece materials and a role tag in each node's glTF
 `extras`. The **battery** is the reference: root `battery` → `battery_body`, `battery_lid` (plastic),
-`battery_terminal_pos`, `battery_terminal_neg` (metal); terminals carry `polarity`. See the
+`battery_terminal_pos`, `battery_terminal_neg` (metal); terminals carry `polarity`. Each piece's colour multiplies its
+map: the `tint` in `SPLIT_SKIN`, shipped as the material's `baseColorFactor` (linear RGBA). See the
 `subparts` list in [`manifest.json`](manifest.json). Sounding loads these transparently (the whole
 glb scene is instantiated). To split another part: build its pieces separately and call
 `export_group` in `blender_parts.py`, and add a `SPLIT_SKIN` entry in `blender_texture_parts.py`.
