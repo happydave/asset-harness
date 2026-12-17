@@ -153,10 +153,12 @@ one clean fallback worth knowing about — CogVideoX-5B is not.
     should be, 4.91 s) is culled as `qc:sheet-departure` (WI 2879). A take in which every line of one
     section of the sheet is `low` is culled as `qc:low-section`, with the section named (WI 3200,
     `timeline.low_sections`): a video would cut that section's shots over interpolated times. The rule
-    needs two sung lines in the section. It does not count an ad-lib (a line wholly in parentheses) or a
-    whispered line, which good takes often leave unrecognised, and it says nothing about a sheet with no
-    section tags. If the check cannot read the take that would be picked, there is no pick (exit 1). An
-    owner who wants a culled take picks it with `repick.py pick --song --allow-culled`.
+    needs two sung lines in the section. It does not count an ad-lib (a line wholly in parentheses),
+    which a good take can leave unrecognised, or a whispered line, which one usually does. It says nothing
+    about a sheet with no section tags. If the check cannot read the take that would be picked, there is
+    no pick (exit 1). An owner who wants a culled take picks it with
+    `repick.py pick <manifest> --song --allow-culled`, once there is a manifest. When every take is culled
+    the driver has not written one yet: re-roll the seeds.
     A spec's optional `language` (default `en`) goes to the encoder, each candidate's recipe and,
     when not `en`, the spec hash. [`test_select_song.py`](prototypes/test_select_song.py) (66 checks);
     [`test_generate_song.py`](prototypes/test_generate_song.py) (17 checks, the graph bytes pinned).
@@ -227,7 +229,7 @@ one clean fallback worth knowing about — CogVideoX-5B is not.
   - [`tap_align.py`](prototypes/tap_align.py) — tap ENTER per line. The floor: stdlib + `ffplay`,
     nothing to install, and it cannot be defeated by melisma.
   - [`generate_clip.py`](prototypes/generate_clip.py) — Wan2.2 image-to-video, both regimes.
-  - [`test_timeline.py`](prototypes/test_timeline.py) — `python3 test_timeline.py`, 88 checks.
+  - [`test_timeline.py`](prototypes/test_timeline.py) — `python3 test_timeline.py`, 94 checks.
 - `findings/` — per [`../_template/findings.md`](../_template/findings.md), **plus** the vocal flag,
   intended use, lyric provenance and check table the [license lane](license-lane.md) requires.
 

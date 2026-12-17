@@ -266,21 +266,29 @@ low_case("two lines, both low", _low("[verse]\na b\nc d\n[chorus]\ne f", 0, 1), 
 low_case("two lines, one low: none", _low("[verse]\na b\nc d", 0), [])
 low_case("one line, low: none", _low("[intro]\na b\n[verse]\nc d\ne f", 0), [])
 low_case("one low line in each of two sections: none", _low("[verse]\na b\nc d\n[chorus]\ne f\ng h", 1, 2), [])
+low_case("a repeated chorus is read at its own place",
+         _low("[chorus]\na b\nc d\n[verse]\ne f\ng h\n[chorus]\na b\nc d", 4, 5), ["chorus (2 of 2)"])
 low_case("two wholly low sections, in sheet order", _low("[verse]\na\nb\n[chorus]\nc\nd\n[bridge]\ne\nf", 0, 1, 4, 5), ["verse", "bridge"])
 
 low_case("two verse blocks in a row are two sections", _low("[verse]\na b\nc d\n[verse]\ne f\ng h", 0, 1), ["verse (1 of 2)"])
 low_case("a direction shares its base's count", _low("[chorus]\na\nb\n[chorus - full choir]\nc\nd", 2, 3), ["chorus - full choir (2 of 2)"])
+low_case("a hyphen inside a label is not a direction", _low("[pre-chorus]\na\nb\n[pre-verse]\nc\nd", 0, 1), ["pre-chorus"])
+low_case("numbered labels are labels of their own", _low("[verse 1]\na\nb\n[verse 2]\nc\nd", 2, 3), ["verse 2"])
 low_case("a tag with no lines is not counted", _low("[verse]\n[verse]\na\nb\n[verse]\nc\nd", 2, 3), ["verse (2 of 2)"])
 
 low_case("two sung lines and an ad-lib, all low", _low("[verse]\na b\nc d\n(ooh)", 0, 1, 2), ["verse"])
 low_case("one sung line and an ad-lib, both low: none", _low("[verse]\na b\n(ooh)", 0, 1), [])
 low_case("two sung lines low and a placed ad-lib: none", _low("[verse]\na b\nc d\n(ooh)", 0, 1), [])
 low_case("two ad-libs of two parts each: none", _low("[outro]\n(oh), (ah)\n(hey), (yeah)", 0, 1), [])
+low_case("two nested ad-libs: none", _low("[outro]\n(oh (ah))\n(hey (yeah))", 0, 1), [])
+low_case("words in any script are sung", _low("[verse]\n(ooh) Ü\n(ooh) ß", 0, 1), ["verse"])
 low_case("sung words between parentheses are sung", _low("[verse]\n(oh) we hold (hold)\n(hey) the line (line)", 0, 1), ["verse"])
 
 low_case("a section tagged whispered: none", _low("[outro - whispered]\na b\nc d", 0, 1), [])
 low_case("lines marked (whispered): none", _low("[outro]\n(whispered) a b\n(whispered) c d", 0, 1), [])
 low_case("lines marked (Whispered): none", _low("[outro]\n(Whispered) a b\n(Whispered) c d", 0, 1), [])
+low_case("a sung line that mentions a whisper is sung",
+         _low("[verse]\nwe go (whispered)\nwe whisper it (whispered)", 0, 1), ["verse"])
 low_case("a section tagged spoken is reported", _low("[bridge - spoken low]\na b\nc d", 0, 1), ["bridge - spoken low"])
 
 low_case("a sheet with no tags: none", _low("a b\nc d\ne f", 0, 1, 2), [])

@@ -2,7 +2,8 @@
 
 The words WhisperX recognised on three Clamor *Hold the Line* takes, and on one German take (below).
 `test_align_replay.py` replays them through `align_posthoc.reconcile` against the song's sheet,
-without a GPU or the track venv.
+without a GPU or the track venv. The repeatable list, last below, is the exception to this paragraph:
+other suites read it, and it was made with `--shifts 0`.
 They are tool output. Do not hand-edit them: regenerate them with the command below. Since WI 2896
 the aligner separates with `--shifts 0`, so a regeneration today gives the repeatable recognition,
 not the random-shift draw these lists froze.

@@ -232,15 +232,18 @@ LOW_SECTION_MIN_SUNG = 2
 
 
 def _is_sung(label: str, text: str) -> bool:
-    """False for a line wholly in parentheses (an ad-lib) and for a line marked whispered: a good take
-    often leaves either unrecognised."""
+    """False for a line wholly in parentheses (an ad-lib) and for a line marked whispered: a good take can
+    leave an ad-lib unrecognised, and usually leaves a whispered line so."""
     if "whisper" in label or re.match(r"\(\s*whisper", text, re.IGNORECASE):
         return False
-    return re.search(r"\w", re.sub(r"\([^()]*\)", "", text)) is not None
+    removed = 1
+    while removed:  # innermost parentheses first
+        text, removed = re.subn(r"\([^()]*\)", "", text)
+    return re.search(r"\w", text) is not None
 
 
 def low_sections(tl: Timeline, sheet: str) -> list[str]:
-    """Names of the tagged sections of `sheet` in which every line is `low`.
+    """Names of the tagged sections of `sheet` with every line `low`, at least LOW_SECTION_MIN_SUNG of them sung.
 
     The sections come from the sheet, because two blocks with one label in a row are a single run of
     lines in the timeline. A label whose base (before any " - " direction) belongs to several sections
