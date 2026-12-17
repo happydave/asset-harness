@@ -218,10 +218,15 @@ _fix = Path(__file__).resolve().parent / "fixtures" / "asr_words"
 _clamor = T.parse_lyric_sheet(json.loads((Path(__file__).resolve().parent / "inputs" / "clamor_hold_the_line.song.json").read_text())["lyrics"])
 
 
-def _fixture_report(name):
+def _fixture_timeline(name):
     d = json.loads((_fix / name).read_text())
-    lines = AP.reconcile(_clamor, d["words"], d["duration"], AP.MIN_MATCH)
-    return T.repeat_consistency(T.Timeline(audio=d["audio"], duration=d["duration"], route="demucs-whisperx", lines=lines))
+    words = d["words"] if "token" in d["words"][0] else AP.heard_tokens(d["words"])
+    lines = AP.reconcile(_clamor, words, d["duration"], AP.MIN_MATCH)
+    return T.Timeline(audio=d["audio"], duration=d["duration"], route="demucs-whisperx", lines=lines)
+
+
+def _fixture_report(name):
+    return T.repeat_consistency(_fixture_timeline(name))
 
 
 _r702, _r701, _r1001 = (_fixture_report(n) for n in ("clamor_seed702_run.words.json", "clamor_seed701_run.words.json",
@@ -232,6 +237,62 @@ check("departure: the seed 701 run fixture does not (0.01 s over 1/3)",
       T.sheet_departures(_r701) == [] and _r701[0]["max_difference"] == 0.01, _r701)
 check("departure: the WI 1001 fixture does not (0.04 s)",
       T.sheet_departures(_r1001) == [] and _r1001[0]["max_difference"] == 0.04, _r1001)
+
+# --- low_sections: the song stage's whole-section veto, one case each side of every clause -----------------
+print("\nlow_sections")
+
+
+def _low(sheet, *low):
+    """low_sections of a timeline made from `sheet` with the lines at these indices low, the rest high."""
+    lines = [T.Line(index=i, section=s, text=t, start=float(i), end=i + 1.0, confidence="low" if i in low else "high")
+             for i, (s, t) in enumerate(T.parse_lyric_sheet(sheet))]
+    return T.low_sections(T.Timeline(audio="a.flac", duration=100.0, route="demucs-whisperx", lines=lines), sheet)
+
+
+def low_case(name, got, want):
+    check(f"low section: {name}", got == want, got)
+
+
+_sheet = json.loads((Path(__file__).resolve().parent / "inputs" / "clamor_hold_the_line.song.json").read_text())["lyrics"]
+_shifts0 = _fixture_timeline("clamor_seed702_shifts0.words.json")
+low_case("seed 702 as the aligner reads it now: verse 2", T.low_sections(_shifts0, _sheet), ["verse (2 of 2)"])
+check("departure: that same read of 702 does not depart (0.12 s)",
+      T.sheet_departures(T.repeat_consistency(_shifts0)) == [] and T.repeat_consistency(_shifts0)[0]["max_difference"] == 0.12)
+_t701 = _fixture_timeline("clamor_seed701_run.words.json")
+low_case("the 701 run, two lines low in each chorus: none",
+         ([ln.index for ln in _t701.lines if ln.confidence == "low"], T.low_sections(_t701, _sheet)), ([6, 7, 14, 15], []))
+
+low_case("two lines, both low", _low("[verse]\na b\nc d\n[chorus]\ne f", 0, 1), ["verse"])
+low_case("two lines, one low: none", _low("[verse]\na b\nc d", 0), [])
+low_case("one line, low: none", _low("[intro]\na b\n[verse]\nc d\ne f", 0), [])
+low_case("one low line in each of two sections: none", _low("[verse]\na b\nc d\n[chorus]\ne f\ng h", 1, 2), [])
+low_case("two wholly low sections, in sheet order", _low("[verse]\na\nb\n[chorus]\nc\nd\n[bridge]\ne\nf", 0, 1, 4, 5), ["verse", "bridge"])
+
+low_case("two verse blocks in a row are two sections", _low("[verse]\na b\nc d\n[verse]\ne f\ng h", 0, 1), ["verse (1 of 2)"])
+low_case("a direction shares its base's count", _low("[chorus]\na\nb\n[chorus - full choir]\nc\nd", 2, 3), ["chorus - full choir (2 of 2)"])
+low_case("a tag with no lines is not counted", _low("[verse]\n[verse]\na\nb\n[verse]\nc\nd", 2, 3), ["verse (2 of 2)"])
+
+low_case("two sung lines and an ad-lib, all low", _low("[verse]\na b\nc d\n(ooh)", 0, 1, 2), ["verse"])
+low_case("one sung line and an ad-lib, both low: none", _low("[verse]\na b\n(ooh)", 0, 1), [])
+low_case("two sung lines low and a placed ad-lib: none", _low("[verse]\na b\nc d\n(ooh)", 0, 1), [])
+low_case("two ad-libs of two parts each: none", _low("[outro]\n(oh), (ah)\n(hey), (yeah)", 0, 1), [])
+low_case("sung words between parentheses are sung", _low("[verse]\n(oh) we hold (hold)\n(hey) the line (line)", 0, 1), ["verse"])
+
+low_case("a section tagged whispered: none", _low("[outro - whispered]\na b\nc d", 0, 1), [])
+low_case("lines marked (whispered): none", _low("[outro]\n(whispered) a b\n(whispered) c d", 0, 1), [])
+low_case("lines marked (Whispered): none", _low("[outro]\n(Whispered) a b\n(Whispered) c d", 0, 1), [])
+low_case("a section tagged spoken is reported", _low("[bridge - spoken low]\na b\nc d", 0, 1), ["bridge - spoken low"])
+
+low_case("a sheet with no tags: none", _low("a b\nc d\ne f", 0, 1, 2), [])
+low_case("untagged leading lines are no section", _low("a b\nc d\n[verse]\ne f\ng h", 0, 1, 2, 3), ["verse"])
+low_case("a section after placed untagged lines is read at its own lines", _low("a b\nc d\n[verse]\ne f\ng h", 2, 3), ["verse"])
+
+_two = T.Timeline(audio="a.flac", duration=9.0, route="demucs-whisperx",
+                  lines=[T.Line(0, "verse", "a b", 0.0, 1.0, "low"), T.Line(1, "verse", "c d", 1.0, 2.0, "low")])
+low_case("the hand-built timeline matches its own sheet", T.low_sections(_two, "[verse]\na b\nc d"), ["verse"])
+raises("low section: a sheet with a line more is refused", lambda: T.low_sections(_two, "[verse]\na b\nc d\ne f"))
+raises("low section: a sheet with a line fewer is refused", lambda: T.low_sections(_two, "[verse]\na b"))
+raises("low section: a sheet with a changed line is refused", lambda: T.low_sections(_two, "[verse]\na b\nc x"))
 
 print()
 if FAILS:

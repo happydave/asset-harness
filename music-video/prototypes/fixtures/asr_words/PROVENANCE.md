@@ -7,7 +7,7 @@ They are tool output. Do not hand-edit them: regenerate them with the command be
 the aligner separates with `--shifts 0`, so a regeneration today gives the repeatable recognition,
 not the random-shift draw these lists froze.
 A live alignment filed as a defect attaches its `<stem>.words.json`, and that file joins this folder
-when the defect is fixed (the live list below is the first). Since WI 2896 the aligner runs Demucs
+when the defect is fixed (the live lists below). Since WI 2896 the aligner runs Demucs
 with `--shifts 0` and records `demucs_shifts` in the file; a file without that key was separated with
 Demucs's default random time shift, so its words are one draw of several.
 
@@ -141,3 +141,17 @@ WI 1277 could not reproduce. The words file has no `demucs_shifts` key, because 
 Demucs applied its default random time shift. The same audio gave 93, 94, 116 and 125 words on
 different runs (WI 2896's measurement).
 
+## The repeatable list (WI 3200)
+
+| Fixture | Audio | Audio SHA-256 | Words |
+|---|---|---|---|
+| `clamor_seed702_shifts0.words.json` | `outputs/runs/clamor_hold_the_line/song/clamor_hold_the_line_seed702.flac` (the WI 1180 run's machine pick, as above) | `2dd08eef3fa17969fc3cd4333bfa27e57e81ff9e33feb3fcfa6b443b73eb2900` | 103 |
+
+The same take, separated with `--shifts 0` (`demucs_shifts` is 0 in the file). Four runs that day gave
+identical words. WI 2896 wrote this one on 2026-12-02, on `ai`'s CPU, by running
+`select_song.check_structure` over the WI 1180 run's record, with the aligner that was then committed as
+asset-harness `fc0bc79`. The fixture is a byte copy of that output.
+
+On this list the two choruses agree to 0.12 s, so the sheet-departure veto does not fire, and all four
+lines of verse 2 are low. On the 116- and 93-word lists of the same take both are true at once: the
+departure fires and verse 2 is low. `test_timeline.py` and `test_select_song.py` read this list.

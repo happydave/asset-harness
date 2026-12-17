@@ -11,8 +11,10 @@ shape as JSON: name, seconds, bpm, key, tags, lyrics):
                signal) plus the WI 1046 truncation check. Truncated => culled by "qc:truncation".
                Then each kept take is aligned against the sheet (align_posthoc in the track venv,
                one CPU ASR pass a take) and a take whose repeated sections disagree by more than
-               timeline.SHEET_DEPARTURE_S => culled by "qc:sheet-departure" (WI 2879). If the
-               check cannot read the take that would be picked, there is no pick (exit 1).
+               timeline.SHEET_DEPARTURE_S => culled by "qc:sheet-departure" (WI 2879), and a take
+               in which a whole section of the sheet is low (timeline.low_sections) => culled by
+               "qc:low-section" (WI 3200). If the check cannot read the take that would be picked,
+               there is no pick (exit 1).
   3. score     Audiobox Aesthetics (CE/CU/PC/PQ) in the scoring venv as a subprocess
                (scoring/score_audiobox.py), with its determinism control.
   4. pick      the top-CE candidate among the unvetoed is `chosen` (picked_by machine-auto); the
@@ -48,6 +50,7 @@ SCORING = HERE / "scoring"
 SCORER_VERSIONS_STATIC = {"audio_qc": "wi1046"}
 TRUNCATION_GATE = "qc:truncation"
 SHEET_GATE = "qc:sheet-departure"
+SECTION_GATE = "qc:low-section"
 ALIGN_VENV_PY = HERE.parent / ".venv" / "bin" / "python"
 ALIGN_TIMEOUT_S = 1800
 
@@ -146,8 +149,8 @@ def align_take(audio: Path, sheet: Path, out_stem: Path, language: str) -> Path:
 
 
 def check_structure(spec: dict, sweep: dict[int, dict], out_dir: Path, *, align=None) -> dict[int, dict]:
-    """seed -> {"report", "departs"} for each take the truncation gate kept, or {"error"} where the
-    take could not be aligned. Never raises; a take is always re-aligned, never read from disk."""
+    """seed -> {"report", "departs", "low_sections"} for each take the truncation gate kept, or {"error"}
+    where the take could not be aligned. Never raises; a take is always re-aligned, never read from disk."""
     align = align or align_take
     out_dir.mkdir(parents=True, exist_ok=True)
     sheet = out_dir / f"{spec['name']}.lyrics.txt"
@@ -161,12 +164,18 @@ def check_structure(spec: dict, sweep: dict[int, dict], out_dir: Path, *, align=
         try:
             tl = T.from_json(Path(align(audio, sheet, out_dir / f"{audio.stem}_posthoc", language)).read_text())
             report = T.repeat_consistency(tl)
-            result[seed] = {"report": report, "departs": T.sheet_departures(report)}
+            result[seed] = {"report": report, "departs": T.sheet_departures(report),
+                            "low_sections": T.low_sections(tl, spec["lyrics"])}
         except Exception as e:  # noqa: BLE001 -- recorded on the candidate, never silent
             result[seed] = {"error": f"{type(e).__name__}: {e}"[:400]}
         print(f"seed {seed}: structure " + (f"check FAILED ({result[seed]['error']})" if "error" in result[seed]
-                                             else "; ".join(T.format_repeat_consistency(result[seed]["report"])) or "no repeated section"))
+                                             else ("; ".join(T.format_repeat_consistency(result[seed]["report"])) or "no repeated section")
+                                             + _low_note(result[seed]["low_sections"])))
     return result
+
+
+def _low_note(sections: list[str]) -> str:
+    return f"; every line low in {', '.join(sections)}" if sections else ""
 
 
 # --- the pure core ------------------------------------------------------------------------------
@@ -190,7 +199,7 @@ def build_record(spec: dict, sweep: dict[int, dict], scores: dict, *, out_dir: P
             sc[f"audiobox_{axis}"] = val
         truncated = bool(qc.get("truncated"))
         st = (structure or {}).get(seed)
-        departs = []
+        departs, low = [], []
         if st and "error" in st:
             sc["structure_check_error"] = st["error"]
         elif st:
@@ -199,14 +208,17 @@ def build_record(spec: dict, sweep: dict[int, dict], scores: dict, *, out_dir: P
             departs = st["departs"]
             if departs:
                 sc["sheet_departure"] = departs
+            low = st["low_sections"]
+            if low:
+                sc["low_sections"] = low
         cands.append(M.Candidate(
             asset=str(Path(path).relative_to(out_dir)) if Path(path).is_relative_to(out_dir) else str(path),
             recipe={"unet": ck["unet"], "checkpoint": checkpoint, "seed": seed, "steps": ck["steps"],
                     "cfg": ck["cfg"], "tags": spec["tags"], "bpm": spec["bpm"], "key": spec["key"],
                     "seconds": spec["seconds"], "language": language},
             scores=sc,
-            verdict="culled" if truncated or departs else "survivor",
-            culled_by=TRUNCATION_GATE if truncated else (SHEET_GATE if departs else ""),
+            verdict="culled" if truncated or departs or low else "survivor",
+            culled_by=(TRUNCATION_GATE if truncated else SHEET_GATE if departs else SECTION_GATE if low else ""),
             provenance=prov))
 
     unvetoed = [c for c in cands if c.verdict != "culled"]
@@ -216,7 +228,7 @@ def build_record(spec: dict, sweep: dict[int, dict], scores: dict, *, out_dir: P
     if not cands:
         reason_no_pick = "no candidate was generated"
     elif not unvetoed and structure is not None:
-        reason_no_pick = (f"all {len(cands)} candidates culled by truncation or sheet departure -- "
+        reason_no_pick = (f"all {len(cands)} candidates culled by truncation, sheet departure or a low section -- "
                           "re-roll seeds or shorten the lyrics/duration")
     elif not unvetoed:
         reason_no_pick = f"all {len(cands)} candidates truncated -- re-roll seeds or shorten the lyrics/duration"
@@ -239,7 +251,7 @@ def build_record(spec: dict, sweep: dict[int, dict], scores: dict, *, out_dir: P
     if scores.get("version"):
         versions["audiobox_aesthetics"] = scores["version"]
     if structure is not None:
-        versions["structure"] = "wi2879"
+        versions["structure"] = "wi3200"
     chosen = next((c for c in cands if c.verdict == "chosen"), None)
     return {"spec": spec, "audio": chosen.asset if chosen else None,
             "candidates": [asdict(c) for c in cands],
@@ -290,7 +302,8 @@ def print_summary(rec: dict) -> None:
         elif "repeat_max_difference_s" in sc:
             d = sc["repeat_max_difference_s"]
             print(f"    repeated sections: max interval difference {'unmeasured' if d is None else f'{d:.2f} s'}"
-                  + (f"; departs from the sheet in {', '.join(sc['sheet_departure'])}" if sc.get("sheet_departure") else ""))
+                  + (f"; departs from the sheet in {', '.join(sc['sheet_departure'])}" if sc.get("sheet_departure") else "")
+                  + _low_note(sc.get("low_sections", [])))
     if rec["pick"]:
         print(f"-> picked {rec['audio']} ({rec['pick']['picked_by']}: {rec['pick']['reason']})")
     else:

@@ -18,7 +18,7 @@ All commands below run from `prototypes/`.
    write: `../skills/prompting-ace-step/SKILL.md`, `prompting-z-image`, `prompting-wan-i2v`.
 2. **Run it.** From `prototypes/`:
    `python3 run_brief.py run <brief>.json --out outputs/runs/<name> --mode provisional`
-   runs preflight, the song stage (three seeds, truncation and sheet-departure vetoes, Audiobox pick), alignment, the
+   runs preflight, the song stage (three seeds, truncation, sheet-departure and low-section vetoes, Audiobox pick), alignment, the
    still sweep, the clip sweep and the render, drafting every pick and labelling it
    `machine-provisional`. Without `--mode provisional` it is **assisted**: it stops (exit 3) at each
    pick point, prints the form to fill, and `python3 run_brief.py resume <brief>.json --out <dir>`

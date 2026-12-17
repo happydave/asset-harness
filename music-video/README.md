@@ -133,7 +133,7 @@ one clean fallback worth knowing about — CogVideoX-5B is not.
     form path, exit 3, and `resume` continues; `--mode provisional` drafts every pick. `run.json`
     records the stages; a song re-pick re-derives the timeline and keeps shots whose lyric text is
     unchanged; a still re-pick re-renders and the driver reports which shots changed.
-    [`test_run_brief.py`](prototypes/test_run_brief.py) (58 checks, every stage faked).
+    [`test_run_brief.py`](prototypes/test_run_brief.py) (59 checks, every stage faked).
   - [`preflight.py`](prototypes/preflight.py) — **run first.** Checks every operational precondition
     (server up, `--disable-mmap` on, queue idle and not in the load hang, last job not Wan, recipe
     checkpoints/LoRAs/encoders/VAEs installed, workstation ffmpeg, track venvs) and prints the fix for
@@ -150,10 +150,15 @@ one clean fallback worth knowing about — CogVideoX-5B is not.
     three-take, 3-minute song with the host's cores contended). A take whose repeated sections
     disagree by more than 2.0 s in any inter-line interval (`timeline.SHEET_DEPARTURE_S`, a starting
     value: good takes measured up to 1.06 s, Clamor seed 702, which sings the chorus where verse 2
-    should be, 4.91 s) is culled as `qc:sheet-departure` (WI 2879). If the check cannot read the take
-    that would be picked, there is no pick (exit 1).
+    should be, 4.91 s) is culled as `qc:sheet-departure` (WI 2879). A take in which every line of one
+    section of the sheet is `low` is culled as `qc:low-section`, with the section named (WI 3200,
+    `timeline.low_sections`): a video would cut that section's shots over interpolated times. The rule
+    needs two sung lines in the section. It does not count an ad-lib (a line wholly in parentheses) or a
+    whispered line, which good takes often leave unrecognised, and it says nothing about a sheet with no
+    section tags. If the check cannot read the take that would be picked, there is no pick (exit 1). An
+    owner who wants a culled take picks it with `repick.py pick --song --allow-culled`.
     A spec's optional `language` (default `en`) goes to the encoder, each candidate's recipe and,
-    when not `en`, the spec hash. [`test_select_song.py`](prototypes/test_select_song.py) (56 checks);
+    when not `en`, the spec hash. [`test_select_song.py`](prototypes/test_select_song.py) (66 checks);
     [`test_generate_song.py`](prototypes/test_generate_song.py) (17 checks, the graph bytes pinned).
   - [`cull_stills.py`](prototypes/cull_stills.py) — **the still stage** (WI 1177): `sweep` (N Z-Image
     seeds per shot on `ai2`, whole-frame CLIP + PickScore via
@@ -222,7 +227,7 @@ one clean fallback worth knowing about — CogVideoX-5B is not.
   - [`tap_align.py`](prototypes/tap_align.py) — tap ENTER per line. The floor: stdlib + `ffplay`,
     nothing to install, and it cannot be defeated by melisma.
   - [`generate_clip.py`](prototypes/generate_clip.py) — Wan2.2 image-to-video, both regimes.
-  - [`test_timeline.py`](prototypes/test_timeline.py) — `python3 test_timeline.py`, 61 checks.
+  - [`test_timeline.py`](prototypes/test_timeline.py) — `python3 test_timeline.py`, 88 checks.
 - `findings/` — per [`../_template/findings.md`](../_template/findings.md), **plus** the vocal flag,
   intended use, lyric provenance and check table the [license lane](license-lane.md) requires.
 

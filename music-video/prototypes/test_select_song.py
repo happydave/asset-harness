@@ -180,6 +180,7 @@ import timeline as T
 FIX = Path(__file__).resolve().parent / "fixtures" / "asr_words"
 CLAMOR = T.parse_lyric_sheet(SPEC["lyrics"])
 RUN701, RUN702, WI1001 = "clamor_seed701_run.words.json", "clamor_seed702_run.words.json", "clamor_seed701_wi1001.words.json"
+SHIFTS0_702 = "clamor_seed702_shifts0.words.json"
 CLAMOR_CE = {701: 7.2887, 702: 7.3079, 703: 7.2506}   # the WI 1180 run's record
 
 
@@ -192,7 +193,8 @@ def fake_align(plan: dict, calls: list):
         if isinstance(what, Exception):
             raise what
         d = json.loads((FIX / what).read_text())
-        lines = AP.reconcile(T.parse_lyric_sheet(Path(sheet).read_text()), d["words"], d["duration"], AP.MIN_MATCH)
+        words = d["words"] if "token" in d["words"][0] else AP.heard_tokens(d["words"])
+        lines = AP.reconcile(T.parse_lyric_sheet(Path(sheet).read_text()), words, d["duration"], AP.MIN_MATCH)
         path = Path(out_stem).with_suffix(".timeline.json")
         path.write_text(T.to_json(T.Timeline(audio=d["audio"], duration=d["duration"], route="demucs-whisperx", lines=lines)))
         return path
@@ -221,7 +223,10 @@ with tempfile.TemporaryDirectory() as td:
           (c[703]["verdict"], c[703]["culled_by"]) == ("culled", "qc:truncation") and 703 not in [x[0] for x in calls], calls)
     check("structure: repeat_max_difference_s recorded (702 4.91, 701 0.01)",
           (c[702]["scores"].get("repeat_max_difference_s"), c[701]["scores"].get("repeat_max_difference_s")) == (4.91, 0.01))
-    check("structure: scorer_versions names the check", rec["scorer_versions"].get("structure") == "wi2879", rec["scorer_versions"])
+    check("structure: scorer_versions names the check", rec["scorer_versions"].get("structure") == "wi3200", rec["scorer_versions"])
+    check("structure: a take that departs and has a low section is named by the departure, with both recorded",
+          (c[702]["scores"].get("sheet_departure"), c[702]["scores"].get("low_sections")) == (["chorus"], ["verse (2 of 2)"]), c[702]["scores"])
+    check("structure: a take with no low section has no low_sections key", "low_sections" not in c[701]["scores"], c[701]["scores"])
     check("structure: exit code 0 with a pick", ss.record_exit_code(rec) == 0)
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
@@ -240,6 +245,57 @@ with tempfile.TemporaryDirectory() as td:
     check("structure: all culled by truncation or departure -> no pick, exit 2, both gates named",
           rec3["pick"] is None and ss.record_exit_code(rec3) == 2 and "truncation" in rec3["no_pick_reason"]
           and "sheet departure" in rec3["no_pick_reason"], rec3["no_pick_reason"])
+
+    # 3b. 702 as the aligner reads it now: no departure, verse 2 wholly low
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        stl = ss.check_structure(SPEC, sw, tmp, align=fake_align({701: RUN701, 702: SHIFTS0_702}, []))
+    recl = ss.build_record(SPEC, sw, sc, out_dir=tmp, checkpoint="turbo", structure=stl)
+    cl = by_seed(recl)
+    check("low section: 702 culled by qc:low-section alone, naming verse 2",
+          (cl[702]["verdict"], cl[702]["culled_by"], cl[702]["scores"].get("low_sections"), "sheet_departure" in cl[702]["scores"])
+          == ("culled", "qc:low-section", ["verse (2 of 2)"], False), cl[702])
+    check("low section: 701 chosen, exit 0", cl[701]["verdict"] == "chosen" and recl["audio"] == cl[701]["asset"]
+          and ss.record_exit_code(recl) == 0, cl[701])
+    seed_lines = [ln for ln in out.getvalue().splitlines() if "low in" in ln]
+    check("low section: the seed's line names it, for 702 only",
+          len(seed_lines) == 1 and seed_lines[0].startswith("seed 702:") and seed_lines[0].endswith("every line low in verse (2 of 2)"), out.getvalue())
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        ss.print_summary(recl)
+    check("low section: the summary shows the gate and the section",
+          "[qc:low-section]" in out.getvalue() and out.getvalue().count("every line low in verse (2 of 2)") == 1, out.getvalue())
+
+    # 3c. truncation is named first; the other fact is still recorded
+    trunc = by_seed(ss.build_record(SPEC, sweep(tmp, [701, 702], truncated=(702,)), sc, out_dir=tmp, checkpoint="turbo", structure=stl))[702]
+    check("low section: a truncated take is named by truncation, with the section recorded",
+          (trunc["culled_by"], trunc["scores"].get("low_sections")) == ("qc:truncation", ["verse (2 of 2)"]), trunc)
+
+    # 3d. every take culled, one of them by a low section alone
+    rec3d = ss.build_record(SPEC, sw, sc, out_dir=tmp, checkpoint="turbo", structure={**stl, 701: st3[701]})
+    check("low section: all culled -> no pick, exit 2, the three gates named",
+          rec3d["pick"] is None and ss.record_exit_code(rec3d) == 2
+          and all(w in rec3d["no_pick_reason"] for w in ("truncation", "sheet departure", "low section")), rec3d["no_pick_reason"])
+
+    # 3e. a timeline that is not the sheet's: unreadable, never clean
+    def short_align(audio, sheet, out_stem, language):
+        path = fake_align({701: RUN701, 702: SHIFTS0_702}, [])(audio, sheet, out_stem, language)
+        tl = T.from_json(path.read_text())
+        tl.lines.pop()
+        path.write_text(T.to_json(tl))
+        return path
+    rec3e = ss.build_record(SPEC, sw, sc, out_dir=tmp, checkpoint="turbo", structure=ss.check_structure(SPEC, sw, tmp, align=short_align))
+    check("low section: a timeline one line short is an unreadable take -> no pick, exit 1",
+          "not the sheet's lines" in by_seed(rec3e)[702]["scores"].get("structure_check_error", "")
+          and rec3e["pick"] is None and ss.record_exit_code(rec3e) == 1, rec3e["no_pick_reason"])
+
+    # 3f. a structure result without the key is a bug, not a clean take
+    try:
+        ss.build_record(SPEC, sw, sc, out_dir=tmp, checkpoint="turbo", structure={702: {"report": [], "departs": []}})
+        missing = None
+    except KeyError as e:
+        missing = e.args[0]
+    check("low section: a structure result without low_sections raises", missing == "low_sections", missing)
 
     # 4. align raises for the would-be pick: fail closed
     try:
@@ -334,7 +390,7 @@ with tempfile.TemporaryDirectory() as td:
     ss.generate_sweep = lambda server, spec, seeds, out_dir, **kw: sweep(out_dir, seeds, truncated=(703,))
     ss.score_audiobox = lambda paths: sc
     ss.check_structure = lambda spec, sw_, out_dir: seen_main.append(sorted(sw_)) or {
-        701: {"report": [], "departs": []}, 702: {"report": [], "departs": ["chorus"]}}
+        701: {"report": [], "departs": [], "low_sections": []}, 702: {"report": [], "departs": ["chorus"], "low_sections": []}}
     spec_path = tmp / "spec.json"
     spec_path.write_text(json.dumps(SPEC))
     try:

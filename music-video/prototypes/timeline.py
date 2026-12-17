@@ -59,25 +59,33 @@ class TimelineError(ValueError):
     """A timeline is malformed. Raised at emit time so a bad timeline never reaches disk."""
 
 
-def parse_lyric_sheet(text: str) -> list[tuple[str, str]]:
-    """Split an authored lyric sheet into (section, line) pairs.
+def sheet_sections(text: str) -> list[tuple[str | None, list[str]]]:
+    """Split an authored lyric sheet into (label, lines), one for each tag that has lines.
 
-    Structural tags ([verse], [chorus], ...) are the join key between a lyric line and a shot, and
-    they survive even when precise timestamps do not — so they are carried through, not discarded.
+    Two tags with one label stay two sections. Lines before the first tag come first, under None.
     Blank lines separate stanzas visually and carry no timing.
     """
-    out: list[tuple[str, str]] = []
-    section = "unknown"
+    out: list[tuple[str | None, list[str]]] = [(None, [])]
     for raw in text.splitlines():
         line = raw.strip()
         if not line:
             continue
         m = SECTION_RE.match(line)
         if m:
-            section = m.group(1).strip().lower()
-            continue
-        out.append((section, line))
-    return out
+            out.append((m.group(1).strip().lower(), []))
+        else:
+            out[-1][1].append(line)
+    return [(label, lines) for label, lines in out if lines]
+
+
+def parse_lyric_sheet(text: str) -> list[tuple[str, str]]:
+    """An authored lyric sheet as (section, line) pairs.
+
+    Structural tags ([verse], [chorus], ...) are the join key between a lyric line and a shot, and
+    they survive even when precise timestamps do not — so they are carried through, not discarded.
+    """
+    return [("unknown" if label is None else label, line)
+            for label, lines in sheet_sections(text) for line in lines]
 
 
 def taps_to_timeline(entries: list[tuple[str, str]], taps: list[float], duration: float,
@@ -216,6 +224,43 @@ def sheet_departures(report: list[dict], limit: float = SHEET_DEPARTURE_S) -> li
     An unmeasured section is never a departure: there is nothing to read.
     """
     return [r["section"] for r in report if r["max_difference"] is not None and r["max_difference"] > limit]
+
+
+# A section with fewer sung lines than this is never reported by `low_sections`: one missed line says
+# little about the take.
+LOW_SECTION_MIN_SUNG = 2
+
+
+def _is_sung(label: str, text: str) -> bool:
+    """False for a line wholly in parentheses (an ad-lib) and for a line marked whispered: a good take
+    often leaves either unrecognised."""
+    if "whisper" in label or re.match(r"\(\s*whisper", text, re.IGNORECASE):
+        return False
+    return re.search(r"\w", re.sub(r"\([^()]*\)", "", text)) is not None
+
+
+def low_sections(tl: Timeline, sheet: str) -> list[str]:
+    """Names of the tagged sections of `sheet` in which every line is `low`.
+
+    The sections come from the sheet, because two blocks with one label in a row are a single run of
+    lines in the timeline. A label whose base (before any " - " direction) belongs to several sections
+    is named with its place: "verse (2 of 2)". Raises TimelineError when `tl` was not made from `sheet`.
+    """
+    sections = sheet_sections(sheet)
+    if [line for _, lines in sections for line in lines] != [ln.text for ln in tl.lines]:
+        raise TimelineError("the timeline's lines are not the sheet's lines")
+    bases = [label.split(" - ")[0].strip() if label is not None else None for label, _ in sections]
+    out, at = [], 0
+    for i, (label, lines) in enumerate(sections):
+        timed = tl.lines[at:at + len(lines)]
+        at += len(lines)
+        if label is None or any(ln.confidence != "low" for ln in timed):
+            continue
+        if sum(_is_sung(label, line) for line in lines) < LOW_SECTION_MIN_SUNG:
+            continue
+        total = bases.count(bases[i])
+        out.append(label if total == 1 else f"{label} ({bases[:i + 1].count(bases[i])} of {total})")
+    return out
 
 
 def _lrc_stamp(t: float) -> str:

@@ -84,19 +84,24 @@ with tempfile.TemporaryDirectory() as _td:
     _ce = {"scores": {f"clamor_hold_the_line_seed{_s}": {"CE": _v} for _s, _v in ((701, 7.2887), (702, 7.3079))},
            "controls": {"audiobox_deterministic": True}, "version": "0.0.4"}
     _seen = []
+    _structure = {701: {"report": [], "departs": [], "low_sections": []},
+                  702: {"report": [], "departs": ["chorus"], "low_sections": []}}
     _real = (ss.generate_sweep, ss.score_audiobox, ss.check_structure)
     ss.generate_sweep = lambda server, spec, seeds, out_dir, **kw: _sw
     ss.score_audiobox = lambda paths: _ce
-    ss.check_structure = lambda spec, sweep, out_dir: _seen.append(sorted(sweep)) or {
-        701: {"report": [], "departs": []}, 702: {"report": [], "departs": ["chorus"]}}
+    ss.check_structure = lambda spec, sweep, out_dir: _seen.append(sorted(sweep)) or _structure
     try:
         _spec = json.loads((Path(__file__).with_name("inputs") / "clamor_hold_the_line.song.json").read_text())
         _rec = rb.Tools().song(_spec, [701, 702], _d)
+        _structure[702] = {"report": [], "departs": [], "low_sections": ["verse (2 of 2)"]}
+        _rec_low = rb.Tools().song(_spec, [701, 702], _d)
     finally:
         ss.generate_sweep, ss.score_audiobox, ss.check_structure = _real
-    _v = {c["recipe"]["seed"]: (c["verdict"], c["culled_by"]) for c in _rec["candidates"]}
+    _v, _v_low = ({c["recipe"]["seed"]: (c["verdict"], c["culled_by"]) for c in r["candidates"]} for r in (_rec, _rec_low))
     check("Tools.song: runs the structure check on the sweep and vetoes a departing take (701 chosen, 702 culled)",
-          _seen == [[701, 702]] and _v == {701: ("chosen", ""), 702: ("culled", "qc:sheet-departure")}, (_seen, _v))
+          _seen == [[701, 702]] * 2 and _v == {701: ("chosen", ""), 702: ("culled", "qc:sheet-departure")}, (_seen, _v))
+    check("Tools.song: vetoes a take with a whole section low (701 chosen, 702 culled)",
+          _v_low == {701: ("chosen", ""), 702: ("culled", "qc:low-section")}, _v_low)
 
 
 # --- fakes ----------------------------------------------------------------------------------------------
