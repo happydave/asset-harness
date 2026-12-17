@@ -24,21 +24,31 @@ def rounded(result):
     return n, [round(v, 3) for v in share.values()], *rest
 
 
-# 18 edges: 12 turn by 90 degrees, 6 are the flat diagonals.
-cube = (12, [66.667, 66.667, 0.0], 0, 0, 0)
+# 12 edges of length 1 turn by 90 degrees; 6 flat diagonals are of length 2 ** 0.5.
+share = round(100 * 12 / (12 + 6 * 2 ** 0.5), 3)
+cube = (12, [share, share, 0.0], 0, 0, 0)
 check("cube", rounded(folds(CORNERS, CUBE)), cube)
 check("cube split at every corner", rounded(folds(CORNERS[CUBE.ravel()], np.arange(36).reshape(-1, 3))), cube)
 check("open cube", rounded(folds(CORNERS, CUBE[1:]))[2:], (0, 3, 0))
 
+
+def hinge(turn):
+    a = np.radians(turn)
+    return np.array([[0, 0, 0], [1, 0, 0], [0.5, -1, 0], [0.5, np.cos(a), np.sin(a)]]), np.array([[1, 0, 2], [0, 1, 3]])
+
+
+for turn, over in ((29, 0), (31, 1), (59, 1), (61, 2), (119, 2), (121, 3)):
+    check(f"a hinge of {turn} degrees", rounded(folds(*hinge(turn))), (2, [100.0] * over + [0.0] * (3 - over), 0, 4, 0))
+
 flipped = CUBE.copy()
 flipped[0] = flipped[0][::-1]
-n, share, against, opened, crowded = folds(CORNERS, flipped)
-check("one triangle wound the other way", (against, opened, crowded, share[120]), (3, 0, 0, 0.0))
+n, turned, against, opened, crowded = folds(CORNERS, flipped)
+check("one triangle wound the other way", (against, opened, crowded, turned[120]), (3, 0, 0, 0.0))
 
 flap = np.array([[0, 0, 0], [1, 0, 0], [0.5, 1, 0], [0.5, 1, 0.2]], "f4")
 check("a surface folded back on itself", rounded(folds(flap, np.array([[0, 1, 2], [1, 0, 3]]))), (2, [100.0] * 3, 0, 4, 0))
-fin = np.vstack([flap, [[0.5, -1, 0]]])
-check("three triangles on one edge", folds(fin, np.array([[0, 1, 2], [1, 0, 3], [1, 0, 4], [0, 1, 4]]))[4] > 0, True)
+fin = np.array([[0, 0, 0], [1, 0, 0], [0.5, 1, 0], [0.5, 0, 1], [0.5, -1, 0]])
+check("three triangles on one edge", folds(fin, np.array([[0, 1, 2], [0, 1, 3], [1, 0, 4]]))[2:], (0, 6, 1))
 
 for kind, code in (("<u2", 5123), ("<u4", 5125)):
     index = CUBE.astype(kind).tobytes()

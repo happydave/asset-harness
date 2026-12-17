@@ -24,35 +24,41 @@
   pinhole, and the crate's latches and trim are lumpy. `gtr`'s meshes are clean, apart from short raised marks along the
   crate's lid. With the textures taken off the roughness is still there, so it is in the geometry
   (`samples-2026-12-17/surface_without_texture.jpg`).
-- **ComfyUI v0.37.2 did not bring it.** `ai2`'s crate from v0.34.6 (WI 1741) has it too.
+- **It was there before ComfyUI v0.37.2.** `ai2`'s one crate from v0.34.6 (WI 1741) has it too. It is the least rough of
+  `ai2`'s four, so v0.37.2 may make it worse; one mesh cannot show that.
 
 ## How rough
 
-`mesh_folds.py` gives the share of edges where the surface turns by more than an angle. All meshes have about 699,000
+`mesh_folds.py` gives the share of edge length where the surface turns by more than an angle. All meshes have about 699,000
 triangles. The crates are one image with one set of seeds; the sidecars confirm it, and the same models and settings, for
 the textured one and four of `gtr`'s six.
 
 | Mesh | Host, ComfyUI | over 30° | over 60° | over 120° |
 |---|---|---|---|---|
-| crate, WI 1741 | `ai2`, v0.34.6 | 5.083 % | 1.351 % | 0.364 % |
-| crate, WI 1767, run 1 | `ai2`, v0.37.2 | 8.177 % | 2.975 % | 0.993 % |
-| crate, WI 1767, run 2 | `ai2`, v0.37.2 | 5.960 % | 1.928 % | 0.580 % |
-| **crate, textured** | `ai2`, v0.37.2 | 7.032 % | 2.336 % | **0.780 %** |
-| crate, WI 1745 | `gtr`, v0.34.6 | 6.164 % | 1.058 % | 0.144 % |
-| crate, WI 1761 | `gtr`, v0.34.6 | 6.112 % | 1.042 % | 0.144 % |
-| crate, WI 1766, three runs | `gtr`, v0.34.6 | 5.359 to 6.134 % | 0.929 to 1.032 % | 0.142 to 0.211 % |
-| crate, WI 1751 | `gtr`, v0.37.2 | 6.782 % | 1.476 % | 0.236 % |
-| **chair** | `ai2`, v0.37.2 | 3.804 % | 1.375 % | **0.577 %** |
-| chair, WI 2112 | `gtr`, v0.37.2 | 1.390 % | 0.275 % | 0.088 % |
-| chair, WI 2120 | `gtr`, v0.37.2 | 0.835 % | 0.228 % | 0.096 % |
+| crate, WI 1741 | `ai2`, v0.34.6 | 5.914 % | 1.914 % | 0.571 % |
+| crate, WI 1767, run 1 | `ai2`, v0.37.2 | 8.092 % | 2.935 % | 0.983 % |
+| crate, WI 1767, run 2 | `ai2`, v0.37.2 | 7.052 % | 2.387 % | 0.701 % |
+| **crate, textured** | `ai2`, v0.37.2 | 7.109 % | 2.405 % | 0.809 % |
+| crate, WI 1745 | `gtr`, v0.34.6 | 4.250 % | 0.612 % | 0.104 % |
+| crate, WI 1761 | `gtr`, v0.34.6 | 4.209 % | 0.605 % | 0.103 % |
+| crate, WI 1766, three runs | `gtr`, v0.34.6 | 3.946 to 4.228 % | 0.561 to 0.594 % | 0.102 to 0.168 % |
+| crate, WI 1751 | `gtr`, v0.37.2 | 4.145 % | 0.699 % | 0.139 % |
+| **chair** | `ai2`, v0.37.2 | 4.477 % | 1.502 % | 0.615 % |
+| chair, WI 2112 | `gtr`, v0.37.2 | 1.095 % | 0.208 % | 0.083 % |
+| chair, WI 2120 | `gtr`, v0.37.2 | 0.700 % | 0.179 % | 0.086 % |
 
-Over 120°, where the surface folds back on itself, every `ai2` mesh is above every `gtr` mesh of the same object. For the
-crate the other two angles do not separate the hosts.
+At every angle, each `ai2` mesh is above each `gtr` mesh of the same object.
 
-In the textured views (`samples-2026-12-17/textured_ai2_beside_gtr.jpg`) the shapes and colours match at a glance. `ai2`'s
-crate has more worn paint, and a marking on one side that `gtr`'s lacks. Its chair has bright specks along the board edges
-and greener patches in the base colour map. How much of the paint's difference is the host and how much is chance
-is not known: `gtr` has one crate on this version.
+How far to trust it:
+- The measure was written after the roughness had been seen. Its first form counted edges without their length. In that
+  form only 120° separated the crates; the review asked for the weighting.
+- Long thin triangles and edges with three or more triangles could also raise a score. The reviewer left the first out and
+  counted the second as folds, in a separate implementation, and the hosts stayed apart.
+- The runs are not all independent. Several of `gtr`'s crates are nearly the same mesh, and so may be `ai2`'s three on v0.37.2.
+
+In the textured views (`samples-2026-12-17/textured_ai2_beside_gtr.jpg`) the shapes match at a glance. `ai2`'s crate has more
+worn paint, and a marking on one side that `gtr`'s lacks. Its chair has bright specks along the board edges. The base colour
+maps of the three chairs all differ in hue, `gtr`'s two from each other as well, so colour is not put down to the host.
 
 ## Recommendation
 
@@ -60,8 +66,10 @@ Use `gtr` for assets that will be kept, and `ai2` for trials, until WI 3278 find
 
 ## What these runs do not show
 
-- **Which stage makes the surface rough.** Both hosts decode one saved latent to within 1e-4 of the same vertex count, so
-  the decoder is the least likely. The sampling before it and the remeshing after it have not been compared.
+- **Which stage makes the surface rough.** Two hints, neither a proof:
+  - `ai2`'s three v0.37.2 crates have the same raw decode count, 13,205,794 vertices, and the same misshapen latches, but
+    their folds over 120° run from 0.701 to 0.983 %. Part of it may come from after the decode.
+  - Both hosts decode one saved latent to within 1e-4 of the same vertex *count*. Nobody has compared the positions.
 - **Whether it spoils an asset in use.** Nothing was judged at game size or after the cleanup stage.
 - **A speed comparison.** The hosts differ in memory, tenants and CPU cores. Eight other cores on `ai2` belonged to another
   work item (WI 2941) during both runs.
@@ -70,7 +78,8 @@ Use `gtr` for assets that will be kept, and `ai2` for trials, until WI 3278 find
 
 ## Also learned
 
-- **One fixed sun hid this.** WI 1767 looked at the same roughness in views that were mostly in shadow and reported
-  no visible fault. `render_glb.py … even` lights all four sides.
+- **Four views of a whole object hide this.** WI 1767 looked at two of these crates that way, with two sides in shadow, and
+  reported no visible fault. `render_glb.py … even` lights all four sides, but the roughness is plain only close up and
+  without the texture: `render_close.py … clay`, beside a mesh of the same object from another host.
 - **Blender's EEVEE does not repeat itself to the pixel.** One script run twice on one mesh differed by one level in up
   to 5 of 262,144 pixels.

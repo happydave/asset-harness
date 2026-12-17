@@ -117,8 +117,8 @@ geometry tail pass there with the GEMM guard, and the gate fails without it on 2
 owner's decision of 2026-12-17, with v0.34.6 kept as the rollback.
 
 The TRELLIS.2 texture tail runs there too, with both guards (WI 3214): the crate in 490 s with a 19,410 MiB VRAM peak,
-a chair in 120 s with 11,174 MiB. **Its surfaces are rougher than `gtr`'s**, with pitted edges and lumpy small parts, on
-both versions and without the textures as well ([findings](../../findings/2026-12-17-trellis2-texture-tail-on-ai2.md)).
+a chair in 120 s with 11,174 MiB. **Its surfaces are rougher than `gtr`'s**, with pitted edges and lumpy small parts. The
+roughness is in the geometry, and `ai2`'s one mesh from v0.34.6 has it too ([findings](../../findings/2026-12-17-trellis2-texture-tail-on-ai2.md)).
 WI 3278 is to find the cause. Pixal3D and multi-view have not been run on `ai2`. The points below are from `gtr`:
 
 - Both guards are still needed and still fit their targets. The decode gate's gtr reference on
@@ -162,7 +162,7 @@ is in [the licence findings](../../findings/2026-09-23-trellis2-lane-licence.md)
   non-finite vertex (WI 1741 retired the strip step from the production path).
 - `render_glb.py` (via `blender -b -P`) — four-angle render plus mesh stats, for looking at the
   artifact with something other than the stack that made it. One fixed sun leaves some sides in shadow; a third
-  argument, `even`, lights all four alike. Use `even` to judge a surface.
+  argument, `even`, lights all four alike. A rough surface can still pass unseen: use `render_close.py`.
 - `gpu_sample.sh [OUT]` — `rocm-smi` busy/VRAM sampling, to tell real GPU work from a CPU fallback.
 - `gtt_sample.sh OUT [CONTAINER] [INTERVAL]` — the unified-memory equivalent for `gtr`: GTT used,
   carve-out used, `MemAvailable`, GPU busy, and one container's RSS, one TSV row per interval.
@@ -230,7 +230,10 @@ WI 1767 added:
 
 WI 3214 added:
 
-- `mesh_folds.py FILE.glb …`: how rough a surface is, as the share of edges where it turns by more than 30, 60 and 120
+- `render_close.py` (via `blender -b -P`, `-- IN.glb OUT_PREFIX tex|clay`): two close views, textured or as plain clay.
+- `glb_textures.py FILE.glb …`: no NaN or inf, texture coordinates, and the four texture maps. Exit 1 if a file fails. Needs
+  numpy.
+- `mesh_folds.py FILE.glb …`: how rough a surface is, as the share of edge length where it turns by more than 30, 60 and 120
   degrees, with the open edges. For comparing meshes of one object at about one triangle count. Needs numpy, so on
   `ai2` run it in the image. `test_mesh_folds.py` checks it on shapes with known answers.
 

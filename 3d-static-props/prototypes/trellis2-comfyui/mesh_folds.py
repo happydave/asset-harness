@@ -4,9 +4,10 @@
     mesh_folds.py FILE.glb ...
 
 Vertices are welded by position first, since a textured GLB splits them along its UV seams. For each file it prints the
-share of edges between two triangles whose surface turns by more than 30, 60 and 120 degrees. Edges whose two triangles
-are wound against each other have no meaningful angle: they are left out and counted on their own. Then the open edges
-(one triangle) and the crowded ones (three or more). Needs numpy; one mesh primitive per file.
+share of edge length between two triangles where the surface turns by more than 30, 60 and 120 degrees, so that many tiny
+edges do not outweigh a long one. Edges whose two triangles are wound against each other have no meaningful angle: they
+are left out and counted on their own. So are the open edges (one triangle) and the crowded ones (three or more). Holes,
+thin walls and real fine detail also turn sharply. Needs numpy; one mesh primitive per file.
 """
 import json
 import struct
@@ -46,13 +47,14 @@ def folds(pos, tri):
     forward = edge[:, 0] < edge[:, 1]
     key = edge.min(1) * len(points) + edge.max(1)
     order = np.argsort(key, kind="stable")
-    key, face, forward = key[order], face[order], forward[order]
+    key, face, forward, edge = key[order], face[order], forward[order], edge[order]
     _, first, count = np.unique(key, return_index=True, return_counts=True)
     pair = first[count == 2]
     agree = forward[pair] != forward[pair + 1]
     pair = pair[agree]
     angle = np.degrees(np.arccos(np.clip((normal[face[pair]] * normal[face[pair + 1]]).sum(1), -1, 1)))
-    share = {t: 100 * (angle > t).mean() for t in (30, 60, 120)}
+    size = np.linalg.norm(points[edge[pair, 0]] - points[edge[pair, 1]], axis=1)
+    share = {t: 100 * size[angle > t].sum() / size.sum() for t in (30, 60, 120)}
     return len(tri), share, int((~agree).sum()), int((count == 1).sum()), int((count > 2).sum())
 
 
