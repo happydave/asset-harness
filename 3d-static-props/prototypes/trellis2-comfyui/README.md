@@ -21,15 +21,16 @@ base's ROCm wheels with CUDA ones instead of silently producing a CPU-bound box.
 `constraints-0.37.2.txt` pins everything the pip layer installs or upgrades for v0.37.2's `requirements.txt`, so a
 rebuild has the same package list (WI 3213). It leaves out two sets: the packages the base image supplies unchanged
 (torch and its companions, triton, numpy, pip), which the base's digest fixes, and numba's two (below). The pins are
-versions, not hashes. A build against v0.34.6's `requirements.txt` fails on them.
+versions, not hashes. A build against v0.34.6's `requirements.txt` fails on them;
+that image's `Containerfile` is the one at `ab78ebf`.
 
-For another ComfyUI version, build once without `-c`, then make that version's file from the two package lists and name
-it in the `Containerfile`:
+For another ComfyUI version, build once without `-c` (or take an image of it that already works), then make that version's
+file from the two package lists and name it in the `Containerfile`:
 
 ```
 podman run --rm --network none <BASE> python -m pip list --format=freeze > base.txt
 podman run --rm --network none <IMAGE> python -m pip list --format=freeze > image.txt
-LC_ALL=C comm -13 <(LC_ALL=C sort base.txt) <(LC_ALL=C sort image.txt) | grep -vE '^(numba|llvmlite)=='
+LC_ALL=C comm -13 <(LC_ALL=C sort base.txt) <(LC_ALL=C sort image.txt) | grep -vE '^(numba|llvmlite)==' > constraints-<VERSION>.txt
 ```
 
 Build again with it and compare the lists: pip does not complain about a package the file does not name.

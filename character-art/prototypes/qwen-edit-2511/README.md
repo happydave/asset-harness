@@ -12,8 +12,8 @@ because WI 1611's harness will need the same graph.
 
 **Reuses WI 1600's container unchanged** — `localhost/wi1600-comfyui:0.34.6` on the digest-pinned
 `docker.io/rocm/pytorch@sha256:4449f856…83179e`. No new image was built. See
-`../../../3d-static-props/prototypes/trellis2-comfyui/` for the Containerfile. Run flags are the
-same, with a different port and this spike's own model/input/output mounts:
+`../../../3d-static-props/prototypes/trellis2-comfyui/` for the Containerfile, at commit `ab78ebf`: later ones build
+v0.37.2 only. Run flags are the same, with a different port and this spike's own model/input/output mounts:
 
 ```
 podman run -d --name wi1599 \
