@@ -35,8 +35,8 @@ alone, use [`../prototypes/name_part_roots.py`](../prototypes/name_part_roots.py
 - **Origin:** each mesh's origin is its **mount point** — what `Part.mount` (metres, lattice frame)
   positions. No root node is moved, turned or scaled.
 - **Bounds:** `bounds_m` in the manifest is each part's lowest and highest corner from that origin, in the frame above.
-  It is worked out from the dimensions in `blender_parts.py`, not measured from a file. It holds a part's outer size, not
-  the size of a piece within it.
+  Work it out from the dimensions in `blender_parts.py`: a value measured from a file passes whatever the script built. It
+  holds a part's outer size, not the size of a piece within it.
 - **Units:** metres. Sized for `cell_size = 0.5 m`; regenerate with `--cell-size` to
   match the build (dimensions scale linearly).
 - See [`manifest.json`](manifest.json) for per-part origin / orientation / material / vert count.
