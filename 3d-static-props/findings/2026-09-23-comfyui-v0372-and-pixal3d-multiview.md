@@ -25,7 +25,8 @@
     gtr's v0.37.2 reference.
   - `parameterize.py` is unchanged, and the unwrap guard's fallback fired once in each of the three
     runs.
-  - The GEMM guard's negative control needs gfx1201 and moved to WI 1767 (`ai2`).
+  - The GEMM guard's negative control needs gfx1201. It ran on `ai2` on 2026-12-16 and failed on 22 of 22
+    decodes, as it should ([findings](2026-12-16-comfyui-v0372-on-ai2.md), WI 1767).
 - **Peaks are lower than on v0.34.6**, with numba in both images, from an empty pool:
   - TRELLIS.2 22.8 GB (25.9 on v0.34.6);
   - Pixal3D 18.5 GB (22.8);

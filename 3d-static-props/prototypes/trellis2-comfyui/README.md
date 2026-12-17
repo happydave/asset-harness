@@ -23,7 +23,9 @@ numpy stays the base image's own). ComfyUI's UV packer (`comfy_extras/mesh3d/uv_
 on the CPU when numba imports. Without it, the packer's torch path demands about 29 GiB of GPU memory
 for a 700k-face mesh, and torch keeps that reserved until the next model load (WI 1766).
 
-Build and run, as `notdave` on `ai2`:
+On `ai2`, run the lane through `ai2_lane.sh` (below) and the tickets runbook
+`docs/projects/asset-harness/runbooks/ai2-trellis2-container.md`: killing a container that holds the
+R9700 can wedge that host, and the script never does. The bare commands, for reference:
 
 ```
 podman build -t localhost/wi1600-comfyui:0.34.6 -f Containerfile .
@@ -31,15 +33,17 @@ podman run -d --name wi1600 \
   --device /dev/kfd --device /dev/dri --group-add keep-groups --ipc=host \
   -e ROCR_VISIBLE_DEVICES=0 -e HSA_ENABLE_SDMA=0 \
   -p 127.0.0.1:7121:7121 \
-  -v $PWD/ComfyUI:/opt/comfyui:z -v $PWD/models:/opt/comfyui/models:z \
+  -v $PWD/ComfyUI:/opt/comfyui:z -v $PWD/models:/opt/comfyui/models:ro \
   -v $PWD/input:/opt/comfyui/input:z -v $PWD/output:/opt/comfyui/output:z \
   localhost/wi1600-comfyui:0.34.6 \
-  python main.py --listen 0.0.0.0 --port 7121 --disable-mmap
+  python main.py --listen 0.0.0.0 --port 7121 \
+  --disable-mmap --disable-pinned-memory --disable-async-offload
 ```
 
 `--listen 0.0.0.0` is inside the container; the host-side publish keeps it on loopback. `--listen
 127.0.0.1` binds the container's own loopback and is unreachable through the published port.
-`--disable-mmap` is an `ai2` host requirement (WI 1054) and applies in a container too.
+`--disable-mmap` is an `ai2` host requirement (WI 1054) and applies in a container too. The other two
+memory flags are the standing rule for ComfyUI on `ai2` since the wedge of 2026-12-01 (WI 2900).
 `ROCR_VISIBLE_DEVICES=0` selects the R9700 over the iGPU.
 
 ## The ROCm GEMM guard — required on this card
@@ -62,10 +66,13 @@ The server's log then shows `rocm_gemm_guard: active — TRELLIS.2 SparseLinear 
 negative control); `=1` forces it on a CUDA build. Gates: `test_rocm_gemm_guard.py` on any host
 with torch (no GPU), and `test_trellis2_rocm_guard_live.py` inside the container, which decodes a
 saved latent twice and requires the reference vertex count on both runs — the count, not "no NaN",
-because the unguarded decode returns NaN-free wrong meshes most of the time. The count must fall
-within 1e-4 of the reference (±648 for the crate latent). It is deterministic per device but not
-across devices: `ai` and `ai2` give 6,481,922, `gtr`'s GPU 6,481,890 and its CPU 6,482,059. The
-defect moved it by 587k–1.65M (WI 1745).
+because an unguarded decode can be wrong with no NaN in it (3 of WI 1613's 10 on v0.34.6). The count
+must fall within 1e-4 of the reference (±648 for the crate latent). It is deterministic per device but not
+across devices: `ai` and `ai2` give 6,481,922, `gtr`'s GPU 6,481,890 and its CPU 6,482,059. On
+v0.37.2 `ai2` gives 6,481,929 and `gtr` 6,481,978. The defect moved it by 587k–1.65M (WIs 1745, 1767).
+
+The gate hands every `--` argument to ComfyUI, so run it under the server's memory flags. Its first
+line prints the settings it ran with.
 
 ## On `gtr` (Strix Halo, gfx1151)
 
@@ -78,12 +85,18 @@ The same image builds and runs on `gtr` (WI 1745); the procedure is the tickets 
 The gfx1201 GEMM defect is absent there (hipBLASLt serves the calls correctly). The 1536 full tail
 takes about 21 min against `ai2`'s 5 and peaks at about 25 GB of the shared pool.
 
-### ComfyUI v0.37.2 and Pixal3D multi-view (`gtr` only, WI 1751)
+### ComfyUI v0.37.2 and Pixal3D multi-view (WI 1751)
 
 `gtr` also runs the lane on v0.37.2, the first tag line with `Pixal3DMultiViewConditioning` (from
 v0.36.0). It uses its own checkout `~/wi1745/ComfyUI-0.37.2` and image
 `localhost/wi1600-comfyui:0.37.2`, built from the same `Containerfile` with v0.37.2's
-`requirements.txt`. The v0.34.6 lane stays alongside, and `ai2` stays on v0.34.6 until WI 1767.
+`requirements.txt`. The v0.34.6 lane stays alongside.
+
+`ai2` has the same version beside its v0.34.6 lane, in `~/wi1767/` (WI 1767). The decode gate and the
+geometry tail pass there with the GEMM guard, and the gate fails without it on 22 of 22 decodes. The
+texture tail, Pixal3D and multi-view have not been run on `ai2`. Whether `ai2` moves to v0.37.2 is the
+owner's decision; [the findings](../../findings/2026-12-16-comfyui-v0372-on-ai2.md) recommend it for
+geometry. The points below are from `gtr`:
 
 - Both guards are still needed and still fit their targets. The decode gate's gtr reference on
   v0.37.2 is 6,481,978.
@@ -178,6 +191,15 @@ WI 1766 added:
 - `gtt_hog.py MIB`: holds MIB of GPU memory until killed, a stand-in for another tenant's resident
   models. Name its container `wi1745-…` so the watchdog stops it too.
 - `gtt_sample.sh` now stamps milliseconds and adds an `epoch_s` column, for 0.1 s sampling.
+
+WI 1767 added:
+
+- `ai2_lane.sh probe|gate|serve|tail|down`: every GPU step on `ai2`, one at a time. It probes the card
+  first, reads the kernel log throughout, never kills a container that holds the card, and refuses the
+  next step after any doubt, until its `STOP` file is cleared. It needs `preflight.sh` from
+  `tools/comfyui-container/` beside it. `test_ai2_lane.sh` tests it offline, with doubles.
+- `test_gate_flags.py`: the live gate's command line. Run it in the image, with a checkout mounted at
+  `/opt/comfyui`; it needs no GPU.
 
 WI 1749 added:
 
