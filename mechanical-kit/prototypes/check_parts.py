@@ -128,6 +128,8 @@ def main(argv):
     folder = Path(argv[0]) if argv else HERE.parent / "parts"
     try:
         manifest = json.loads((folder / "manifest.json").read_text())
+        if not manifest["parts"]:
+            raise ValueError("it lists no parts")
         measured = measure(folder)
         checked = rows(manifest, measured)
     except Unmeasurable as e:

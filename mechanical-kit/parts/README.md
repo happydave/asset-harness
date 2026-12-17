@@ -35,8 +35,8 @@ alone, use [`../prototypes/name_part_roots.py`](../prototypes/name_part_roots.py
 - **Origin:** each mesh's origin is its **mount point** — what `Part.mount` (metres, lattice frame)
   positions. No root node is moved, turned or scaled.
 - **Bounds:** `bounds_m` in the manifest is each part's lowest and highest corner from that origin, in the frame above.
-  It is worked out from the dimensions in `blender_parts.py`, not measured from a file, so that a helper that builds the
-  wrong size is caught.
+  It is worked out from the dimensions in `blender_parts.py`, not measured from a file. It holds a part's outer size, not
+  the size of a piece within it.
 - **Units:** metres. Sized for `cell_size = 0.5 m`; regenerate with `--cell-size` to
   match the build (dimensions scale linearly).
 - See [`manifest.json`](manifest.json) for per-part origin / orientation / material / vert count.
@@ -75,7 +75,7 @@ fails, 2 when the parts could not be measured:
 | files | the folder's glbs are those in the manifest |
 | root | there is one root node, not moved, turned or scaled |
 | bounds | each number is within 0.5 mm of `bounds_m` |
-| pieces | no piece stands apart from the rest (0.1 mm or less counts as touching) |
+| pieces | no piece stands apart from the rest: its surface crosses another's, one is inside the other, or a corner of one is within 0.1 mm of the other's surface |
 | texture | the part has maps, each `texture_size` square |
 | colour | each piece's colour factor is the `base_color_factor` stated in `subparts`, or white where none is stated |
 

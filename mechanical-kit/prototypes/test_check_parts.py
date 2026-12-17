@@ -69,6 +69,7 @@ def test_rows():
     check("rows: a glb not in the manifest fails files alone", failing(manifest, extra) == {("stray", "files")})
     turned = [0, math.sin(0.01), 0, math.cos(0.01)]
     case("a moved root", "root", roots=[{"translation": [0, 0.001, 0]}])
+    case("a root moved 0.02 mm", "root", roots=[{"translation": [0, 0, 2e-5]}])
     case("a turned root", "root", roots=[{"rotation": turned}])
     case("a scaled root", "root", roots=[{"scale": [1, 1, 1.01]}])
     case("a root with a matrix", "root", roots=[{"matrix": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0.2, 0, 1]}])
@@ -95,9 +96,12 @@ def test_rows():
     case("a stated piece that is not there", "colour", "split", factors={"body": [blue]})
 
 
-def cubes(path, *boxes):
-    """A glb of one mesh holding a box for each (centre, size); one number is a cube's size."""
+def cubes(path, *boxes, split=False, sheet=False):
+    """A glb of one mesh holding a box for each (centre, size); one number is a cube's size. `split` gives each face
+    its own corners, as an exporter does along hard edges. `sheet` adds a 1 m square in the plane x = 0."""
     points, faces = [], []
+    if sheet:
+        points, faces = [(0, -0.5, -0.5), (0, 0.5, -0.5), (0, 0.5, 0.5), (0, -0.5, 0.5)], [0, 1, 2, 0, 2, 3]
     for (x, y, z), size in boxes:
         base = len(points)
         a, b, c = size if isinstance(size, tuple) else (size,) * 3
@@ -106,13 +110,15 @@ def cubes(path, *boxes):
         for quad in ((0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)):
             a, b, c, d = (base + q for q in quad)
             faces += [a, b, c, a, c, d]
+    if split:
+        points, faces = [points[i] for i in faces], list(range(len(faces)))
     data = struct.pack(f"<{3 * len(points)}f{len(faces)}I", *(v for p in points for v in p), *faces)
-    split = 12 * len(points)
+    middle = 12 * len(points)
     gltf = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"name": "cubes", "mesh": 0}],
             "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "indices": 1}]}],
             "buffers": [{"byteLength": len(data)}],
-            "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": split},
-                            {"buffer": 0, "byteOffset": split, "byteLength": len(data) - split}],
+            "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": middle},
+                            {"buffer": 0, "byteOffset": middle, "byteLength": len(data) - middle}],
             "accessors": [{"bufferView": 0, "componentType": 5126, "count": len(points), "type": "VEC3",
                            "min": [min(p[k] for p in points) for k in range(3)],
                            "max": [max(p[k] for p in points) for k in range(3)]},
@@ -125,6 +131,7 @@ def test_measure(tmp):
     folder.mkdir()
     cases = {
         "apart_1mm": (2, [((0, 0, 0), 0.1), ((0.101, 0, 0), 0.1)]),
+        "apart_200um": (2, [((0, 0, 0), 0.1), ((0.1002, 0, 0), 0.1)]),
         "apart_50um": (1, [((0, 0, 0), 0.1), ((0.10005, 0, 0), 0.1)]),
         "inside": (1, [((0, 0, 0), 0.1), ((0.01, 0.01, 0.01), 0.02)]),
         "inside_listed_first": (1, [((0.01, 0.01, 0.01), 0.02), ((0, 0, 0), 0.1)]),
@@ -134,6 +141,14 @@ def test_measure(tmp):
     }
     for name, (_, boxes) in cases.items():
         cubes(folder / f"{name}.glb", *boxes)
+    for name, box in (("before_a_sheet", ((0.2, 0, 0), 0.02)), ("behind_a_sheet", ((-0.2, 0, 0), 0.02))):
+        cases[name] = (2, [box])
+        cubes(folder / f"{name}.glb", box, sheet=True)
+    cases["on_a_sheet"] = (1, [((0.01, 0, 0), 0.02)])
+    cubes(folder / "on_a_sheet.glb", *cases["on_a_sheet"][1], sheet=True)
+    for name in ("inside", "apart_1mm"):
+        cases[f"{name}_split"] = cases[name]
+        cubes(folder / f"{name}_split.glb", *cases[name][1], split=True)
     cubes(folder / "frame.glb", ((1, 2, 3), 0.1))
     measured = check_parts.measure(folder)
     for name, (want, _) in cases.items():
@@ -328,7 +343,8 @@ def test_command(tmp):
         code, failed, log = run_check(folder)
         check(f"for a glb {label}, exit 2 naming it", code == 2 and "cannot measure" in log and "rim.glb" in log,
               f"{code} {log[-600:]}")
-    for label, text in (("no manifest", None), ("a manifest that is not JSON", "{"), ("a manifest without parts", "{}")):
+    for label, text in (("no manifest", None), ("a manifest that is not JSON", "{"), ("a manifest without parts", "{}"),
+                        ("a manifest that lists no parts", '{"parts": {}}')):
         folder = tmp / f"manifest-{label.replace(' ', '-')}"
         folder.mkdir()
         if text is not None:

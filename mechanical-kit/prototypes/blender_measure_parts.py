@@ -5,7 +5,8 @@
 
 OUT.json holds, per file, its bounds in metres, with the importer's turn undoing the exporter's (+Y up, +Z
 forward), and its number of groups. A piece is a set of faces joined by shared corners. Two pieces are in one
-group when their surfaces cross, one is inside the other, or a corner of one is within JOINED of the other.
+group when their surfaces cross, one is inside the other, or a corner of one is within JOINED of the other's surface.
+Only a closed piece has an inside.
 """
 import json
 import sys
@@ -20,7 +21,7 @@ JOINED = 1e-4   # metres
 
 
 def pieces(obj):
-    """[(corners in world space, tree of the faces)] of a mesh object."""
+    """[(corners in world space, tree of the faces, whether the surface is closed)] of a mesh object."""
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bm.transform(obj.matrix_world)
@@ -42,13 +43,14 @@ def pieces(obj):
         index = {v: i for i, v in enumerate(corners)}
         faces = {f for v in corners for f in v.link_faces}
         points = [v.co.copy() for v in corners]
-        found.append((points, BVHTree.FromPolygons(points, [[index[v] for v in f.verts] for f in faces])))
+        tree = BVHTree.FromPolygons(points, [[index[v] for v in f.verts] for f in faces])
+        found.append((points, tree, all(len(e.link_faces) == 2 for f in faces for e in f.edges)))
     bm.free()
     return found
 
 
 def inside(point, tree):
-    """Whether a ray from the point leaves through an odd number of faces."""
+    """Whether a ray from the point leaves the closed surface through an odd number of faces."""
     crossings, direction = 0, Vector((0.5773, 0.5774, 0.5775))
     while (hit := tree.ray_cast(point, direction)[0]) is not None:
         crossings += 1
@@ -57,8 +59,8 @@ def inside(point, tree):
 
 
 def joined(a, b):
-    (pa, ta), (pb, tb) = a, b
-    return bool(ta.overlap(tb) or inside(pa[0], tb) or inside(pb[0], ta)
+    (pa, ta, closed_a), (pb, tb, closed_b) = a, b
+    return bool(ta.overlap(tb) or closed_b and inside(pa[0], tb) or closed_a and inside(pb[0], ta)
                 or min(tb.find_nearest(p)[3] for p in pa) <= JOINED
                 or min(ta.find_nearest(p)[3] for p in pb) <= JOINED)
 
@@ -82,7 +84,7 @@ def measure(path):
     found = [p for o in bpy.context.scene.objects if o.type == 'MESH' for p in pieces(o)]
     if not found:
         raise ValueError("no geometry")
-    points = [p for corners, _ in found for p in corners]
+    points = [p for corners, _, _ in found for p in corners]
     return {"bounds": {name: [pick(p[k] for p in points) for k in range(3)]
                        for name, pick in (("min", min), ("max", max))},
             "groups": groups(found)}

@@ -10,7 +10,8 @@ The maps are embedded as they are supplied (512 px in the shipped parts).
 The root node is named after the part's ID (its name with `-` for `_`), and `mount:<id>` nodes are kept.
 
 Revolved parts (tire/rim) get a **cylindrical** unwrap about their axle so the tread wraps
-circumferentially and the brushed grain follows the surface; the rest use smart-project. The
+circumferentially and the brushed grain follows the surface; so do the axial rocket parts. The steering
+wheel's is toroidal and the tablet's shows one window of its map; the rest use smart-project. The
 cylindrical unwrap is computed per-vertex (deterministic, view-independent — `uv.cylinder_project`
 is viewport-dependent and unreliable headless): u = angle about the axis (0..1), v = position along
 it; per-axis tiling comes from the Mapping node (sx around, sy along).
