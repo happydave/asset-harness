@@ -2,18 +2,22 @@
 process and require the reference vertex count, within TOL_REL of it (default 1e-4), and no
 non-finite vertex on both runs.
 
-    cd /opt/comfyui && python /opt/comfyui/output/wi1613/test_trellis2_rocm_guard_live.py LATENT.pt [EXPECTED] [RUNS] [TOL_REL]
+    cd /opt/comfyui && python /opt/comfyui/output/wi1613/test_trellis2_rocm_guard_live.py LATENT.pt [EXPECTED] [RUNS] [TOL_REL] [--COMFYUI-FLAG ...]
+
+Every `--` argument goes to ComfyUI's own parser, so the gate can run under the server's flags. Write a
+flag that takes a value as `--flag=value`: a separate value is read as one of the gate's own arguments.
 
 Runs inside the ComfyUI container (podman exec), where the guard is a custom node the checkout
 carries. EXPECTED defaults to the fp16 reference for the WI 1613 crate latent; pass the fp32
 figure for a --fp32-vae container. The pass is the count, not "no NaN": WI 1613 showed the
 unguarded decode returning NaN-free meshes with the wrong population. Exit 1 on any run that
-misses the count or carries a non-finite vertex; the failure names the run and the figures.
+misses the count or carries a non-finite vertex; the failure names the run and the figures. Exit 2
+on a flag ComfyUI does not know.
 """
 import sys, time
 sys.path.insert(0, "/opt/comfyui")
 argv = [a for a in sys.argv[1:] if not a.startswith("--")]
-sys.argv = [sys.argv[0]]
+sys.argv = [sys.argv[0]] + [a for a in sys.argv[1:] if a.startswith("--")]
 latent_path = argv[0]
 expected = int(argv[1]) if len(argv) > 1 else 6_481_922
 runs = int(argv[2]) if len(argv) > 2 else 2
@@ -22,6 +26,14 @@ runs = int(argv[2]) if len(argv) > 2 else 2
 # it by 587k-1.65M, so 1e-4 of the reference separates the two with wide margins either side.
 tol_rel = float(argv[3]) if len(argv) > 3 else 1e-4
 TOLERANCE = int(expected * tol_rel)
+
+import comfy.options  # noqa: E402
+comfy.options.enable_args_parsing()  # cli_args parses sys.argv only when this is set before its import
+from comfy.cli_args import args as comfy_args  # noqa: E402
+
+print(f"gate: latent {latent_path} expected {expected} tolerance {TOLERANCE} runs {runs} "
+      f"disable_mmap {comfy_args.disable_mmap} disable_pinned_memory {comfy_args.disable_pinned_memory} "
+      f"disable_async_offload {comfy_args.disable_async_offload}", flush=True)
 
 import asyncio  # noqa: E402
 import torch  # noqa: E402

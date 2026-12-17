@@ -1,0 +1,286 @@
+#!/usr/bin/env bash
+# Offline test of ai2_lane.sh: podman, curl, dmesg, the tail driver and the sampler are doubles that run nothing real.
+#   test_ai2_lane.sh [PREFLIGHT]      (default: the repository's tools/comfyui-container/preflight.sh)
+set -u
+HERE=$(cd "$(dirname "$0")" && pwd)
+PREFLIGHT=${1:-$HERE/../../../tools/comfyui-container/preflight.sh}
+T=$(mktemp -d)
+trap 'rm -rf "$T"' EXIT
+pass=0
+fail=0
+ok() { if "${@:2}"; then pass=$((pass + 1)); else fail=$((fail + 1)); echo "FAIL: $1"; fi; }
+no() { if "${@:2}"; then fail=$((fail + 1)); echo "FAIL: $1"; else pass=$((pass + 1)); fi; }
+
+mkdir "$T/lane" "$T/bin"
+cp "$HERE/ai2_lane.sh" "$PREFLIGHT" "$T/lane/"
+cat >"$T/lane/gpu_sample.sh" <<'D'
+echo "$1" >"$T/sampler"
+D
+cat >"$T/lane/run_trellis2_full.py" <<'D'
+import os, time
+with open(os.environ["T"] + "/calls", "a") as calls:
+    calls.write("driver\n")
+time.sleep(float(os.environ.get("D_DRIVER_SLEEP", 0)))
+if os.environ.get("D_DRIVER_FAULT"):
+    with open(os.environ["T"] + "/dmesg", "a") as log:
+        log.write("Oops: 000d\n")
+    time.sleep(float(os.environ["D_DRIVER_FAULT"]))
+print(os.environ.get("D_DRIVER", "DONE status=success completed=True elapsed=1s"))
+D
+cat >"$T/bin/podman" <<'D'
+#!/usr/bin/env bash
+echo "podman $*" >>"$T/calls"
+case "$*" in
+  ps*) [ -n "${D_RACE-}" ] && echo other >"$LANE_ROOT/RUNNING"; echo "${D_NAMES-}"; exit "${D_PS_RC:-0}" ;;
+  *comfyui-probe-*) [ -n "${D_STOP_IN_PROBE-}" ] && echo test >"$LANE_ROOT/STOP"
+    sleep "${D_PROBE_SLEEP:-0}"
+    [ -n "${D_PROBE_FAULT-}" ] && { echo 'Oops: 000d' >>"$T/dmesg"; sleep "$D_PROBE_FAULT"; }
+    [ "${D_PROBE_RC:-0}" = 0 ] && printf 'alloc ok\nsilu 12.5\n'; exit "${D_PROBE_RC:-0}" ;;
+  run*) [ -n "${D_FAULT_IN_RUN-}" ] && echo 'BUG: Bad page map in process python' >>"$T/dmesg"; echo id; exit "${D_RUN_RC:-0}" ;;
+  *State.Status*) if [ -n "${D_STATE-}" ]; then echo "$D_STATE"; elif [ -e "$T/up" ]; then echo running; else echo exited; fi ;;
+  kill*) [ -n "${D_DEAF-}" ] || rm -f "$T/up" ;;
+  rm*) exit "${D_RM_RC:-0}" ;;
+  *State.ExitCode*) echo "${D_RC:-0}" ;;
+  logs*) cat "$T/log" ;;
+esac
+D
+cat >"$T/bin/curl" <<'D'
+#!/usr/bin/env bash
+echo "curl $*" >>"$T/calls"
+case "$*" in
+  */system_stats) exit "${D_STATS_RC:-0}" ;;
+  */queue) if [ -n "${D_QUEUE_LATER-}" ] && [ -e "$T/freed" ]; then echo "$D_QUEUE_LATER"; exit; fi
+    echo "${D_QUEUE-{\"queue_running\": [], \"queue_pending\": []\}}" ;;
+  */history) echo "${D_HISTORY-{\}}" ;;
+  */free) : >"$T/freed"; [ -n "${D_VRAM_STAYS-}" ] || echo 700000000 >"$LANE_VRAM"; exit "${D_FREE_RC:-0}" ;;
+esac
+D
+printf '#!/usr/bin/env bash\ncat "$T/dmesg"; exit "${D_DMESG_RC:-0}"\n' >"$T/bin/dmesg"
+printf '#!/usr/bin/env bash\necho "timeout $*" >>"$T/calls"; exec /usr/bin/timeout "$@"\n' >"$T/bin/timeout"
+chmod +x "$T"/bin/*
+
+export T LANE_ROOT=$T/root LANE_VRAM=$T/vram LANE_CORES=0 LANE_POLL=0.1
+export LANE_PROBE_LIMIT=20 LANE_GATE_LIMIT=20 LANE_TAIL_LIMIT=20 LANE_DOWN_LIMIT=1
+L=$T/lane/ai2_lane.sh
+BOOT='amdgpu 0000:7a:00.0: Trusted Memory Zone (TMZ) feature disabled as experimental (default)'
+NET='traps: .NET TP Worker[299689] general protection fault ip:7f sp:7f error:0 in libcoreclr.so'
+HOG='workqueue: svm_range_restore_work [amdgpu] hogged CPU for >10000us 4 times, consider switching to WQ_UNBOUND'
+
+gate_log() { # GUARDED FLAGS RUNS [LAST LINE]
+  echo "gate: latent x expected 6481922 tolerance 648 runs 2 disable_mmap $2 disable_pinned_memory $2 disable_async_offload $2"
+  echo "rocm_gemm_guard installed: $1"
+  for ((i = 1; i <= $3; i++)); do echo "run $i: 9.1s vertices 7194418 (expected 6481922 ± 648) nonfinite_vertices 0 -> FAIL"; done
+  [ -z "${4-}" ] || echo "$4"
+}
+fresh() { # a root ready for a first step
+  rm -rf "$LANE_ROOT" "$T/up" "$T/freed"; mkdir -p "$LANE_ROOT/ComfyUI"
+  echo $(($(date +%s) + 7200)) >"$LANE_ROOT/UNTIL"
+  echo 58568704 >"$LANE_VRAM"; printf '%s\n%s\n%s\n' "$BOOT" "$NET" "$HOG" >"$T/dmesg"; : >"$T/calls"
+  gate_log True True 2 >"$T/log"
+}
+served() { fresh; : >"$T/up"; echo "2026-12-16 18:00:00 serve (pid 1)" >"$LANE_ROOT/RUNNING"; : >"$LANE_ROOT/hogged.before"; mkdir -p "$LANE_ROOT/runs/serve"; echo 20000000000 >"$LANE_VRAM"
+  echo "rocm_gemm_guard: active" >"$T/log"; }
+lane() { PATH=$T/bin:$PATH /usr/bin/timeout 60 bash "$L" "$@" >"$T/out" 2>&1; }
+stopped() { grep -q "$1" "$LANE_ROOT/STOP" 2>/dev/null; }
+called() { grep -qE -- "$1" "$T/calls"; }
+started() { called '^podman run -d'; }
+said() { grep -q -- "$1" "$T/out"; }
+touched() { called '^podman (rm|kill|stop)'; }
+
+# --- the fault lines ---
+faults() { bash "$L" faults <<<"$1" | grep -q .; }
+while IFS= read -r line; do ok "faults: $line" faults "$line"; done <<'F'
+python: bad page state
+python: Corrupted page table at address 7102d79aa4f0
+Oops: 000d [#1] SMP NOPTI
+general protection fault, probably for non-canonical address
+python[1]: segfault at 0 ip 0 sp 0 error 4
+traps: python3[12] trap invalid opcode in libamdhip64.so
+rcu: INFO: rcu_preempt detected stalls on CPUs/tasks
+BUG: unable to handle kernel paging request
+watchdog: BUG: soft lockup - CPU#3 stuck for 22s
+watchdog: Watchdog detected hard LOCKUP on cpu 4
+kernel BUG at mm/slub.c:4433!
+list_del corruption. prev->next should be ffff8dddc6ae92d8
+INFO: task python:12 blocked for more than 122 seconds
+amdgpu 0000:03:00.0: amdgpu: [gfxhub] page fault (src_id:0 ring:24 vmid:3)
+amdgpu 0000:03:00.0: amdgpu: GPU reset begin!
+amdgpu 0000:03:00.0: ring gfx_0.0.0 timeout, signaled seq=1
+amdgpu 0000:03:00.0: amdgpu: waiting for fence timed out
+amdgpu 0000:03:00.0: amdgpu: GPU hang detected
+amdgpu 0000:03:00.0: amdgpu: MES failed to respond to msg=REMOVE_QUEUE
+[drm:gfx_v12_0 [amdgpu]] *ERROR* illegal instruction
+traps: .NET TP Worker[300000] general protection fault ip:7f
+F
+for line in "$BOOT" "$NET" "$HOG"; do no "not a fault: $line" faults "$line"; done
+
+# --- may-stop ---
+ok "may-stop 0 0" bash "$L" may-stop 0 0
+for args in "1 0" "0 1" "unknown 0" "0 unknown" "0" ""; do
+  # shellcheck disable=SC2086
+  no "may-stop '$args'" bash "$L" may-stop $args
+done
+no "may-stop with empty arguments" bash "$L" may-stop "" ""
+
+# --- verdict ---
+FAILED='FAILED on runs [1, 2]: the decode is not the reference mesh'
+verdict() { gate_log "${@:3}" >"$T/v"; bash "$L" verdict "$1" "$2" "$T/v" >/dev/null; }
+ok "verdict: guarded pass" verdict 1 0 True True 2
+no "verdict: guarded exit 1" verdict 1 1 True True 2 "$FAILED"
+no "verdict: guarded but not installed" verdict 1 0 False True 2
+no "verdict: guarded with one run line" verdict 1 0 True True 1
+no "verdict: guarded without the flags" verdict 1 0 True False 2
+ok "verdict: unguarded count failure" verdict 0 1 False True 2 "$FAILED"
+ok "verdict: unguarded pass" verdict 0 0 False True 2
+no "verdict: unguarded but installed" verdict 0 1 True True 2 "$FAILED"
+no "verdict: unguarded exit 1 with no FAILED line" verdict 0 1 False True 2
+no "verdict: unguarded traceback before a run" verdict 0 1 False True 0 "$FAILED"
+no "verdict: unguarded exit 139" verdict 0 139 False True 2 "$FAILED"
+for flag in disable_mmap disable_pinned_memory disable_async_offload; do
+  gate_log True True 2 | sed "s/$flag True/$flag False/" >"$T/v"
+  no "verdict: $flag off" bash "$L" verdict 1 0 "$T/v"
+done
+
+# --- gate: the clean path ---
+fresh; ok "gate: guarded passes" lane gate g1 1
+R=$(grep '^podman run -d' "$T/calls")
+ok "gate: no STOP, no RUNNING" test ! -e "$LANE_ROOT/STOP" -a ! -e "$LANE_ROOT/RUNNING"
+for want in 'localhost/wi1600-comfyui:0.37.2' '/wi1600/models:/opt/comfyui/models:ro' '--network none' '--name wi1767 ' \
+  'ROCR_VISIBLE_DEVICES=0' '--disable-mmap' '--disable-pinned-memory' '--disable-async-offload'; do
+  ok "gate: the container has $want" grep -qF -- "$want" <<<"$R"
+done
+no "gate: guarded sets no ROCM_GEMM_GUARD" grep -q ROCM_GEMM_GUARD <<<"$R"
+no "gate: no time limit on the gate container" called '^timeout .*run -d'
+ok "gate: the probe has no time limit" called '^timeout -k 10 0 podman run .*comfyui-probe-'
+no "gate: no forced removal" called '^podman rm .*-f'
+fresh; gate_log False True 2 "$FAILED" >"$T/log"
+ok "gate: unguarded count failure goes on" env D_RC=1 PATH="$T/bin:$PATH" bash "$L" gate c1 0
+ok "gate: unguarded sets ROCM_GEMM_GUARD=0" called '^podman run -d.*ROCM_GEMM_GUARD=0'
+no "gate: unguarded count failure writes no STOP" test -e "$LANE_ROOT/STOP"
+
+# --- gate: each refusal alone, before any container ---
+refuses() { no "gate refuses: $1" lane gate g1 1; no "no container: $1" called '^podman run'; ok "reason: $1" said "$2"; }
+fresh; echo why >"$LANE_ROOT/STOP"; refuses "STOP" 'STOP stands'
+fresh; echo step >"$LANE_ROOT/RUNNING"; refuses "RUNNING" 'has not ended'
+fresh; echo 'Oops: 000d' >>"$T/dmesg"; refuses "fault line" 'fault lines in the kernel log: 1'
+fresh; D_DMESG_RC=1 refuses "unreadable log" 'kernel log: unknown'
+fresh; : >"$T/dmesg"; refuses "empty log" 'kernel log: unknown'
+fresh; D_NAMES=wi1767 refuses "lane container" 'container of the lane'
+fresh; D_NAMES=comfyui-probe-77 refuses "probe container" 'container of the lane'
+fresh; D_PS_RC=1 refuses "podman ps fails" 'did not answer'
+fresh; echo 5000000000 >"$LANE_VRAM"; refuses "VRAM in use" 'not empty'
+fresh; echo >"$LANE_VRAM"; refuses "VRAM unreadable" 'not empty'
+fresh; rm "$LANE_ROOT/UNTIL"; refuses "no UNTIL" 'ends too soon'
+fresh; echo $(($(date +%s) + 620)) >"$LANE_ROOT/UNTIL"; refuses "UNTIL too near" 'ends too soon'
+fresh; mkdir -p "$LANE_ROOT/runs/g1"; refuses "a used tag" 'choose a new tag'
+fresh; echo tail >"$LANE_ROOT/BUSY"; refuses "BUSY" 'using the server'
+fresh; D_RACE=1 refuses "RUNNING taken meanwhile" 'took RUNNING first'
+fresh; echo 1073741824 >"$LANE_VRAM"; refuses "VRAM at 1 GiB" 'not empty'
+fresh; echo 1073741823 >"$LANE_VRAM"; ok "gate: VRAM just under 1 GiB" lane gate g1 1
+
+# --- the default limits, through UNTIL: the probe's 300 s, the gate's 600 s, the tail's 1800 s, 600 s to tear down ---
+left() { echo $(($(date +%s) + $1)) >"$LANE_ROOT/UNTIL"; }
+plain() { env -u LANE_PROBE_LIMIT -u LANE_GATE_LIMIT -u LANE_TAIL_LIMIT PATH="$T/bin:$PATH" bash "$L" "$@" >"$T/out" 2>&1; }
+fresh; left 1490; no "gate needs 1500 s" plain gate g1 1; fresh; left 1530; ok "gate fits 1530 s" plain gate g1 1
+fresh; left 890; no "probe needs 900 s" plain probe; fresh; left 930; ok "probe fits 930 s" plain probe
+served; left 2390; no "tail needs 2400 s" plain tail a.png 56 3d/x; served; left 2430; ok "tail fits 2430 s" plain tail a.png 56 3d/x
+
+# --- probe ---
+fresh; ok "probe" lane probe; ok "probe: ran" called '^podman run .*comfyui-probe-'; no "probe: RUNNING gone" test -e "$LANE_ROOT/RUNNING"
+no "probe: nothing else started or removed" called '^podman (run -d|rm|kill|stop)'
+fresh; D_PROBE_RC=1 no "probe fails" lane probe; ok "probe step fails: STOP" stopped 'probe failed'; no "probe step fails: no removal" touched
+fresh; echo why >"$LANE_ROOT/STOP"; no "probe under STOP" lane probe; no "probe under STOP: none ran" called '^podman run'
+
+# --- gate: the probe ---
+fresh; D_PROBE_RC=125 no "probe fails: gate stops" lane gate g1 1
+ok "probe fails: STOP" stopped 'probe failed'; no "probe fails: no gate container" started
+no "probe fails: no removal reaches podman" touched; ok "probe fails: RUNNING stays" test -e "$LANE_ROOT/RUNNING"
+fresh; D_STOP_IN_PROBE=1 no "STOP during the probe" lane gate g1 1; no "STOP during the probe: no gate container" started
+fresh; D_PROBE_SLEEP=4 LANE_PROBE_LIMIT=1 no "probe past its limit" lane gate g1 1
+ok "probe past its limit: STOP" stopped 'the probe has not ended'; no "probe past its limit: left alone" touched
+
+fresh; D_PROBE_SLEEP=0.3 D_PROBE_FAULT=3 no "fault during the probe" lane gate g1 1
+ok "fault during the probe: STOP" stopped 'during the probe'; no "fault during the probe: left alone" touched
+fresh; D_PROBE_SLEEP=0.3 D_PROBE_FAULT=0 LANE_POLL=1 no "fault as the probe ends" lane gate g1 1
+ok "fault as the probe ends: STOP" stopped 'after the probe'; no "fault as the probe ends: no gate container" started
+
+# --- gate: failures ---
+fresh; D_RUN_RC=125 no "gate: podman run fails" lane gate g1 1; ok "gate: podman run fails: STOP" stopped 'podman run failed'
+fresh; D_RM_RC=1 no "gate: rm fails" lane gate g1 1; ok "gate: rm fails: STOP" stopped 'could not be removed'
+fresh; lane gate g1 1
+ok "gate: the log is saved before the removal" test "$(grep -oE '^podman (logs|rm)' "$T/calls" | tr '\n' ' ')" = 'podman logs podman rm '
+fresh; D_RC=1 no "guarded exit 1" lane gate g1 1
+ok "guarded exit 1: STOP" stopped 'guarded gate exited 1'; ok "guarded exit 1: RUNNING stays" test -e "$LANE_ROOT/RUNNING"
+fresh; gate_log False True 2 "$FAILED" >"$T/log"; D_RC=139 no "unguarded exit 139" lane gate c1 0
+ok "unguarded exit 139: STOP" stopped 'exited 139'
+fresh; D_STATE=running LANE_GATE_LIMIT=1 no "gate past its limit" lane gate g1 1
+ok "past its limit: STOP" stopped 'has not exited'; ok "past its limit: RUNNING stays" test -e "$LANE_ROOT/RUNNING"
+no "past its limit: the container is left alone" touched
+fresh; D_FAULT_IN_RUN=1 no "fault during a gate that exits 0" lane gate g1 1; ok "fault during a gate: STOP" stopped 'fault lines'
+fresh; D_FAULT_IN_RUN=1 D_STATE=running no "fault while the gate runs" lane gate g1 1
+ok "fault while the gate runs: STOP" stopped 'during gate g1'; no "fault while the gate runs: left alone" touched
+
+# --- serve and tail ---
+fresh; ok "serve" lane serve; ok "serve: loopback only" called '^podman run -d.*-p 127.0.0.1:7121:7121 '
+ok "serve: the three memory flags" called '^podman run -d.*--disable-mmap --disable-pinned-memory --disable-async-offload$'
+ok "serve: the probe runs first" test "$(grep -oE '^podman run (-d|--rm)' "$T/calls" | tr '\n' ' ')" = 'podman run --rm podman run -d '
+ok "serve: RUNNING stays" grep -q ' serve ' "$LANE_ROOT/RUNNING"
+fresh; D_PROBE_RC=1 no "serve: probe fails" lane serve; no "serve: probe fails: no server" started
+fresh; D_RUN_RC=125 no "serve: podman run fails" lane serve; ok "serve: podman run fails: STOP" stopped 'podman run failed'
+fresh; D_FAULT_IN_RUN=1 no "fault as the server starts" lane serve; ok "fault as the server starts: STOP" stopped 'after serve'
+fresh; D_FAULT_IN_RUN=1 D_STATS_RC=1 no "fault while serve waits" lane serve; ok "fault while serve waits: STOP" stopped 'during serve'
+fresh; D_STATS_RC=1 LANE_PROBE_LIMIT=1 no "server never answers" lane serve; ok "server never answers: STOP" stopped 'no answer'
+no "server never answers: left alone" touched
+served; ok "tail" lane tail a.png 56 3d/x; no "tail: BUSY gone" test -e "$LANE_ROOT/BUSY"; ok "tail: sampler writes under the root" grep -q "^$LANE_ROOT/" "$T/sampler"
+fresh; no "tail without a server" lane tail a.png 56 3d/x; ok "tail without a server: reason" said 'no server'
+served; echo why >"$LANE_ROOT/STOP"; no "tail under STOP" lane tail a.png 56 3d/x; ok "tail under STOP: reason" said 'STOP stands'
+served; D_HISTORY='{"a": {}}' no "tail on a used server" lane tail a.png 56 3d/x; ok "used server: reason" said 'has run a prompt'
+served; D_QUEUE='{"queue_running": [1], "queue_pending": []}' no "tail on a busy server" lane tail a.png 56 3d/x
+served; D_QUEUE='' no "tail when the queue cannot be read" lane tail a.png 56 3d/x
+served; echo $(($(date +%s) + 610)) >"$LANE_ROOT/UNTIL"; no "tail too near UNTIL" lane tail a.png 56 3d/x
+served; echo 'loaded partially; 3000 MB usable' >"$T/log"; no "tail: loaded partially" lane tail a.png 56 3d/x
+ok "tail: loaded partially: STOP" stopped 'loaded partially'
+served; echo 'Unloaded partially: 300 MB freed' >"$T/log"; ok "tail: Unloaded partially is harmless" lane tail a.png 56 3d/x
+served; D_DRIVER='DONE status=error completed=False' no "tail: prompt error" lane tail a.png 56 3d/x; ok "prompt error: STOP" stopped 'no success'
+ok "prompt error: the server is given back" test ! -e "$LANE_ROOT/BUSY"
+drove() { called '^driver'; }
+served; mkdir -p "$LANE_ROOT/runs/x"; no "tail: a used prefix" lane tail a.png 56 3d/x; ok "used prefix: reason" said 'choose a new prefix'
+served; echo 'Oops: 000d' >>"$T/dmesg"; no "fault before tail" lane tail a.png 56 3d/x; no "fault before tail: no prompt" drove
+served; D_DRIVER_FAULT=3 no "fault during tail" lane tail a.png 56 3d/x; ok "fault during tail: STOP" stopped 'during tail'
+no "fault during tail: left alone" touched
+served; D_DRIVER_SLEEP=0.3 D_DRIVER_FAULT=0 LANE_POLL=1 no "fault as tail ends" lane tail a.png 56 3d/x; ok "fault as tail ends: STOP" stopped 'after tail'
+served; D_DRIVER_SLEEP=3 LANE_TAIL_LIMIT=1 no "tail past its limit" lane tail a.png 56 3d/x
+ok "tail past its limit: STOP" stopped 'has not ended'; ok "tail past its limit: BUSY stays" test -e "$LANE_ROOT/BUSY"
+no "tail past its limit: left alone" touched
+served; echo 'x tail 3d/y' >"$LANE_ROOT/BUSY"; no "second tail" lane tail a.png 56 3d/x; no "second tail: no prompt" drove
+ok "second tail: the first keeps BUSY" grep -q 3d/y "$LANE_ROOT/BUSY"
+served; D_STATE=created no "tail: server not running" lane tail a.png 56 3d/x; no "server not running: no prompt" drove
+
+# --- down ---
+signals() { grep -E '^podman (kill|stop)|^podman rm .*-f' "$T/calls"; }
+served; ok "down" lane down; ok "down: only SIGINT" test "$(signals)" = 'podman kill -s INT wi1767'
+ok "down: container removed, without force" called '^podman rm wi1767$'; no "down: RUNNING gone" test -e "$LANE_ROOT/RUNNING"
+no "down: BUSY gone" test -e "$LANE_ROOT/BUSY"
+served; D_DEAF=1 no "down: never exits" lane down; ok "never exits: STOP" stopped 'has not exited'
+ok "never exits: only SIGINT" test "$(signals)" = 'podman kill -s INT wi1767'; no "never exits: not removed" called '^podman rm'
+served; D_QUEUE='{"queue_running": [], "queue_pending": [1]}' no "down: queued prompt" lane down; no "queued prompt: no signal" touched
+no "queued prompt: no /free" called /free; no "queued prompt: the server is given back" test -e "$LANE_ROOT/BUSY"
+served; D_QUEUE_LATER='{"queue_running": [1], "queue_pending": []}' no "down: a prompt arrives after /free" lane down
+ok "a prompt after /free: /free was sent" called /free; no "a prompt after /free: no signal" touched
+served; D_FREE_RC=7 no "down: /free fails" lane down; ok "/free fails: STOP" stopped 'free did not answer'; no "/free fails: no signal" touched
+served; echo why >"$LANE_ROOT/STOP"; ok "down runs under STOP" lane down; ok "down leaves STOP" stopped why
+served; D_DRIVER_SLEEP=2 lane tail a.png 56 3d/x & racer=$!
+for ((i = 0; i < 50; i++)); do called '^driver' && break; sleep 0.1; done
+PATH=$T/bin:$PATH no "down while tail runs" bash "$L" down 2>"$T/down.err"; ok "down while tail runs: reason" grep -q 'using the server' "$T/down.err"
+no "down while tail runs: no signal" touched; wait "$racer"
+served; echo "2026-12-16 18:00:00 gate serve guard=1 (pid 1)" >"$LANE_ROOT/RUNNING"; no "down on a gate tagged serve" lane down
+no "down on a gate: no signal" touched
+served; D_STATE=created no "down: server not running" lane down; no "down: server not running: no /free" called /free
+served; echo "${HOG/4 times/7 times}" >>"$T/dmesg"; echo "$HOG" >"$LANE_ROOT/hogged.before"; ok "down with a hogged line" lane down
+ok "a new hogged line is recorded" said '7 times'; no "an old hogged line is not" said '4 times'
+served; D_VRAM_STAYS=1 no "down: VRAM stays" lane down; ok "VRAM stays: STOP" stopped 'VRAM did not fall'; no "VRAM stays: no signal" touched
+served; echo 'Oops: 000d' >>"$T/dmesg"; no "down: fault line" lane down; no "fault line: no signal" touched
+fresh; no "down without a server" lane down; no "down without a server: no signal" touched
+
+echo "$pass passed, $fail failed"
+[ "$fail" = 0 ]

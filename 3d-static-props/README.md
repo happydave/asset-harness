@@ -10,7 +10,8 @@ the gate agreeing with the eye on 26
 
 **Status (2026-09-23):** the working lane is **TRELLIS.2 and Pixal3D through ComfyUI core**
 (`prototypes/trellis2-comfyui/`).
-- The geometry tail runs on `ai2` (gfx1201, with the GEMM guard; WI 1741).
+- The geometry tail runs on `ai2` (gfx1201, with the GEMM guard) on ComfyUI v0.34.6 (WI 1741) and v0.37.2
+  (WI 1767, [findings](findings/2026-12-16-comfyui-v0372-on-ai2.md)).
 - The full textured template runs on `gtr` (gfx1151, with the GEMM and unwrap guards; WI 1761),
   producing textured, decimated GLBs. The owner judged the textured crates good against MoGe's
   relief (WI 1602; see `findings/samples-2026-09-23/`).

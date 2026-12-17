@@ -41,6 +41,10 @@ WI 1743 (the owner files or approves the filing).
 - The reference count is exact only per device: `gtr`'s GPU gives 6,481,890 and its CPU 6,482,059,
   against 6,481,922 on `ai` and `ai2`. The live gate now allows 1e-4 of the reference.
 
+*2026-12-16, WI 1767:* the defect and the guard are unchanged on ComfyUI v0.37.2 on `ai2`: 22 of 22
+unguarded decodes wrong, 8 of 8 guarded ones right
+([findings](2026-12-16-comfyui-v0372-on-ai2.md)).
+
 ## Scripts
 
 All in `prototypes/trellis2-comfyui/`: `run_trellis2_decode.py`, `trellis2_latent_io.py` +
