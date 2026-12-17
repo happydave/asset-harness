@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for preflight.sh, its launchers and nan_run.sh. Offline by default (bash, util-linux flock, and doubles for podman,
+# Tests for preflight.sh, its launchers and nan_run.sh. Offline by default (bash, util-linux, and doubles for podman,
 # curl and dmesg); --live adds the real probe and a real mount on ai2, which needs a reeve GPU claim (reeve claims ai2
 # --wi <id>) before it runs. RUNBOOK=<ai2-character-art-container.md> adds the runbook's launch block.
 set -u
@@ -34,7 +34,8 @@ bounded() {
 # The podman double keeps each container in $T/ctr/<name> as "state exit-status", and refuses to remove a running one
 # without -f, as podman does. $T/podman.log is cleared between cases; $T/all.log never is. Its answers come from env:
 #   DOUBLE_PS (ids printed by `ps -q`), DOUBLE_MOUNTS (inspect output), DOUBLE_INSPECT_FAIL
-#   DOUBLE_WARN (a warning on stderr from every `ps -a`), DOUBLE_PS_FAIL (every `ps -a`), DOUBLE_PS_FAIL_LATER (`ps -a` once a probe container exists)
+#   DOUBLE_WARN (`ps -a` warns on stderr), DOUBLE_PS_FAIL (every `ps -a`),
+#   DOUBLE_PS_FAIL_LATER (`ps -a` once a probe container exists)
 #   DOUBLE_PROBE_STATE (exited), DOUBLE_PROBE_SECS (running this long, then exited), DOUBLE_PROBE_RC, DOUBLE_PROBE_OUT,
 #   DOUBLE_PROBE_SILENT, DOUBLE_RUN_RC with DOUBLE_RUN_LEAVES (the client fails, leaving that state),
 #   DOUBLE_RUN_BLOCK (the client takes this long), DOUBLE_LOGS_FAIL, DOUBLE_CODE_FAIL, DOUBLE_RM_FAIL, DOUBLE_DEAF
@@ -473,7 +474,7 @@ check "flags: none in animate_hit/container.sh" bash -c "! grep -qE '/dev/kfd|HS
 check "flags: once each in preflight.sh" test "$(grep -c -- '--device /dev/kfd' "$HERE/preflight.sh"):$(grep -c HSA_ENABLE_SDMA "$HERE/preflight.sh")" = 1:1
 others=$(find "$HERE" -type f ! -name preflight.sh ! -name test_preflight.sh -print)
 check "flags: none in the rest of tools/comfyui-container" bash -c "[ -z '$others' ] || ! grep -lE '/dev/kfd|HSA_ENABLE_SDMA' $others"
-# The regex sees only calls written as bash with the script's path quoted from $REPO, $T/alone, $T/block.sh or $HERE.
+# Only calls written as bash with the script's path quoted from $REPO, $T/alone, $T/block.sh or $HERE are seen.
 # shellcheck disable=SC2016
 re='bash "\$(REPO/(character-art/prototypes/group-shot|rigged-avatars/[a-z_]+)|T/alone)/[a-z_]+\.sh"'
 # shellcheck disable=SC2016
@@ -506,8 +507,8 @@ under=$(grep -cE '^timeout -k 5 20 podman (ps|inspect|logs|rm) ' "$T/all.log")
 check "whole run: every query and removal is bounded" test "$bare" -gt 0 -a "$bare" = "$under"
 check "whole run: no podman run is under a time limit" not grep -E '^timeout .*podman run' "$T/all.log"
 
-# --- 4f. nan_run.sh takes an idle old container down before the launcher runs --------------------------------------------
-# Doubles for curl, dmesg and the launcher. A case that gets past the launch ends at the prompt, which has no script here.
+# --- 4f. nan_run.sh takes an idle old container down before the launcher runs ----------------------------------------
+# Doubles for curl, dmesg and the launcher. A case that gets past the launch ends at the prompt, which has no script.
 cat >"$T/bin/curl" <<'EOF'
 #!/usr/bin/env bash
 echo "curl $*" >>"$PODMAN_LOG"

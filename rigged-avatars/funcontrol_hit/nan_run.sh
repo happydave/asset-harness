@@ -2,8 +2,9 @@
 # WI 2871, on ai2 as notdave: each list line is one nan_split.py call in its own fresh wi1611 container.
 #   nan_run.sh faults   (the fault lines of a kernel log on stdin)
 #   nan_run.sh LIST     (a line: "<tag> <nan_split.py arguments>"; results in ~/wi2871/runs/<tag>/)
-# Before a new container the last prompt must have finished, the queue be empty and dmesg clean; only then is the old one
-# freed, sent SIGINT and left to exit. Any doubt writes ~/wi2871/STOP and ends, leaving the container and the card alone.
+# Before a new container the last prompt must have finished, the queue be empty and dmesg clean; only then is the old
+# one freed, sent SIGINT and left to exit. Any doubt writes ~/wi2871/STOP and ends, leaving the container and the card
+# alone.
 set -u
 W=$HOME/wi2871
 NAME=wi2871
