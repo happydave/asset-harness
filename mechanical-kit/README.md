@@ -24,6 +24,8 @@ metal/glossy skins read evenly. (See [motor/battery + solar findings](findings/2
 - Export glTF with **origin at the mount point, metres, cell_size-parameterised** (matching
   Sounding's `Part.mount`), the root node named after the part's ID and a `mount:<id>` node for each mount
   given. [`parts/README.md`](parts/README.md) has the names, the mount data and the file's frame.
+- Check the result against the manifest: origin, size, loose pieces, maps and colours
+  ([`prototypes/check_parts.py`](prototypes/check_parts.py)).
 
 ## Licensing
 

@@ -5,8 +5,7 @@ on `ai2`:  blender --background --python blender_texture_parts.py -- --in DIR --
 Per part: import the v1 glb (geometry/orientation/origin already correct), UV-unwrap, bind a
 Principled material from the pbr-materials map set (albedo + tangent normal + packed metallic-
 roughness, Bevy convention G=rough/B=metal), tile via a Mapping scale, and re-export a textured glb.
-The maps are embedded as they are supplied (512 px in the shipped parts): the exporter writes the source
-files, so `load_img`'s scaling does not reach the glb.
+The maps are embedded as they are supplied (512 px in the shipped parts).
 
 The root node is named after the part's ID (its name with `-` for `_`), and `mount:<id>` nodes are kept.
 
@@ -15,6 +14,8 @@ circumferentially and the brushed grain follows the surface; the rest use smart-
 cylindrical unwrap is computed per-vertex (deterministic, view-independent — `uv.cylinder_project`
 is viewport-dependent and unreliable headless): u = angle about the axis (0..1), v = position along
 it; per-axis tiling comes from the Mapping node (sx around, sy along).
+
+A `tint` (linear RGB) multiplies the albedo and is exported as the material's `baseColorFactor`.
 """
 import bpy, bmesh, sys, math
 from pathlib import Path
@@ -26,7 +27,11 @@ MATS = Path(arg("--materials", "/tmp/mk_materials"))
 OUT = Path(arg("--out", "/tmp/mk_parts_tex")); OUT.mkdir(parents=True, exist_ok=True)
 ONLY = arg("--only", None)
 ONLY = ONLY.split(",") if ONLY else None
-TEX = 256  # in-Blender texture size; not what the glb embeds
+
+def px(left, top, right, bottom):
+    """A rectangle of a 512 px map, down from its top left, as fractions of the map."""
+    return left / 512, top / 512, right / 512, bottom / 512
+
 
 # part -> material set, unwrap method, (and axis for cyl), tiling (sx around, sy along)
 SKIN = {
@@ -55,7 +60,10 @@ SKIN = {
     "hatch_rect": dict(mat="metal_panel", uw="smart", sx=1.5, sy=1.5),
     "dish_small": dict(mat="white_hull", uw="smart", sx=2.0, sy=2.0),
     "dish_large": dict(mat="white_hull", uw="smart", sx=3.0, sy=3.0),
-    "tablet": dict(mat="screen_ui", uw="smart", sx=1.0, sy=1.0),   # screen shows once per face
+    # the map is a landscape tablet on white: the front shows an upright piece of its screen, in the front's
+    # proportions, and the other faces an empty piece
+    "tablet": dict(mat="screen_ui", uw="screen", window=px(44, 114, 228, 398), plain=px(330, 270, 450, 340),
+                   sx=1.0, sy=1.0),
 }
 
 # Split parts (WI 666): per sub-object skin specs, keyed by glTF node name. These parts are
@@ -63,10 +71,10 @@ SKIN = {
 # name on export so they survive regardless of import-extras fidelity.
 SPLIT_SKIN = {
     "battery": {
-        "battery_body": dict(mat="battery", uw="smart", sx=2.0, sy=2.0),
-        "battery_lid": dict(mat="battery", uw="smart", sx=2.0, sy=2.0),
-        "battery_terminal_pos": dict(mat="metal_panel", uw="smart", sx=2.0, sy=2.0),
-        "battery_terminal_neg": dict(mat="metal_panel", uw="smart", sx=2.0, sy=2.0),
+        "battery_body": dict(mat="battery", uw="smart", sx=2.0, sy=2.0, tint=(0.06301, 0.088656, 0.254152)),
+        "battery_lid": dict(mat="battery", uw="smart", sx=2.0, sy=2.0, tint=(0.194618, 0.194618, 0.194618)),
+        "battery_terminal_pos": dict(mat="metal_panel", uw="smart", sx=2.0, sy=2.0, tint=(1.0, 0.0, 0.0)),
+        "battery_terminal_neg": dict(mat="metal_panel", uw="smart", sx=2.0, sy=2.0, tint=(0.0, 0.0, 0.0)),
     },
 }
 SPLIT_TAGS = {
@@ -128,14 +136,35 @@ def toroidal_uv(obj, axis, major_radius):
     bm.to_mesh(me); bm.free()
 
 
+def screen_uv(obj, window, plain):
+    """The flat +Z front shows `window`, upright; every other face shows part of `plain`, seen along the axis
+    nearest its normal. Both are rectangles from `px`."""
+    me = obj.data
+    uvs = (me.uv_layers.active or me.uv_layers.new()).data
+
+    def fill(faces, across, up, rect):
+        loops = [i for p in faces for i in p.loop_indices]
+        at = {i: me.vertices[me.loops[i].vertex_index].co for i in loops}
+        (x0, x1), (y0, y1) = ((min(c[k] for c in at.values()), max(c[k] for c in at.values())) for k in (across, up))
+        left, top, right, bottom = rect
+        for i, c in at.items():
+            uvs[i].uv = (left + (c[across] - x0) / (x1 - x0) * (right - left),
+                         1 - bottom + (c[up] - y0) / (y1 - y0) * (bottom - top))     # Blender's v runs up the map
+
+    front = [p for p in me.polygons if p.normal.z > 0.999]
+    rest = [p for p in me.polygons if p.normal.z <= 0.999]
+    fill(front, 0, 1, window)
+    for axis, across, up in ((0, 2, 1), (1, 0, 2), (2, 0, 1)):
+        fill([p for p in rest if max(range(3), key=lambda a: abs(p.normal[a])) == axis], across, up, plain)
+
+
 def load_img(path, non_color):
     img = bpy.data.images.load(str(path), check_existing=True)
-    img.scale(TEX, TEX)
     img.colorspace_settings.name = 'Non-Color' if non_color else 'sRGB'
     return img
 
 
-def make_material(mat_name, mat_dir, base, sx, sy):
+def make_material(mat_name, mat_dir, base, sx, sy, tint=None):
     m = bpy.data.materials.new(mat_name); m.use_nodes = True
     nt = m.node_tree; nodes, links = nt.nodes, nt.links
     bsdf = nodes.get("Principled BSDF")
@@ -145,7 +174,14 @@ def make_material(mat_name, mat_dir, base, sx, sy):
 
     alb = nodes.new('ShaderNodeTexImage'); alb.image = load_img(mat_dir / f"{base}_albedo.png", False)
     links.new(mp.outputs['Vector'], alb.inputs['Vector'])
-    links.new(alb.outputs['Color'], bsdf.inputs['Base Color'])
+    colour = alb.outputs['Color']
+    if tint:
+        mix = nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'
+        mix.inputs['Factor'].default_value = 1.0
+        a, b = [s for s in mix.inputs if s.type == 'RGBA']
+        links.new(colour, a); b.default_value = (*tint, 1.0)
+        colour, = [s for s in mix.outputs if s.type == 'RGBA']
+    links.new(colour, bsdf.inputs['Base Color'])
 
     mr = nodes.new('ShaderNodeTexImage'); mr.image = load_img(mat_dir / f"{base}_metallic_roughness.png", True)
     links.new(mp.outputs['Vector'], mr.inputs['Vector'])
@@ -165,6 +201,8 @@ def unwrap(obj, spec):
         cylindrical_uv(obj, spec["axis"])
     elif spec["uw"] == "toroidal":
         toroidal_uv(obj, spec["axis"], spec["major"])
+    elif spec["uw"] == "screen":
+        screen_uv(obj, spec["window"], spec["plain"])
     else:
         for o in bpy.context.selected_objects:
             o.select_set(False)
@@ -214,7 +252,7 @@ def skin_split(glb, part):
             print(f"  warn: no skin spec for {part} sub-object {obj.name!r}; left unskinned")
             continue
         unwrap(obj, spec)
-        m = make_material(f"{obj.name}_mat", MATS / spec["mat"], spec["mat"], spec["sx"], spec["sy"])
+        m = make_material(f"{obj.name}_mat", MATS / spec["mat"], spec["mat"], spec["sx"], spec["sy"], spec.get("tint"))
         obj.data.materials.clear(); obj.data.materials.append(m)
         for k, v in tags.get(obj.name, {}).items():
             obj[k] = v

@@ -68,7 +68,7 @@ def cyl(r, depth, loc=(0, 0, 0), axis='Z'):
 def box(sx, sy, sz, loc=(0, 0, 0)):
     bpy.ops.mesh.primitive_cube_add(size=1, location=tuple(c * S for c in loc))
     o = bpy.context.active_object
-    o.scale = (sx * S / 2, sy * S / 2, sz * S / 2)
+    o.scale = (sx * S, sy * S, sz * S)
     bpy.ops.object.transform_apply(scale=True)
     return o
 
@@ -84,9 +84,11 @@ def cone(r1, r2, depth, loc=(0, 0, 0), axis='Z'):
     return o
 
 def set_origin(obj, loc):
+    """Make `loc` the part's origin, and leave the object at the scene's, so that its root exports without a translation."""
     bpy.context.scene.cursor.location = tuple(c * S for c in loc)
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.origin_set(type='ORIGIN_CURSOR')
+    obj.location = (0, 0, 0)
 
 # ---- node names and mounts --------------------------------------------------
 MOUNTS = {}
@@ -207,8 +209,8 @@ def suspension():
     assign(o, m_metal_dark()); set_origin(o, (0, 0, 0)); return export(o, "suspension")
 
 def seat():
-    pad = box(0.34, 0.07, 0.34, loc=(0, 0.20, 0))
-    back = box(0.34, 0.34, 0.07, loc=(0, 0.37, -0.14))   # backrest toward -Z (faces +Z)
+    pad = box(0.34, 0.07, 0.34, loc=(0, 0.035, 0))
+    back = box(0.34, 0.34, 0.07, loc=(0, 0.205, -0.14))   # backrest toward -Z (faces +Z)
     o = join([pad, back]); bevel(o, 0.02, 1)
     assign(o, m_fabric()); set_origin(o, (0, 0, 0)); return export(o, "seat")
 
@@ -223,7 +225,7 @@ def antenna():
 def solar_panel():
     glass = box(0.70, 0.02, 0.46, loc=(0, 0.05, 0))     # panel in XZ, normal +Y
     frame = box(0.74, 0.04, 0.50, loc=(0, 0.035, 0))
-    stem = cyl(0.02, 0.05, loc=(0, 0.015, 0), axis='Y')
+    stem = cyl(0.02, 0.05, loc=(0, 0.025, 0), axis='Y')
     o = join([glass, frame, stem])
     assign(o, m_glass()); set_origin(o, (0, 0, 0)); return export(o, "solar_panel")
 
@@ -265,15 +267,15 @@ def battery():
 def m_leather_light(): return mat("leather_light", (0.62, 0.52, 0.38), 0.0, 0.55)
 
 def seat_leather():
-    pad = box(0.34, 0.07, 0.34, loc=(0, 0.20, 0))
-    back = box(0.34, 0.34, 0.07, loc=(0, 0.37, -0.14))
+    pad = box(0.34, 0.07, 0.34, loc=(0, 0.035, 0))
+    back = box(0.34, 0.34, 0.07, loc=(0, 0.205, -0.14))
     o = join([pad, back]); bevel(o, 0.02, 1)
     assign(o, m_leather_light()); set_origin(o, (0, 0, 0)); return export(o, "seat_leather")
 
 def solar_panel_2x1():   # same panel geometry; 2x1 cell material applied in the texture pass
     glass = box(0.70, 0.02, 0.46, loc=(0, 0.05, 0))
     frame = box(0.74, 0.04, 0.50, loc=(0, 0.035, 0))
-    stem = cyl(0.02, 0.05, loc=(0, 0.015, 0), axis='Y')
+    stem = cyl(0.02, 0.05, loc=(0, 0.025, 0), axis='Y')
     o = join([glass, frame, stem])
     assign(o, m_glass()); set_origin(o, (0, 0, 0)); return export(o, "solar_panel_2x1")
 
@@ -287,8 +289,8 @@ def steering_wheel():
     spokes = []
     for deg in (90, 210, 330):
         a = math.radians(deg)
-        sp = box(0.16, 0.022, 0.022, loc=(0.11 * math.cos(a), 0.11 * math.sin(a), 0))
-        sp.rotation_euler[2] = a                       # spin in place to point radially
+        sp = box(0.16, 0.022, 0.022, loc=(0.11, 0, 0))
+        sp.rotation_euler[2] = a                       # about the hub: box() leaves the object's origin there
         bpy.ops.object.transform_apply(rotation=True)
         spokes.append(sp)
     o = join([rim, hub] + spokes)
@@ -327,13 +329,13 @@ def hatch_round():
     bpy.ops.mesh.primitive_torus_add(major_radius=0.18 * S, minor_radius=0.02 * S, location=(0, 0, 0),
                                      major_segments=32, minor_segments=8)
     rim = bpy.context.active_object
-    handle = box(0.12, 0.03, 0.03, loc=(0, 0, 0.04))
+    handle = box(0.12, 0.03, 0.03, loc=(0, 0, 0.03))
     o = join([disc, rim, handle]); assign(o, m_metal()); set_origin(o, (0, 0, 0)); return export(o, "hatch_round")
 
 def hatch_rect():
     panel = box(0.30, 0.40, 0.04, loc=(0, 0, 0.01))
     frame = box(0.34, 0.44, 0.02, loc=(0, 0, -0.01))
-    handle = box(0.04, 0.12, 0.03, loc=(0.10, 0, 0.05))
+    handle = box(0.04, 0.12, 0.03, loc=(0.10, 0, 0.04))
     o = join([panel, frame, handle]); bevel(o, 0.01, 1)
     assign(o, m_metal()); set_origin(o, (0, 0, 0)); return export(o, "hatch_rect")
 
@@ -342,14 +344,15 @@ def _dish(r, name):
     stem = cyl(0.02, 0.18, loc=(0, 0, -0.12), axis='Z')
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.03 * S, location=(0, 0, r * 0.4 * S))
     feed = bpy.context.active_object
-    o = join([refl, stem, feed]); assign(o, m_white()); set_origin(o, (0, 0, -0.21))
+    mast = cyl(0.008, r * 0.3, loc=(0, 0, r * 0.25), axis='Z')   # from inside the reflector's floor to the feed
+    o = join([refl, stem, feed, mast]); assign(o, m_white()); set_origin(o, (0, 0, -0.21))
     return export(o, name)
 
 def dish_small(): return _dish(0.15, "dish_small")
 def dish_large(): return _dish(0.35, "dish_large")
 
 def tablet():
-    o = box(0.16, 0.24, 0.012, loc=(0, 0, 0)); bevel(o, 0.006, 2)   # flat slab, screen faces +Z
+    o = box(0.16, 0.24, 0.012, loc=(0, 0, 0.006)); bevel(o, 0.006, 2)   # flat slab, screen faces +Z
     assign(o, m_screen()); set_origin(o, (0, 0, 0)); return export(o, "tablet")
 
 PARTS = {
