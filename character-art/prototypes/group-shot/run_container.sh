@@ -23,7 +23,7 @@ done
 # shellcheck source=../../../tools/comfyui-container/preflight.sh
 . "$PREFLIGHT"
 
-podman rm -f "$NAME" >/dev/null 2>&1
+comfyui_replace_container "$NAME" || exit $?
 comfyui_clear_stale_lock "$SRC"
 comfyui_gpu_probe "$IMAGE" "${COMFYUI_GPU_FLAGS[@]}" || exit $?
 

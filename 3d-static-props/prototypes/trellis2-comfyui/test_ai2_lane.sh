@@ -30,12 +30,19 @@ D
 cat >"$T/bin/podman" <<'D'
 #!/usr/bin/env bash
 echo "podman $*" >>"$T/calls"
+probe=$T/probe/$(grep -oE -m 1 'comfyui-probe-[0-9]+' <<<"$*") # each probe's state, by name
 case "$*" in
+  ps*--filter*) # the preflight: any probe container, then the state of its own
+    [[ $* == *Names* ]] || cat "$probe" 2>/dev/null ;;
   ps*) [ -n "${D_RACE-}" ] && echo other >"$LANE_ROOT/RUNNING"; echo "${D_NAMES-}"; exit "${D_PS_RC:-0}" ;;
-  *comfyui-probe-*) [ -n "${D_STOP_IN_PROBE-}" ] && echo test >"$LANE_ROOT/STOP"
-    sleep "${D_PROBE_SLEEP:-0}"
-    [ -n "${D_PROBE_FAULT-}" ] && { echo 'Oops: 000d' >>"$T/dmesg"; sleep "$D_PROBE_FAULT"; }
-    [ "${D_PROBE_RC:-0}" = 0 ] && printf 'alloc ok\nsilu 12.5\n'; exit "${D_PROBE_RC:-0}" ;;
+  run*comfyui-probe-*) [ -n "${D_STOP_IN_PROBE-}" ] && echo test >"$LANE_ROOT/STOP"
+    echo running >"$probe"
+    (sleep "${D_PROBE_SLEEP:-0}"
+     [ -n "${D_PROBE_FAULT-}" ] && { echo 'Oops: 000d' >>"$T/dmesg"; sleep "$D_PROBE_FAULT"; }
+     [ -n "${D_PROBE_STAYS-}" ] || echo exited >"$probe") >/dev/null 2>&1 & ;;
+  logs*comfyui-probe-*) [ "${D_PROBE_RC:-0}" != 0 ] || printf 'alloc ok\nsilu 12.5\n' ;;
+  *ExitCode*comfyui-probe-*) echo "${D_PROBE_RC:-0}" ;;
+  rm*comfyui-probe-*) rm -f "$probe" ;;
   run*) [ -n "${D_FAULT_IN_RUN-}" ] && echo 'BUG: Bad page map in process python' >>"$T/dmesg"; echo id; exit "${D_RUN_RC:-0}" ;;
   *State.Status*) if [ -n "${D_STATE-}" ]; then echo "$D_STATE"; elif [ -e "$T/up" ]; then echo running; else echo exited; fi ;;
   kill*) [ -n "${D_DEAF-}" ] || rm -f "$T/up" ;;
@@ -60,6 +67,7 @@ printf '#!/usr/bin/env bash\necho "timeout $*" >>"$T/calls"; exec /usr/bin/timeo
 chmod +x "$T"/bin/*
 
 export T LANE_ROOT=$T/root LANE_VRAM=$T/vram LANE_CORES=0 LANE_POLL=0.1
+export COMFYUI_PROBE_TIMEOUT=20 COMFYUI_PROBE_POLL=0.1
 export LANE_PROBE_LIMIT=20 LANE_GATE_LIMIT=20 LANE_TAIL_LIMIT=20 LANE_DOWN_LIMIT=1
 L=$T/lane/ai2_lane.sh
 BOOT='amdgpu 0000:7a:00.0: Trusted Memory Zone (TMZ) feature disabled as experimental (default)'
@@ -73,7 +81,7 @@ gate_log() { # GUARDED FLAGS RUNS [LAST LINE]
   [ -z "${4-}" ] || echo "$4"
 }
 fresh() { # a root ready for a first step
-  rm -rf "$LANE_ROOT" "$T/up" "$T/freed"; mkdir -p "$LANE_ROOT/ComfyUI"
+  rm -rf "$LANE_ROOT" "$T/up" "$T/freed" "$T/probe"; mkdir -p "$LANE_ROOT/ComfyUI" "$T/probe"
   echo $(($(date +%s) + 7200)) >"$LANE_ROOT/UNTIL"
   echo 58568704 >"$LANE_VRAM"; printf '%s\n%s\n%s\n' "$BOOT" "$NET" "$HOG" >"$T/dmesg"; : >"$T/calls"
   gate_log True True 2 >"$T/log"
@@ -83,9 +91,11 @@ served() { fresh; : >"$T/up"; echo "2026-12-16 18:00:00 serve (pid 1)" >"$LANE_R
 lane() { PATH=$T/bin:$PATH /usr/bin/timeout 60 bash "$L" "$@" >"$T/out" 2>&1; }
 stopped() { grep -q "$1" "$LANE_ROOT/STOP" 2>/dev/null; }
 called() { grep -qE -- "$1" "$T/calls"; }
-started() { called '^podman run -d'; }
+started() { called '^podman run .*--name wi1767 '; }
 said() { grep -q -- "$1" "$T/out"; }
-touched() { called '^podman (rm|kill|stop)'; }
+# A signal, a forced removal, or any removal of the lane's own container. The preflight removes its exited probe.
+touched() { called '^podman (kill|stop|rm (.*-f|wi1767))'; }
+probe_removed() { called '^podman rm .*comfyui-probe-'; }
 
 # --- the fault lines ---
 faults() { bash "$L" faults <<<"$1" | grep -q .; }
@@ -143,19 +153,19 @@ done
 
 # --- gate: the clean path ---
 fresh; ok "gate: guarded passes" lane gate g1 1
-R=$(grep '^podman run -d' "$T/calls")
+R=$(grep '^podman run .*--name wi1767 ' "$T/calls")
 ok "gate: no STOP, no RUNNING" test ! -e "$LANE_ROOT/STOP" -a ! -e "$LANE_ROOT/RUNNING"
 for want in 'localhost/wi1600-comfyui:0.37.2' '/wi1600/models:/opt/comfyui/models:ro' '--network none' '--name wi1767 ' \
   'ROCR_VISIBLE_DEVICES=0' '--disable-mmap' '--disable-pinned-memory' '--disable-async-offload'; do
   ok "gate: the container has $want" grep -qF -- "$want" <<<"$R"
 done
 no "gate: guarded sets no ROCM_GEMM_GUARD" grep -q ROCM_GEMM_GUARD <<<"$R"
-no "gate: no time limit on the gate container" called '^timeout .*run -d'
-ok "gate: the probe has no time limit" called '^timeout -k 10 0 podman run .*comfyui-probe-'
+no "gate: no time limit on a container" called '^timeout .*podman run'
+ok "gate: the exited probe is removed" probe_removed
 no "gate: no forced removal" called '^podman rm .*-f'
 fresh; gate_log False True 2 "$FAILED" >"$T/log"
 ok "gate: unguarded count failure goes on" env D_RC=1 PATH="$T/bin:$PATH" bash "$L" gate c1 0
-ok "gate: unguarded sets ROCM_GEMM_GUARD=0" called '^podman run -d.*ROCM_GEMM_GUARD=0'
+ok "gate: unguarded sets ROCM_GEMM_GUARD=0" called '^podman run -d.*--name wi1767 .*ROCM_GEMM_GUARD=0'
 no "gate: unguarded count failure writes no STOP" test -e "$LANE_ROOT/STOP"
 
 # --- gate: each refusal alone, before any container ---
@@ -187,28 +197,51 @@ served; left 2390; no "tail needs 2400 s" plain tail a.png 56 3d/x; served; left
 
 # --- probe ---
 fresh; ok "probe" lane probe; ok "probe: ran" called '^podman run .*comfyui-probe-'; no "probe: RUNNING gone" test -e "$LANE_ROOT/RUNNING"
-no "probe: nothing else started or removed" called '^podman (run -d|rm|kill|stop)'
-fresh; D_PROBE_RC=1 no "probe fails" lane probe; ok "probe step fails: STOP" stopped 'probe failed'; no "probe step fails: no removal" touched
+no "probe: nothing else started" started; no "probe: nothing else touched" touched
+fresh; D_PROBE_RC=1 no "probe fails" lane probe; ok "probe step fails: STOP" stopped 'probe failed'; no "probe step fails: no forced removal" touched
 fresh; echo why >"$LANE_ROOT/STOP"; no "probe under STOP" lane probe; no "probe under STOP: none ran" called '^podman run'
 
 # --- gate: the probe ---
 fresh; D_PROBE_RC=125 no "probe fails: gate stops" lane gate g1 1
 ok "probe fails: STOP" stopped 'probe failed'; no "probe fails: no gate container" started
-no "probe fails: no removal reaches podman" touched; ok "probe fails: RUNNING stays" test -e "$LANE_ROOT/RUNNING"
+no "probe fails: no forced removal" touched; ok "probe fails: RUNNING stays" test -e "$LANE_ROOT/RUNNING"
 fresh; D_STOP_IN_PROBE=1 no "STOP during the probe" lane gate g1 1; no "STOP during the probe: no gate container" started
-fresh; D_PROBE_SLEEP=4 LANE_PROBE_LIMIT=1 no "probe past its limit" lane gate g1 1
+# The preflight's own wait outlives the script here; it ends without touching the container.
+fresh; D_PROBE_STAYS=1 LANE_PROBE_LIMIT=1 COMFYUI_PROBE_TIMEOUT=3 no "probe past its limit" lane gate g1 1
 ok "probe past its limit: STOP" stopped 'the probe has not ended'; no "probe past its limit: left alone" touched
+no "probe past its limit: no gate container" started
+for ((i = 0; i < 60; i++)); do grep -q 'left alone' "$LANE_ROOT/runs/g1/probe.log" && break; sleep 0.1; done
+ok "probe past its limit: the log names it" grep -qE 'comfyui-probe-[0-9]+ running' "$LANE_ROOT/runs/g1/probe.log"
+no "probe past its limit: not removed later" probe_removed
+fresh; D_PROBE_STAYS=1 COMFYUI_PROBE_TIMEOUT=1 no "probe past the preflight's limit" lane gate g1 1
+ok "probe past the preflight's limit: STOP" stopped 'the probe failed'
+ok "probe past the preflight's limit: the log names it" grep -qE 'comfyui-probe-[0-9]+ running' "$LANE_ROOT/runs/g1/probe.log"
+no "probe past the preflight's limit: left alone" touched; no "probe past the preflight's limit: not removed" probe_removed
+no "probe past the preflight's limit: no gate container" started
 
-fresh; D_PROBE_SLEEP=0.3 D_PROBE_FAULT=3 no "fault during the probe" lane gate g1 1
+fresh; D_PROBE_STAYS=1 D_PROBE_SLEEP=0.3 D_PROBE_FAULT=0 COMFYUI_PROBE_TIMEOUT=2 no "fault during the probe" lane gate g1 1
 ok "fault during the probe: STOP" stopped 'during the probe'; no "fault during the probe: left alone" touched
 fresh; D_PROBE_SLEEP=0.3 D_PROBE_FAULT=0 LANE_POLL=1 no "fault as the probe ends" lane gate g1 1
 ok "fault as the probe ends: STOP" stopped 'after the probe'; no "fault as the probe ends: no gate container" started
+
+# --- an old preflight.sh beside the script, which would force-remove its probe ---
+mkdir "$T/old"; cp "$T/lane/"* "$T/old/"
+printf '%s\n' 'COMFYUI_GPU_FLAGS=()' 'comfyui_clear_stale_lock() { :; }' \
+  'comfyui_gpu_probe() { podman run --rm --name comfyui-probe-1; echo "GPU probe passed"; }' >"$T/old/preflight.sh"
+old() { PATH=$T/bin:$PATH /usr/bin/timeout 60 bash "$T/old/ai2_lane.sh" "$@" >"$T/out" 2>&1; }
+for step in probe "gate g1 1" serve; do
+  fresh
+  # shellcheck disable=SC2086
+  no "old preflight: $step" old $step; no "old preflight: $step: no container" called '^podman run'
+  ok "old preflight: $step: reason" said 'copy the pair together'
+done
+served; ok "old preflight: down still runs" old down
 
 # --- gate: failures ---
 fresh; D_RUN_RC=125 no "gate: podman run fails" lane gate g1 1; ok "gate: podman run fails: STOP" stopped 'podman run failed'
 fresh; D_RM_RC=1 no "gate: rm fails" lane gate g1 1; ok "gate: rm fails: STOP" stopped 'could not be removed'
 fresh; lane gate g1 1
-ok "gate: the log is saved before the removal" test "$(grep -oE '^podman (logs|rm)' "$T/calls" | tr '\n' ' ')" = 'podman logs podman rm '
+ok "gate: the log is saved before the removal" test "$(grep -oE '^podman (logs|rm) wi1767' "$T/calls" | tr '\n' ' ')" = 'podman logs wi1767 podman rm wi1767 '
 fresh; D_RC=1 no "guarded exit 1" lane gate g1 1
 ok "guarded exit 1: STOP" stopped 'guarded gate exited 1'; ok "guarded exit 1: RUNNING stays" test -e "$LANE_ROOT/RUNNING"
 fresh; gate_log False True 2 "$FAILED" >"$T/log"; D_RC=139 no "unguarded exit 139" lane gate c1 0
@@ -223,7 +256,7 @@ ok "fault while the gate runs: STOP" stopped 'during gate g1'; no "fault while t
 # --- serve and tail ---
 fresh; ok "serve" lane serve; ok "serve: loopback only" called '^podman run -d.*-p 127.0.0.1:7121:7121 '
 ok "serve: the three memory flags" called '^podman run -d.*--disable-mmap --disable-pinned-memory --disable-async-offload$'
-ok "serve: the probe runs first" test "$(grep -oE '^podman run (-d|--rm)' "$T/calls" | tr '\n' ' ')" = 'podman run --rm podman run -d '
+ok "serve: the probe runs first" test "$(grep -oE -- '--name (comfyui-probe|wi1767)' "$T/calls" | tr '\n' ' ')" = '--name comfyui-probe --name wi1767 '
 ok "serve: RUNNING stays" grep -q ' serve ' "$LANE_ROOT/RUNNING"
 fresh; D_PROBE_RC=1 no "serve: probe fails" lane serve; no "serve: probe fails: no server" started
 fresh; D_RUN_RC=125 no "serve: podman run fails" lane serve; ok "serve: podman run fails: STOP" stopped 'podman run failed'

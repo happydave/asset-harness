@@ -2,8 +2,13 @@
 # Preflight for a ComfyUI container of the WI 1611 image on ai2: clear a dead container's empty database lock, then
 # run a bare-container 64x64 silu on the GPU with the launch's device flags, and refuse when it fails (ops WI 2833).
 #
-# Sourced by a launcher:
-#   . preflight.sh; comfyui_clear_stale_lock "$SRC"; comfyui_gpu_probe "$IMAGE" "${COMFYUI_GPU_FLAGS[@]}" || exit $?
+# Nothing here kills, stops or force-removes a container, or signals a podman that is starting one: a container
+# force-removed while it held the R9700 was followed by a wedge of ai2 until a reboot (asset-harness WI 2900). Time
+# limits are on the waiting, and a container that is still running is left and named.
+#
+# Sourced by a launcher, in this order:
+#   . preflight.sh; comfyui_replace_container "$NAME" || exit $?; comfyui_clear_stale_lock "$SRC"
+#   comfyui_gpu_probe "$IMAGE" "${COMFYUI_GPU_FLAGS[@]}" || exit $?
 # Run as a wrapper:
 #   preflight.sh --checkout <dir> [--replace <name>] [--image <ref>] [-- <launcher> [args...]]
 
@@ -11,9 +16,12 @@ COMFYUI_IMAGE=${COMFYUI_IMAGE:-localhost/wi1611-comfyui:0.34.6}
 # WI 1064's ROCm flags: what makes the R9700 work in the container.
 COMFYUI_GPU_FLAGS=(--device /dev/kfd --device /dev/dri --group-add keep-groups --ipc=host
   -e ROCR_VISIBLE_DEVICES=0 -e HSA_ENABLE_SDMA=0)
+# How long to wait for the probe, in whole seconds, and how often to look.
 COMFYUI_PROBE_TIMEOUT=${COMFYUI_PROBE_TIMEOUT:-180}
+COMFYUI_PROBE_POLL=${COMFYUI_PROBE_POLL:-1}
 COMFYUI_EXIT_USAGE=2
 COMFYUI_EXIT_PROBE=3
+COMFYUI_EXIT_RUNNING=4
 
 # ops WI 2833's probe. The sum is tagged so a warning on the merged output cannot pose as the result.
 COMFYUI_PROBE_PY='
@@ -23,6 +31,41 @@ x=torch.randn(64,64,device="cuda")
 print("alloc ok", flush=True)
 print("silu", torch.nn.functional.silu(x).sum().item(), flush=True)
 '
+
+# Only for a podman that queries, or that removes without force: the limit ends the client, never a container.
+comfyui_podman() { timeout -k 5 20 podman "$@"; }
+
+# Prints the state podman gives container $1, "absent", or "unknown" when podman does not say.
+comfyui_container_state() {
+  local state
+  state=$(comfyui_podman ps -a --filter "name=^$1\$" --format '{{.State}}' 2>/dev/null) || state=unknown
+  echo "${state:-absent}"
+}
+
+# Decides whether a container may be removed, from its state. Pure: it reads nothing.
+comfyui_may_remove() { [ "$1" = exited ] || [ "$1" = created ]; }
+
+# Removes a launcher's old container once it has exited; refuses one in any other state.
+comfyui_replace_container() {
+  local name=$1 state
+  state=$(comfyui_container_state "$name")
+  [ "$state" != absent ] || return 0
+  if comfyui_may_remove "$state" && comfyui_podman rm "$name" >/dev/null; then
+    echo "preflight: removed the old container $name ($state)"
+    return 0
+  fi
+  cat >&2 <<EOF
+preflight: the old container $name was NOT removed (state: $state), and nothing was started.
+  Do not force-remove it: if it holds the R9700, that can wedge the host until a reboot (asset-harness WI 2900).
+  If it is running and its work is done, take it down, then run the launcher again:
+    curl -s -X POST -H 'Content-Type: application/json' -d '{"unload_models": true, "free_memory": true}' http://127.0.0.1:<its port>/free
+    podman kill -s INT $name
+    podman ps -a --filter 'name=^$name\$' --format '{{.Status}}'    (wait until it reads Exited)
+    podman rm $name
+  If it is stalled, or does not exit, leave it alone and report it.
+EOF
+  return "$COMFYUI_EXIT_RUNNING"
+}
 
 # Decides whether a lock file may be removed. Pure: it reads nothing.
 #   $1 kind (regular|symlink|other|absent)  $2 size in bytes  $3 held (held|free|unknown)
@@ -35,10 +78,10 @@ comfyui_lock_is_stale() {
 comfyui_checkout_mounters() {
   local dir ids out line n=0 hit=0
   dir=$(readlink -m -- "$1")
-  ids=$(podman ps -q) || return 1
+  ids=$(comfyui_podman ps -q) || return 1
   [ -n "$ids" ] || { echo 0; return 0; }
   # shellcheck disable=SC2086
-  out=$(podman inspect --format '{{range .Mounts}}{{.Source}}{{"\n"}}{{end}}--end--' $ids) || return 1
+  out=$(comfyui_podman inspect --format '{{range .Mounts}}{{.Source}}{{"\n"}}{{end}}--end--' $ids) || return 1
   while IFS= read -r line; do
     if [ "$line" = --end-- ]; then
       n=$((n + hit)); hit=0
@@ -77,9 +120,21 @@ comfyui_clear_stale_lock() {
   fi
 }
 
+#   $1 the re-probe command  $2 "name state" of each probe container left behind, or nothing
 comfyui_refusal() {
+  echo "preflight: the GPU probe failed; ComfyUI was NOT started." >&2
+  if [ -n "${2-}" ]; then
+    echo "  A probe container was left alone (name, state):" >&2
+    printf '%s\n' "$2" | sed 's/^/    /' >&2
+    cat >&2 <<EOF
+  Do not kill, stop or force-remove it: if it holds the R9700, that can wedge the host until a reboot (asset-harness
+  WI 2900). Look at it with:
+    podman ps -a --filter name=comfyui-probe-
+  Once it reads Exited, save its podman logs, remove it with plain podman rm, never with -f, and only then re-probe.
+  If it does not exit, leave it alone and report it.
+EOF
+  fi
   cat >&2 <<EOF
-preflight: the GPU probe failed; ComfyUI was NOT started.
   Do not relaunch ComfyUI in a loop: on 2026-11-29 every container started in the five minutes after a ComfyUI
   container was killed holding the R9700 faulted at its first GPU kernel (ops WI 2833), and the fault cleared on its
   own later. Wait, and re-probe every 5 minutes; once a re-probe passes, run the launcher again:
@@ -97,26 +152,70 @@ EOF
 # Runs the probe in a fresh container with the given device flags; returns 0 on a pass, COMFYUI_EXIT_PROBE otherwise.
 comfyui_gpu_probe() {
   local image=$1; shift
-  local name=comfyui-probe-$$ out rc
-  # -k: python is PID 1 in the image and ignores the SIGTERM podman passes on (runbook step 8).
-  out=$(timeout -k 10 "$COMFYUI_PROBE_TIMEOUT" podman run --rm --pull=never --network none --name "$name" "$@" \
-    "$image" python -c "$COMFYUI_PROBE_PY" 2>&1)
-  rc=$?
-  if [ "$rc" != 0 ]; then
-    podman rm -f -t 0 "$name" >/dev/null 2>&1
+  local name=comfyui-probe-$$ limit=$COMFYUI_PROBE_TIMEOUT
+  local reprobe found log client end what keep='' left='' state=absent rc=unknown out='' sum
+  if ! [[ $limit =~ ^[1-9][0-9]*$ ]]; then
+    echo "preflight: COMFYUI_PROBE_TIMEOUT is '$limit', not a positive number of seconds; nothing was started" >&2
+    return "$COMFYUI_EXIT_USAGE"
   fi
-  local sum
+  reprobe=$(comfyui_reprobe_command "$image")
+  found=$(comfyui_podman ps -a --filter 'name=^comfyui-probe-' --format '{{.Names}} {{.State}}' 2>&1) \
+    || { echo "preflight: podman did not list its containers, so no GPU probe was started: $found" >&2
+         comfyui_refusal "$reprobe"; return "$COMFYUI_EXIT_PROBE"; }
+  if [ -n "$found" ]; then
+    echo "preflight: an earlier probe container is still there, so no GPU probe was started" >&2
+    comfyui_refusal "$reprobe" "$found"
+    return "$COMFYUI_EXIT_PROBE"
+  fi
+  log=$(mktemp) || { echo "preflight: no temporary file, so no GPU probe was started" >&2; return "$COMFYUI_EXIT_PROBE"; }
+
+  echo "preflight: probing the GPU in container $name; waiting up to $limit s"
+  podman run -d --pull=never --network none --name "$name" "$@" "$image" python -c "$COMFYUI_PROBE_PY" \
+    >"$log" 2>&1 </dev/null &
+  client=$!
+  end=$((SECONDS + limit))
+  while :; do
+    if [ -n "$client" ] && ! kill -0 "$client" 2>/dev/null; then
+      wait "$client"; rc=$?; client=''
+      [ "$rc" = 0 ] || break
+    fi
+    [ -n "$client" ] || state=$(comfyui_container_state "$name")
+    [ "$state" != exited ] && [ "$SECONDS" -lt "$end" ] || break
+    sleep "$COMFYUI_PROBE_POLL"
+  done
+
+  if [ -n "$client" ]; then
+    what="podman has not answered the probe's start: timed out after $limit s of waiting; its container may still appear"
+    keep=1 state=$(comfyui_container_state "$name")
+  elif [ "$rc" != 0 ]; then
+    what="GPU probe exit status $rc, from podman run" out=$(cat "$log") state=$(comfyui_container_state "$name")
+  elif [ "$state" != exited ]; then
+    what="GPU probe has not ended: timed out after $limit s of waiting" keep=1
+  elif out=$(comfyui_podman logs "$name" 2>&1) \
+    && rc=$(comfyui_podman inspect -f '{{.State.ExitCode}}' "$name" 2>/dev/null); then
+    what="GPU probe exit status $rc"
+  else
+    what="GPU probe ended, but podman did not give its output and exit status" keep=1 rc=unknown
+  fi
+  rm -f -- "$log"
+  if [ -n "$keep" ]; then
+    left="$name $state"
+  elif [ "$state" != absent ]; then
+    { comfyui_may_remove "$state" && comfyui_podman rm "$name" >/dev/null 2>&1; } || left="$name $state"
+  fi
+
   sum=$(printf '%s\n' "$out" | sed -n 's/^silu //p' | tail -n 1)
   if [ "$rc" = 0 ] && printf '%s\n' "$out" | grep -qx 'alloc ok' \
     && [[ $sum =~ ^-?[0-9]+(\.[0-9]+)?([eE][-+]?[0-9]+)?$ ]]; then
     echo "preflight: GPU probe passed (silu sum $sum)"
+    [ -z "$left" ] || echo "preflight: its container could not be removed; before the next probe: podman rm $name"
     return 0
   fi
   {
-    echo "preflight: GPU probe exit status $rc$(case $rc in 124|137) echo " (timed out after ${COMFYUI_PROBE_TIMEOUT} s)";; esac)"
-    printf '%s\n' "$out" | tail -n 8 | sed 's/^/  | /'
+    echo "preflight: $what"
+    [ -z "$out" ] || printf '%s\n' "$out" | tail -n 8 | sed 's/^/  | /'
   } >&2
-  comfyui_refusal "$(comfyui_reprobe_command "$image")"
+  comfyui_refusal "$reprobe" "$left"
   return "$COMFYUI_EXIT_PROBE"
 }
 
@@ -157,7 +256,7 @@ comfyui_preflight_main() {
     return "$COMFYUI_EXIT_USAGE"
   fi
   if [ -n "$replace" ]; then
-    podman rm -f "$replace" >/dev/null 2>&1
+    comfyui_replace_container "$replace" || return $?
   fi
   comfyui_clear_stale_lock "$checkout"
   comfyui_gpu_probe "$image" "${COMFYUI_GPU_FLAGS[@]}" || return $?

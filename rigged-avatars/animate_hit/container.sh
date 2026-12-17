@@ -8,7 +8,7 @@ NAME=wi2877; PORT=7124; CPUS=24-31
 W=$HOME/wi2877; SRC=$HOME/wi1611/ComfyUI; S=/opt/comfyui/models
 . "$W/comfyui-container/preflight.sh"
 mkdir -p "$W/logs" "$W/input" "$W/output"
-podman rm -f "$NAME" >/dev/null 2>&1
+comfyui_replace_container "$NAME" || exit $?
 comfyui_clear_stale_lock "$SRC"
 comfyui_gpu_probe "$COMFYUI_IMAGE" "${COMFYUI_GPU_FLAGS[@]}" || exit $?
 setsid bash "$W/code/vram_sampler.sh" "$W/logs/$TAG.vram" > /dev/null 2>&1 < /dev/null &

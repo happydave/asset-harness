@@ -12,7 +12,7 @@ prefix, so WI 2579's files are untouched.
 `prepare` writes to a local stage folder; copying it to `~/wi2579/input/wi2790/` on ai2 and starting the container
 happen under the owner's GPU claim, by the ops persona's playbooks. Start the container with
 `tools/comfyui-container/funcontrol_container.sh`, copied to `~/wi2579/comfyui-container/` on ai2 and run by
-`~/wi2579/launch.sh`; it probes the GPU first and starts nothing when the probe fails.
+`~/wi2579/launch.sh`; it probes the GPU first, and starts nothing when the probe fails or an old container still runs.
 """
 import argparse
 import json

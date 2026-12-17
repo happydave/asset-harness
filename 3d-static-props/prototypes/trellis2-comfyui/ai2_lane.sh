@@ -141,16 +141,10 @@ wait_exited() {
   done
 }
 
-# The preflight unchanged, but with no time limit on the probe and no forced removal of its container.
-export COMFYUI_PROBE_TIMEOUT=0
+# The preflight stops waiting first, after COMFYUI_PROBE_TIMEOUT, and names the container it leaves in the log.
 run_probe() {
   local log=$1
   (
-    # shellcheck disable=SC2329
-    podman() {
-      if [ "$1" = rm ]; then echo "ai2_lane: refused: podman $*" >&2; return 1; fi
-      command podman "$@"
-    }
     comfyui_clear_stale_lock "$ROOT/ComfyUI"
     comfyui_gpu_probe "$IMAGE" "${COMFYUI_GPU_FLAGS[@]}"
   ) >"$log" 2>&1 &
@@ -283,6 +277,11 @@ esac
 taskset -cp "$CORES" $$ >/dev/null || refuse "cannot pin to cores $CORES"
 step=$1
 shift
+case $step in
+  probe|gate|serve)
+    declare -F comfyui_replace_container >/dev/null \
+      || refuse "the preflight.sh beside this script is an old one, which force-removes its probe; copy the pair together" ;;
+esac
 case $step in
   probe) begin probe 0; run_probe "$ROOT/probe.log"; finish probe ;;
   gate) gate "$@" ;;

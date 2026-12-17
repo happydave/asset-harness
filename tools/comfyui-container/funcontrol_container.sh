@@ -5,16 +5,16 @@
 #   funcontrol_container.sh [main.py args...]
 #
 # Arguments, and EXTRA (word-split, as WI 2579's launch.sh took it), go to main.py: WI 2579's VACE run needed
-# async offload and pinned memory off. Order: remove the old container, clear a dead container's lock, probe the
-# GPU, start; nothing starts when the probe fails.
+# async offload and pinned memory off. Order: remove the old container if it has exited, clear a dead container's lock,
+# probe the GPU, start; nothing starts when the old container is still running or the probe fails.
 #
 # Fun-Control fp8 without a LoRA can give an all-black clip with the default memory settings (2 of 3 clips in WI 2850;
 # cause unknown). Until it is explained:
 #   - start with: funcontrol_container.sh --disable-pinned-memory --disable-async-offload
 #   - send one prompt per fresh container;
 #   - check that a clip is not black before using it.
-# Starting again removes the old container, so wait until its prompt has finished. If a prompt stalls, leave the
-# container alone: killing one that holds the GPU can wedge the host until a reboot.
+# To start again, first take the old container down, once its prompt has finished; the refusal prints how. If a prompt
+# stalls, leave the container alone: killing one that holds the GPU can wedge the host until a reboot.
 set -u
 
 NAME=${COMFYUI_NAME:-wi2579}
@@ -30,7 +30,7 @@ PREFLIGHT=$HERE/preflight.sh
 # shellcheck source=preflight.sh
 . "$PREFLIGHT"
 
-podman rm -f "$NAME" >/dev/null 2>&1
+comfyui_replace_container "$NAME" || exit $?
 comfyui_clear_stale_lock "$SRC"
 comfyui_gpu_probe "$COMFYUI_IMAGE" "${COMFYUI_GPU_FLAGS[@]}" || exit $?
 

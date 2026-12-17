@@ -69,8 +69,9 @@ graph holds no pose-estimator node, and runs it against a ComfyUI server (`run`)
 claim and WI 2579's container, by the ops persona's playbooks. Start that container with
 [`tools/comfyui-container/funcontrol_container.sh`](../../tools/comfyui-container/funcontrol_container.sh): from `ai`,
 `rsync -a tools/comfyui-container/ notdave@ai2:wi2579/comfyui-container/`, then `~/wi2579/launch.sh` on `ai2`, a wrapper
-that runs that copy. It removes the old container and a dead container's empty database lock, runs a GPU probe, and
-starts the container only if the probe passes.
+that runs that copy. It removes the old container if it has exited, and refuses, saying how to take it down, if it still
+runs. Then it removes a dead container's empty database lock, runs a GPU probe, and starts the container only if the
+probe passes.
 
 It was run on 2026-11-27 (`findings/2026-11-27-control-render/`): the robot's `down` walk steers Fun-Control, and the
 generated legs follow the skeleton's phase.
