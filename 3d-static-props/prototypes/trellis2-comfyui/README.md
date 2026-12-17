@@ -112,10 +112,14 @@ package list, which differs from it in 29 versions, with five packages added and
 alongside.
 
 `ai2` has the same version beside its v0.34.6 lane, in `~/wi1767/` (WI 1767). The decode gate and the
-geometry tail pass there with the GEMM guard, and the gate fails without it on 22 of 22 decodes. The
-texture tail, Pixal3D and multi-view have not been run on `ai2`. Whether `ai2` moves to v0.37.2 is the
-owner's decision; [the findings](../../findings/2026-12-16-comfyui-v0372-on-ai2.md) recommend it for
-geometry. The points below are from `gtr`:
+geometry tail pass there with the GEMM guard, and the gate fails without it on 22 of 22 decodes
+([findings](../../findings/2026-12-16-comfyui-v0372-on-ai2.md)). `ai2`'s geometry work runs on v0.37.2, by the
+owner's decision of 2026-12-17, with v0.34.6 kept as the rollback.
+
+The TRELLIS.2 texture tail runs there too, with both guards (WI 3214): the crate in 490 s with a 19,410 MiB VRAM peak,
+a chair in 120 s with 11,174 MiB. **Its surfaces are rougher than `gtr`'s**, with pitted edges and lumpy small parts, on
+both versions and without the textures as well ([findings](../../findings/2026-12-17-trellis2-texture-tail-on-ai2.md)).
+WI 3278 is to find the cause. Pixal3D and multi-view have not been run on `ai2`. The points below are from `gtr`:
 
 - Both guards are still needed and still fit their targets. The decode gate's gtr reference on
   v0.37.2 is 6,481,978.
@@ -157,7 +161,8 @@ is in [the licence findings](../../findings/2026-09-23-trellis2-lane-licence.md)
   for a broken decode, not a pipeline step**: with the guard installed the decode carries no
   non-finite vertex (WI 1741 retired the strip step from the production path).
 - `render_glb.py` (via `blender -b -P`) — four-angle render plus mesh stats, for looking at the
-  artifact with something other than the stack that made it.
+  artifact with something other than the stack that made it. One fixed sun leaves some sides in shadow; a third
+  argument, `even`, lights all four alike. Use `even` to judge a surface.
 - `gpu_sample.sh [OUT]` — `rocm-smi` busy/VRAM sampling, to tell real GPU work from a CPU fallback.
 - `gtt_sample.sh OUT [CONTAINER] [INTERVAL]` — the unified-memory equivalent for `gtr`: GTT used,
   carve-out used, `MemAvailable`, GPU busy, and one container's RSS, one TSV row per interval.
@@ -213,12 +218,21 @@ WI 1766 added:
 
 WI 1767 added:
 
-- `ai2_lane.sh probe|gate|serve|tail|down`: every GPU step on `ai2`, one at a time. It probes the card
+- `ai2_lane.sh probe|gate|serve|tail|graph|down`: every GPU step on `ai2`, one at a time. It probes the card
   first, reads the kernel log throughout, never kills a container that holds the card, and refuses the
   next step after any doubt, until its `STOP` file is cleared. It needs `preflight.sh` from
   `tools/comfyui-container/` beside it. `test_ai2_lane.sh` tests it offline, with doubles.
+- `ai2_lane.sh graph GRAPH.json` (WI 3214): one API graph, textured or not, on the server that `serve` started. The graph
+  needs exactly one `Save3DAdvanced` with the prefix `3d/NAME`, and its images in `input/`. `NAME` becomes the run's
+  folder, which keeps the graph, the logs, the VRAM samples and the image's ID. Limit 5,400 s (`LANE_GRAPH_LIMIT`).
 - `test_gate_flags.py`: the live gate's command line. Run it in the image, with a checkout mounted at
   `/opt/comfyui`; it needs no GPU.
+
+WI 3214 added:
+
+- `mesh_folds.py FILE.glb …`: how rough a surface is, as the share of edges where it turns by more than 30, 60 and 120
+  degrees, with the open edges. For comparing meshes of one object at about one triangle count. Needs numpy, so on
+  `ai2` run it in the image. `test_mesh_folds.py` checks it on shapes with known answers.
 
 WI 1749 added:
 
@@ -231,10 +245,11 @@ WI 1749 added:
 - `lane_licences.json`: one row per model file, with source repository, revision, size and licence,
   read 2026-09-23.
 
-## The unwrap guard: required for the texture tail on gfx1151
+## The unwrap guard: required for the texture tail on both cards
 
 `UnwrapMesh`'s batched fp64 LSCM solve (`comfy_extras/mesh3d/uv_unwrap/parameterize.py`) fails on
-gfx1151 with `HIPBLAS_STATUS_ALLOC_FAILED` when hipBLAS refuses the batch, with memory to spare.
+gfx1151 with `HIPBLAS_STATUS_ALLOC_FAILED` when hipBLAS refuses the batch, with memory to spare. On gfx1201 the same
+error came in both of WI 3214's runs.
 `rocm_unwrap_guard/` is a second custom-node package: when that one failure is raised, it reruns
 the same call on the function's own CPU branch, and every other error propagates. Install it like
 the GEMM guard: `rocm_unwrap_guard/install.sh $PWD/ComfyUI`. The log shows `rocm_unwrap_guard:
