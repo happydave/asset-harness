@@ -6,6 +6,7 @@
 #   ai2_lane.sh gate TAG GUARD             the live gate in its own container; GUARD is 1 (installed) or 0 (off)
 #   ai2_lane.sh serve                      start the server on 127.0.0.1:7121
 #   ai2_lane.sh tail IMAGE SEED PREFIX     one geometry-tail prompt on that server
+#   ai2_lane.sh graph GRAPH.json           one API graph (template_to_api.py) on that server, textures included
 #   ai2_lane.sh down                       free the card, stop the server with SIGINT, remove it; runs under STOP
 #   ai2_lane.sh faults < KERNEL_LOG        print the fault lines
 #   ai2_lane.sh verdict GUARD RC LOG       does a gate's log show a completed gate
@@ -13,7 +14,7 @@
 #
 # Launch detached from ssh, with a log. Needs preflight.sh (tools/comfyui-container/) beside this file.
 # State in $LANE_ROOT: UNTIL (the reeve claim's end, epoch seconds, written by the operator), STOP (why no step may
-# start), RUNNING (the step in progress; serve leaves it for down) and BUSY (a tail or a down is using the server).
+# start), RUNNING (the step in progress; serve leaves it for down) and BUSY (a tail, a graph or a down has the server).
 # The runbook says who clears STOP, RUNNING and BUSY, and when.
 set -u
 
@@ -25,6 +26,7 @@ POLL=${LANE_POLL:-5}
 PROBE_LIMIT=${LANE_PROBE_LIMIT:-300}
 GATE_LIMIT=${LANE_GATE_LIMIT:-600}
 TAIL_LIMIT=${LANE_TAIL_LIMIT:-1800}
+GRAPH_LIMIT=${LANE_GRAPH_LIMIT:-5400}
 DOWN_LIMIT=${LANE_DOWN_LIMIT:-180}
 NAME=wi1767
 PORT=7121
@@ -160,6 +162,9 @@ run_container() {
     -v "$ROOT/input:/opt/comfyui/input" -v "$ROOT/output:/opt/comfyui/output" "$@"
 }
 
+# A tag can move, and two images can give one vertex count, so a run keeps its image's full ID.
+note_image() { timeout 20 podman inspect -f '{{.Image}}' "$NAME" >"$1/image.txt" 2>&1; }
+
 gate() {
   local tag=${1-} guard=${2-} dir rc why env=()
   [[ $tag =~ ^[a-z0-9-]+$ ]] && [[ $guard =~ ^[01]$ ]] || refuse "usage: gate TAG GUARD (0 or 1)"
@@ -172,6 +177,7 @@ gate() {
   run_container --network none "${env[@]}" "$IMAGE" python /opt/lane/test_trellis2_rocm_guard_live.py \
     /opt/comfyui/output/crate_1024.pt 6481922 2 "${MEMORY_FLAGS[@]}" >"$dir/container.txt" 2>&1 \
     || halt "gate $tag: podman run failed; see $dir/container.txt"
+  note_image "$dir"
   wait_exited "$GATE_LIMIT" "gate $tag"
   rc=$(podman inspect -f '{{.State.ExitCode}}' "$NAME")
   podman logs "$NAME" >"$dir/gate.log" 2>&1
@@ -195,6 +201,7 @@ serve() {
   run_probe "$ROOT/runs/serve/probe.log"
   run_container -p "127.0.0.1:$PORT:$PORT" "$IMAGE" python main.py --listen 0.0.0.0 --port "$PORT" \
     "${MEMORY_FLAGS[@]}" >"$ROOT/runs/serve/container.txt" 2>&1 || halt "serve: podman run failed"
+  note_image "$ROOT/runs/serve"
   end=$(($(date +%s) + PROBE_LIMIT))
   until curl -s -m 5 -o /dev/null "$URL/system_stats"; do
     check_log "during serve"
@@ -210,34 +217,72 @@ need_server() {
     || refuse "no server of this script is running"
 }
 
-# One tail or down at a time: between a tail's checks and its prompt, the queue still reads empty.
+# One prompt or down at a time: between a prompt's checks and its arrival, the queue still reads empty.
 take_server() { (set -C; say "$1 (pid $$)" >"$ROOT/BUSY") 2>/dev/null || refuse "a step is using the server: $(cat "$ROOT/BUSY")"; }
 leave_server() { rm -f "$ROOT/BUSY"; }
 
-tail_prompt() {
-  local prefix=${3-} dir driver
-  [ -n "$prefix" ] || refuse "usage: tail IMAGE SEED PREFIX"
+# One prompt on the server: STEP NAME, its limit, and the driver's command line, in which @DIR@ is the run's folder.
+prompt() {
+  local step=$1 name=$2 limit=$3 dir=$ROOT/runs/$2 driver
+  shift 3
   [ ! -e "$ROOT/STOP" ] || refuse "STOP stands: $(cat "$ROOT/STOP")"
   need_server
-  check_log "before tail"
-  time_for "$TAIL_LIMIT" || refuse "the claim (UNTIL) ends too soon for tail, or is not recorded"
-  dir=$ROOT/runs/$(basename "$prefix")
+  check_log "before $step"
+  time_for "$limit" || refuse "the claim (UNTIL) ends too soon for $step, or is not recorded"
   [ ! -e "$dir" ] || refuse "$dir exists; choose a new prefix"
-  take_server "tail $prefix"
+  take_server "$step $name"
   [ "$(entries queue)" = 0 ] && [ "$(entries history)" = 0 ] \
     || { leave_server; refuse "the server has run a prompt, or does not answer"; }
   mkdir -p "$dir"
+  [ "$step" != graph ] || cp "$GRAPH" "$dir/graph.json" || { leave_server; refuse "cannot copy $GRAPH"; }
   bash "$HERE/gpu_sample.sh" "$dir/gpu.tsv" &
   # shellcheck disable=SC2064
   trap "kill $!" EXIT
-  python3 "$HERE/run_trellis2_full.py" "$1" "$2" "$prefix" >"$dir/driver.log" 2>&1 &
+  python3 "${@//@DIR@/$dir}" >"$dir/driver.log" 2>&1 &
   driver=$!
-  wait_child "$driver" "$TAIL_LIMIT" "tail $prefix"
-  leave_server
+  wait_child "$driver" "$limit" "$step $name"
   podman logs "$NAME" >"$dir/server.log" 2>&1
-  check_log "after tail"
-  ! grep -iE '\bloaded partially' "$dir/server.log" || halt "tail $prefix: a model loaded partially"
-  grep '^DONE status=success ' "$dir/driver.log" || halt "tail $prefix: no success; see $dir/driver.log"
+  # A driver that lost the server for a moment ends while its prompt runs on.
+  grep -q '^DONE ' "$dir/driver.log" || [ "$(entries queue)" = 0 ] \
+    || halt "$step $name: the driver ended, but its prompt may still be running; see $dir/driver.log"
+  leave_server
+  check_log "after $step"
+  ! grep -iE '\bloaded partially' "$dir/server.log" || halt "$step $name: a model loaded partially"
+  grep '^DONE status=success ' "$dir/driver.log" || halt "$step $name: no success; see $dir/driver.log"
+}
+
+tail_prompt() {
+  local prefix=${3-}
+  [ -n "$prefix" ] || refuse "usage: tail IMAGE SEED PREFIX"
+  prompt tail "$(basename "$prefix")" "$TAIL_LIMIT" "$HERE/run_trellis2_full.py" "$1" "$2" "$prefix"
+}
+
+# Prints the run's name, the last part of the graph's one Save3DAdvanced prefix, or says why the graph cannot run.
+graph_name() {
+  python3 - "$1" "$ROOT/input" <<'P'
+import json, pathlib, re, sys
+try:
+    nodes = list(json.load(open(sys.argv[1])).values())
+    saves = [n["inputs"]["filename_prefix"] for n in nodes if n["class_type"] == "Save3DAdvanced"]
+    images = [n["inputs"]["image"] for n in nodes if n["class_type"] == "LoadImage"]
+except (OSError, ValueError, AttributeError, KeyError, TypeError) as why:
+    sys.exit(f"not an API graph: {why!r}")
+if len(saves) != 1 or not re.fullmatch(r"3d/[A-Za-z0-9_-]+", str(saves[0])):
+    sys.exit(f"needs one Save3DAdvanced node with a prefix 3d/NAME, has {saves}")
+for image in images:
+    if not (pathlib.Path(sys.argv[2]) / str(image)).is_file():
+        sys.exit(f"the input image {image} is not in {sys.argv[2]}")
+print(saves[0].removeprefix("3d/"))
+P
+}
+
+# The driver's own timeout is past the limit, so the script's check ends the wait.
+graph_prompt() {
+  local name
+  GRAPH=${1-}
+  [ -n "$GRAPH" ] || refuse "usage: graph GRAPH.json"
+  name=$(graph_name "$GRAPH") || refuse "$GRAPH cannot run"
+  prompt graph "$name" "$GRAPH_LIMIT" "$HERE/run_api_graph.py" @DIR@/graph.json "$URL" "$((GRAPH_LIMIT + 600))"
 }
 
 # Until SIGINT is sent the server is as it was, so a halt gives it back and down can be tried again.
@@ -268,7 +313,7 @@ case ${1-} in
   faults) fault_lines; exit 0 ;;
   verdict) shift; verdict "$@"; exit $? ;;
   may-stop) shift; may_stop "$@"; exit $? ;;
-  probe|gate|serve|tail|down) ;;
+  probe|gate|serve|tail|graph|down) ;;
   *) sed -n '5,13p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
 esac
 
@@ -287,5 +332,6 @@ case $step in
   gate) gate "$@" ;;
   serve) serve ;;
   tail) tail_prompt "$@" ;;
+  graph) graph_prompt "$@" ;;
   down) down ;;
 esac
