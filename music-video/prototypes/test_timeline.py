@@ -75,19 +75,21 @@ for _tag in ("bridge - spoken, low", "bridge - slow, minor"):
     parsed(f"[{_tag}] is a tag, and the lines under it carry it", f"[verse]\na b\n[{_tag}]\nc d\ne f",
            [("verse", "a b"), (_tag, "c d"), (_tag, "e f")])
 for _tag in ("verse: 2/3", "outro (x2). it's over", "chorus \u2013 loud", 'verse + choir & strings: "loud" 120%!',
-             "br\u00fccke", "1st verse", "2"):
+             "br\u00fccke", "1st verse", "2",
+             '"loud" chorus', "(softly)", "\u526f\u6b4c", "verse\tone", "bridge - spoken low and very close to the microphone, no drums"):
     parsed(f"[{_tag}] is a tag", f"[verse]\na b\n[{_tag}]\nc d", [("verse", "a b"), (_tag, "c d")])
 parsed("the label is lower case, without the space round it", "  [ Bridge - Spoken, Low ]  \na b", [("bridge - spoken, low", "a b")])
+parsed("a capital outside ASCII is lowered", "[\u00dcBERGANG]\na b", [("\u00fcbergang", "a b")])
 parsed("a direction on its own line labels the lines after it",
        "[verse]\na\n[instrumental]\nb\n[softly, almost spoken]\nc\n[oh, oh]\nd\n[instrumental, 8 bars]",
        [("verse", "a"), ("instrumental", "b"), ("softly, almost spoken", "c"), ("oh, oh", "d")])
 for _name, _lines in (
         ("an unclosed bracket is a lyric line", ["[bridge - spoken, low", "bridge - spoken, low]"]),
-        ("a lyric with brackets inside it is a lyric line",
-         ["we hold [hold] the line", "[hey] we go", "we go [hey]", "[hey] we go [hey]", "[hey [hey]]", "[hey [hey]", "[hey] hey]", "[chorus] [x2]"]),
+        ("a line with more than one pair of brackets is a lyric line",
+         ["we hold [hold] the line", "[hey] we go", "we go [hey]", "[hey] we go [hey]", "[hey [hey]]", "[hey [hey]", "[hey] hey]", "[chorus] [x2]", "[[verse]]", "[verse]:", "[verse]."]),
         ("brackets with no letter or digit are a lyric line", ["[]", "[ ]", "[...]", "[___]"])):
     parsed(_name, "\n".join(["[verse]", *_lines]), [("verse", ln) for ln in _lines])
-# Every tag in the sheets recorded before commas were read.
+# The tags without a comma in the recorded sheets.
 for _tag in ("bridge - soft", "bridge - spoken low", "bridge - whispered", "bridge", "chorus - anthemic", "chorus - full choir",
              "chorus", "intro - a cappella", "intro", "outro - whispered", "outro", "pre-chorus", "verse"):
     parsed(f"recorded tag [{_tag}]", f"[{_tag}]\na b", [(_tag, "a b")])
@@ -265,6 +267,14 @@ check("departure: the seed 701 run fixture does not (0.01 s over 1/3)",
 check("departure: the WI 1001 fixture does not (0.04 s)",
       T.sheet_departures(_r1001) == [] and _r1001[0]["max_difference"] == 0.04, _r1001)
 
+# A bridge under a tag with a comma does not join the chorus before it, so the two choruses are compared.
+_starts = (0.0, 2.0, 10.0, 12.0, 20.0, 28.0, 40.0, 42.0)
+_choruses = T.parse_lyric_sheet("[chorus]\na b\nc d\n[verse]\ne f\ng h\n[chorus]\na b\nc d\n[bridge - spoken, low]\ni j\nk l")
+_late = T.repeat_consistency(T.Timeline(audio="a.flac", duration=60.0, route="demucs-whisperx",
+                                        lines=[T.Line(i, s, t, at, at + 1.0, "high") for i, ((s, t), at) in enumerate(zip(_choruses, _starts))]))
+check("departure: a chorus before a bridge whose tag has a comma is compared (6 s late)",
+      T.sheet_departures(_late) == ["chorus"] and _late[0]["max_difference"] == 6.0, _late)
+
 # --- low_sections: the song stage's whole-section veto, one case each side of every clause -----------------
 print("\nlow_sections")
 
@@ -322,6 +332,7 @@ _spoken = "[verse]\na b\n[bridge - spoken, low]\nc d\ne f"
 low_case("a bridge whose tag has a comma is its own section", _low(_spoken, 1, 2), ["bridge - spoken, low"])
 low_case("a whispered tag with a comma keeps its exemption: none", _low("[verse]\na b\n[outro - whispered, slow]\nc d\ne f", *range(4)), [])
 low_case("a direction under a tag replaces it, a whisper included", _low("[outro - whispered]\n[slow, fading]\na b\nc d", 0, 1), ["slow, fading"])
+low_case("a direction between two sung lines leaves neither part enough of them: none", _low("[verse]\na b\n[slow, fading]\nc d", 0, 1), [])
 low_case("a direction after a comma is part of the base", _low("[chorus, full choir]\na\nb\n[chorus]\nc\nd", 0, 1, 2, 3),
          ["chorus, full choir", "chorus"])
 low_case("a sheet with no tags: none", _low("a b\nc d\ne f", 0, 1, 2), [])

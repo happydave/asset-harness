@@ -251,7 +251,7 @@ def build_record(spec: dict, sweep: dict[int, dict], scores: dict, *, out_dir: P
     if scores.get("version"):
         versions["audiobox_aesthetics"] = scores["version"]
     if structure is not None:
-        versions["structure"] = "wi3200"
+        versions["structure"] = "wi3201"
     chosen = next((c for c in cands if c.verdict == "chosen"), None)
     return {"spec": spec, "audio": chosen.asset if chosen else None,
             "candidates": [asdict(c) for c in cands],

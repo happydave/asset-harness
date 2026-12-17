@@ -16,8 +16,9 @@ All commands below run from `prototypes/`.
    prompt or, for a video shot, a motion prompt and a non-adjacent `source_shot`), an optional loop
    block. `prototypes/brief.schema.json` is the contract. Read the model skill for the prompts you
    write: `../skills/prompting-ace-step/SKILL.md`, `prompting-z-image`, `prompting-wan-i2v`.
-   In the lyrics, a line wholly in square brackets is a section tag and is not counted as a line. Put a
-   direction inside the tag (`[bridge - spoken, low]`), not on a line under it, and an ad-lib in parentheses.
+   In the lyrics, a line that is one pair of square brackets round words is a section tag and is not
+   counted as a line. Put a direction inside the tag (`[bridge - spoken, low]`), not on a line under it, and
+   an ad-lib in parentheses.
 2. **Run it.** From `prototypes/`:
    `python3 run_brief.py run <brief>.json --out outputs/runs/<name> --mode provisional`
    runs preflight, the song stage (three seeds, truncation, sheet-departure and low-section vetoes,

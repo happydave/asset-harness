@@ -223,7 +223,7 @@ with tempfile.TemporaryDirectory() as td:
           (c[703]["verdict"], c[703]["culled_by"]) == ("culled", "qc:truncation") and 703 not in [x[0] for x in calls], calls)
     check("structure: repeat_max_difference_s recorded (702 4.91, 701 0.01)",
           (c[702]["scores"].get("repeat_max_difference_s"), c[701]["scores"].get("repeat_max_difference_s")) == (4.91, 0.01))
-    check("structure: scorer_versions names the check", rec["scorer_versions"].get("structure") == "wi3200", rec["scorer_versions"])
+    check("structure: scorer_versions names the check", rec["scorer_versions"].get("structure") == "wi3201", rec["scorer_versions"])
     check("structure: a take that departs and has a low section is named by the departure, with both recorded",
           (c[702]["scores"].get("sheet_departure"), c[702]["scores"].get("low_sections")) == (["chorus"], ["verse (2 of 2)"]), c[702]["scores"])
     check("structure: a take with no low section has no low_sections key", "low_sections" not in c[701]["scores"], c[701]["scores"])
