@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Offline test of ai2_lane.sh: podman, curl, dmesg, the tail driver and the sampler are doubles that run nothing real.
+# Offline test of ai2_lane.sh: podman, curl, dmesg, both prompt drivers and the sampler are doubles that run nothing real.
 #   test_ai2_lane.sh [PREFLIGHT]      (default: the repository's tools/comfyui-container/preflight.sh)
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -17,9 +17,9 @@ cat >"$T/lane/gpu_sample.sh" <<'D'
 echo "$1" >"$T/sampler"
 D
 cat >"$T/lane/run_trellis2_full.py" <<'D'
-import os, time
+import os, sys, time
 with open(os.environ["T"] + "/calls", "a") as calls:
-    calls.write("driver\n")
+    calls.write(" ".join(["driver", os.path.basename(sys.argv[0])] + sys.argv[1:]) + "\n")
 time.sleep(float(os.environ.get("D_DRIVER_SLEEP", 0)))
 if os.environ.get("D_DRIVER_FAULT"):
     with open(os.environ["T"] + "/dmesg", "a") as log:
@@ -27,6 +27,7 @@ if os.environ.get("D_DRIVER_FAULT"):
     time.sleep(float(os.environ["D_DRIVER_FAULT"]))
 print(os.environ.get("D_DRIVER", "DONE status=success completed=True elapsed=1s"))
 D
+cp "$T/lane/run_trellis2_full.py" "$T/lane/run_api_graph.py"
 cat >"$T/bin/podman" <<'D'
 #!/usr/bin/env bash
 echo "podman $*" >>"$T/calls"
@@ -48,6 +49,7 @@ case "$*" in
   kill*) [ -n "${D_DEAF-}" ] || rm -f "$T/up" ;;
   rm*) exit "${D_RM_RC:-0}" ;;
   *State.ExitCode*) echo "${D_RC:-0}" ;;
+  *{{.Image}}*) echo sha-of-the-image ;;
   logs*) cat "$T/log" ;;
 esac
 D
@@ -56,7 +58,8 @@ cat >"$T/bin/curl" <<'D'
 echo "curl $*" >>"$T/calls"
 case "$*" in
   */system_stats) exit "${D_STATS_RC:-0}" ;;
-  */queue) if [ -n "${D_QUEUE_LATER-}" ] && [ -e "$T/freed" ]; then echo "$D_QUEUE_LATER"; exit; fi
+  */queue) if [ -n "${D_QUEUE_RUN+set}" ] && grep -q ^driver "$T/calls"; then echo "$D_QUEUE_RUN"; exit; fi # once a prompt is in
+    if [ -n "${D_QUEUE_LATER-}" ] && [ -e "$T/freed" ]; then echo "$D_QUEUE_LATER"; exit; fi
     echo "${D_QUEUE-{\"queue_running\": [], \"queue_pending\": []\}}" ;;
   */history) echo "${D_HISTORY-{\}}" ;;
   */free) : >"$T/freed"; [ -n "${D_VRAM_STAYS-}" ] || echo 700000000 >"$LANE_VRAM"; exit "${D_FREE_RC:-0}" ;;
@@ -64,15 +67,18 @@ esac
 D
 printf '#!/usr/bin/env bash\ncat "$T/dmesg"; exit "${D_DMESG_RC:-0}"\n' >"$T/bin/dmesg"
 printf '#!/usr/bin/env bash\necho "timeout $*" >>"$T/calls"; exec /usr/bin/timeout "$@"\n' >"$T/bin/timeout"
+printf '#!/usr/bin/env bash\n[ -z "${D_CP_FAILS-}" ] || { : >"${@: -1}"; exit 1; }; exec /usr/bin/cp "$@"\n' >"$T/bin/cp"
 chmod +x "$T"/bin/*
 
 export T LANE_ROOT=$T/root LANE_VRAM=$T/vram LANE_CORES=0 LANE_POLL=0.1
 export COMFYUI_PROBE_TIMEOUT=20 COMFYUI_PROBE_POLL=0.1
-export LANE_PROBE_LIMIT=20 LANE_GATE_LIMIT=20 LANE_TAIL_LIMIT=20 LANE_DOWN_LIMIT=1
+export LANE_PROBE_LIMIT=20 LANE_GATE_LIMIT=20 LANE_TAIL_LIMIT=20 LANE_GRAPH_LIMIT=20 LANE_DOWN_LIMIT=1
 L=$T/lane/ai2_lane.sh
 BOOT='amdgpu 0000:7a:00.0: Trusted Memory Zone (TMZ) feature disabled as experimental (default)'
 NET='traps: .NET TP Worker[299689] general protection fault ip:7f sp:7f error:0 in libcoreclr.so'
 HOG='workqueue: svm_range_restore_work [amdgpu] hogged CPU for >10000us 4 times, consider switching to WQ_UNBOUND'
+
+RUNS='{"queue_running": [1], "queue_pending": []}'
 
 gate_log() { # GUARDED FLAGS RUNS [LAST LINE]
   echo "gate: latent x expected 6481922 tolerance 648 runs 2 disable_mmap $2 disable_pinned_memory $2 disable_async_offload $2"
@@ -190,7 +196,7 @@ fresh; echo 1073741823 >"$LANE_VRAM"; ok "gate: VRAM just under 1 GiB" lane gate
 
 # --- the default limits, through UNTIL: the probe's 300 s, the gate's 600 s, the tail's 1800 s, 600 s to tear down ---
 left() { echo $(($(date +%s) + $1)) >"$LANE_ROOT/UNTIL"; }
-plain() { env -u LANE_PROBE_LIMIT -u LANE_GATE_LIMIT -u LANE_TAIL_LIMIT PATH="$T/bin:$PATH" bash "$L" "$@" >"$T/out" 2>&1; }
+plain() { env -u LANE_PROBE_LIMIT -u LANE_GATE_LIMIT -u LANE_TAIL_LIMIT -u LANE_GRAPH_LIMIT PATH="$T/bin:$PATH" bash "$L" "$@" >"$T/out" 2>&1; }
 fresh; left 1490; no "gate needs 1500 s" plain gate g1 1; fresh; left 1530; ok "gate fits 1530 s" plain gate g1 1
 fresh; left 890; no "probe needs 900 s" plain probe; fresh; left 930; ok "probe fits 930 s" plain probe
 served; left 2390; no "tail needs 2400 s" plain tail a.png 56 3d/x; served; left 2430; ok "tail fits 2430 s" plain tail a.png 56 3d/x
@@ -288,6 +294,83 @@ no "tail past its limit: left alone" touched
 served; echo 'x tail 3d/y' >"$LANE_ROOT/BUSY"; no "second tail" lane tail a.png 56 3d/x; no "second tail: no prompt" drove
 ok "second tail: the first keeps BUSY" grep -q 3d/y "$LANE_ROOT/BUSY"
 served; D_STATE=created no "tail: server not running" lane tail a.png 56 3d/x; no "server not running: no prompt" drove
+
+served; lane tail a.png 56 3d/x; ok "tail: image, seed and prefix, in order" called '^driver run_trellis2_full\.py a\.png 56 3d/x$'
+
+# --- graph ---
+graph_file() { # PREFIX IMAGE [MORE NODES]
+  echo "{\"1\": {\"class_type\": \"LoadImage\", \"inputs\": {\"image\": \"$2\"}}, \"2\": {\"class_type\": \"Save3DAdvanced\", \"inputs\": {\"filename_prefix\": \"$1\"}}${3-}}" >"$T/arm.json"
+}
+ready() { served; mkdir "$LANE_ROOT/input"; : >"$LANE_ROOT/input/a.png"; graph_file 3d/crate a.png; }
+ready; ok "graph" lane graph "$T/arm.json"; ok "graph: prints the driver's end" said '^DONE status=success'
+ok "graph: the driver's arguments" called "^driver run_api_graph\.py $LANE_ROOT/runs/crate/graph\.json http://127\.0\.0\.1:7121 620$"
+ok "graph: the run keeps the graph" cmp "$T/arm.json" "$LANE_ROOT/runs/crate/graph.json"
+no "graph: BUSY gone" test -e "$LANE_ROOT/BUSY"; no "graph: no STOP" test -e "$LANE_ROOT/STOP"; no "graph: nothing touched" touched
+ok "graph: the server's log is kept" test -s "$LANE_ROOT/runs/crate/server.log"
+graph_refuses() { # NAME REASON [GRAPH]
+  no "graph refuses: $1" lane graph "${3-$T/arm.json}"; no "graph refuses: $1: no prompt" drove; ok "graph refuses: $1: reason" said "$2"
+}
+no_stop() { no "graph refuses: $1: no STOP" test -e "$LANE_ROOT/STOP"; no "graph refuses: $1: no BUSY" test -e "$LANE_ROOT/BUSY"; }
+ready; graph_refuses "no argument" usage ''; no_stop "no argument"
+ready; graph_refuses "no file" 'not an API graph: FileNotFoundError' "$T/none.json"; no_stop "no file"
+ready; echo '{' >"$T/arm.json"; graph_refuses "not JSON" 'not an API graph: JSONDecodeError'; no_stop "not JSON"
+ready; echo '{"nodes": [{"id": 1}], "links": []}' >"$T/arm.json"; graph_refuses "a UI template" 'not an API graph: TypeError'; no_stop "a UI template"
+ready; echo '{}' >"$T/arm.json"; graph_refuses "an empty graph" 'needs one Save3DAdvanced'; no_stop "an empty graph"
+no "graph refuses: an empty graph: at the name, not at a later check" said 'choose a new prefix'
+ready; graph_file 3d/crate a.png ', "3": {"class_type": "Save3DAdvanced", "inputs": {"filename_prefix": "3d/b"}}'
+graph_refuses "two outputs" 'needs one Save3DAdvanced'; no_stop "two outputs"
+ready; graph_file 3d/../../x a.png; graph_refuses "a prefix that leaves 3d" 'needs one Save3DAdvanced'; no_stop "a prefix that leaves 3d"
+ready; graph_file 3d/crate/../../x a.png; graph_refuses "a path after the name" 'needs one Save3DAdvanced'; no_stop "a path after the name"
+ready; D_CP_FAILS=1 graph_refuses "a graph that cannot be copied" 'cannot copy'; no_stop "a graph that cannot be copied"
+ok "graph: the same name after a failed copy" lane graph "$T/arm.json"
+ready; graph_file 3d/crate b.png; graph_refuses "a missing input image" 'input image b.png is not in'; no_stop "a missing input image"
+ready; mkdir -p "$LANE_ROOT/runs/crate"; graph_refuses "a used name" 'choose a new prefix'; no_stop "a used name"
+ready; rm "$LANE_ROOT/RUNNING" "$T/up"; graph_refuses "no server" 'no server'; no_stop "no server"
+ready; D_HISTORY='{"a": {}}' graph_refuses "a used server" 'has run a prompt'; no_stop "a used server"
+ready; D_QUEUE="$RUNS" graph_refuses "a busy server" 'has run a prompt'; no_stop "a busy server"
+ready; echo why >"$LANE_ROOT/STOP"; graph_refuses "STOP" 'STOP stands'
+ready; echo 'x tail 3d/y' >"$LANE_ROOT/BUSY"; graph_refuses "BUSY" 'using the server'
+ready; echo 'Oops: 000d' >>"$T/dmesg"; graph_refuses "a fault line" 'before graph'
+ready; left 5990; no "graph needs 6000 s" plain graph "$T/arm.json"; no "graph needs 6000 s: no prompt" drove
+ready; left 6030; ok "graph fits 6030 s" plain graph "$T/arm.json"
+ready; echo 'loaded partially; 3000 MB usable' >"$T/log"; no "graph: loaded partially" lane graph "$T/arm.json"; ok "graph: loaded partially: STOP" stopped 'loaded partially'
+ready; D_DRIVER='DONE status=error elapsed=9s' no "graph: prompt error" lane graph "$T/arm.json"; ok "graph: prompt error: STOP" stopped 'no success'
+no "graph: prompt error: the server is given back" test -e "$LANE_ROOT/BUSY"
+ready; D_DRIVER_SLEEP=0.3 D_DRIVER_FAULT=0 LANE_POLL=1 no "fault as graph ends" lane graph "$T/arm.json"; ok "fault as graph ends: STOP" stopped 'after graph'
+ready; D_DRIVER_SLEEP=3 LANE_GRAPH_LIMIT=1 no "graph past its limit" lane graph "$T/arm.json"; ok "graph past its limit: STOP" stopped 'graph crate has not ended in 1 s'
+ok "graph past its limit: BUSY stays" test -e "$LANE_ROOT/BUSY"; no "graph past its limit: left alone" touched
+ready; D_DRIVER_SLEEP=2 LANE_TAIL_LIMIT=1 ok "graph has its own limit" lane graph "$T/arm.json"
+
+# --- a driver that ends without a DONE line, as after a poll the server did not answer ---
+for step in "tail a.png 56 3d/crate" "graph $T/arm.json"; do
+  name=${step%% *}
+  for queue in "$RUNS" ''; do
+    ready
+    # shellcheck disable=SC2086
+    D_DRIVER=Traceback D_QUEUE_RUN=$queue no "$name loses its driver, queue '$queue'" lane $step
+    ok "$name loses its driver, queue '$queue': STOP" stopped 'may still be running'
+    ok "$name loses its driver, queue '$queue': BUSY stays" test -e "$LANE_ROOT/BUSY"
+    no "$name loses its driver, queue '$queue': left alone" touched
+    ok "$name loses its driver, queue '$queue': the server's log is kept" test -s "$LANE_ROOT/runs/crate/server.log"
+  done
+  ready
+  # shellcheck disable=SC2086
+  D_DRIVER='TIMEOUT after 6000s' D_QUEUE_RUN=$RUNS no "$name: the driver's own timeout" lane $step
+  ok "$name: the driver's own timeout: STOP" stopped 'may still be running'; ok "$name: the driver's own timeout: BUSY stays" test -e "$LANE_ROOT/BUSY"
+  ready
+  # shellcheck disable=SC2086
+  D_QUEUE_RUN=$RUNS ok "$name: a DONE line settles it" lane $step
+  ready
+  # shellcheck disable=SC2086
+  D_DRIVER=Traceback no "$name: a refused prompt" lane $step; ok "$name: a refused prompt: STOP" stopped 'no success'
+  no "$name: a refused prompt: the server is given back" test -e "$LANE_ROOT/BUSY"
+done
+
+# --- the image a run was on ---
+fresh; lane gate g1 1; ok "gate: the image's ID is kept" grep -qx sha-of-the-image "$LANE_ROOT/runs/g1/image.txt"
+fresh; lane serve; ok "serve: the image's ID is kept" grep -qx sha-of-the-image "$LANE_ROOT/runs/serve/image.txt"
+ready; lane graph "$T/arm.json"; ok "graph: the image's ID is kept" grep -qx sha-of-the-image "$LANE_ROOT/runs/crate/image.txt"
+ready; lane tail a.png 56 3d/x; ok "tail: the image's ID is kept" grep -qx sha-of-the-image "$LANE_ROOT/runs/x/image.txt"
 
 # --- down ---
 signals() { grep -E '^podman (kill|stop)|^podman rm .*-f' "$T/calls"; }

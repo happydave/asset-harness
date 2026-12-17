@@ -3,12 +3,18 @@
 Independent of the stack that produced the mesh: the point is to look at the artifact
 with something other than ComfyUI's own renderer.
 
-  blender -b -P render_glb.py -- <in.glb> <out_prefix>
+  blender -b -P render_glb.py -- <in.glb> <out_prefix> [even]
+
+The sun stands still, so some sides are in shadow. With `even` it moves with the camera, and all four
+sides are lit alike.
 """
 import bpy, sys, os, math, json
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 src, out_prefix = argv[0], argv[1]
+even = argv[2:] == ["even"]
+if argv[2:] and not even:
+    sys.exit(f"the only option is `even`, not {argv[2:]}")
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
@@ -52,6 +58,11 @@ con = cam.constraints.new(type="TRACK_TO")
 con.target = target
 con.track_axis = "TRACK_NEGATIVE_Z"
 con.up_axis = "UP_Y"
+if even:
+    aim = light.constraints.new(type="TRACK_TO")
+    aim.target = target
+    aim.track_axis = "TRACK_NEGATIVE_Z"
+    aim.up_axis = "UP_Y"
 
 scene = bpy.context.scene
 engines = [i.identifier for i in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items]
@@ -65,6 +76,9 @@ for ang in (0, 90, 180, 270):
     cam.location = (center[0] + dist * math.cos(a),
                     center[1] + dist * math.sin(a),
                     center[2] + dist * 0.45)
+    if even:  # a little to one side and above, so that relief still shows
+        b = a + math.radians(30)
+        light.location = (center[0] + dist * math.cos(b), center[1] + dist * math.sin(b), center[2] + dist * 0.8)
     bpy.context.view_layer.update()
     scene.render.filepath = f"{out_prefix}_{ang:03d}.png"
     bpy.ops.render.render(write_still=True)
