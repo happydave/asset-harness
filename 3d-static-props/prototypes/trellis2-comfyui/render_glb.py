@@ -13,6 +13,8 @@ import bpy, sys, os, math, json
 argv = sys.argv[sys.argv.index("--") + 1:]
 src, out_prefix = argv[0], argv[1]
 even = argv[2:] == ["even"]
+if argv[2:] and not even:
+    sys.exit(f"the only option is `even`, not {argv[2:]}")
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)

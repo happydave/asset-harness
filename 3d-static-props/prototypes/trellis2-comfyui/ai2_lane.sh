@@ -234,7 +234,9 @@ prompt() {
   [ "$(entries queue)" = 0 ] && [ "$(entries history)" = 0 ] \
     || { leave_server; refuse "the server has run a prompt, or does not answer"; }
   mkdir -p "$dir"
-  [ "$step" != graph ] || cp "$GRAPH" "$dir/graph.json" || { leave_server; refuse "cannot copy $GRAPH"; }
+  [ "$step" != graph ] || cp "$GRAPH" "$dir/graph.json" \
+    || { rm -f "$dir/graph.json"; rmdir "$dir"; leave_server; refuse "cannot copy $GRAPH"; }
+  note_image "$dir"
   bash "$HERE/gpu_sample.sh" "$dir/gpu.tsv" &
   # shellcheck disable=SC2064
   trap "kill $!" EXIT

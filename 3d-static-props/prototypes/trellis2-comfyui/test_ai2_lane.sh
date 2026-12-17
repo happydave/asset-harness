@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Offline test of ai2_lane.sh: podman, curl, dmesg, the tail driver and the sampler are doubles that run nothing real.
+# Offline test of ai2_lane.sh: podman, curl, dmesg, both prompt drivers and the sampler are doubles that run nothing real.
 #   test_ai2_lane.sh [PREFLIGHT]      (default: the repository's tools/comfyui-container/preflight.sh)
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -67,6 +67,7 @@ esac
 D
 printf '#!/usr/bin/env bash\ncat "$T/dmesg"; exit "${D_DMESG_RC:-0}"\n' >"$T/bin/dmesg"
 printf '#!/usr/bin/env bash\necho "timeout $*" >>"$T/calls"; exec /usr/bin/timeout "$@"\n' >"$T/bin/timeout"
+printf '#!/usr/bin/env bash\n[ -z "${D_CP_FAILS-}" ] || { : >"${@: -1}"; exit 1; }; exec /usr/bin/cp "$@"\n' >"$T/bin/cp"
 chmod +x "$T"/bin/*
 
 export T LANE_ROOT=$T/root LANE_VRAM=$T/vram LANE_CORES=0 LANE_POLL=0.1
@@ -319,6 +320,9 @@ no "graph refuses: an empty graph: at the name, not at a later check" said 'choo
 ready; graph_file 3d/crate a.png ', "3": {"class_type": "Save3DAdvanced", "inputs": {"filename_prefix": "3d/b"}}'
 graph_refuses "two outputs" 'needs one Save3DAdvanced'; no_stop "two outputs"
 ready; graph_file 3d/../../x a.png; graph_refuses "a prefix that leaves 3d" 'needs one Save3DAdvanced'; no_stop "a prefix that leaves 3d"
+ready; graph_file 3d/crate/../../x a.png; graph_refuses "a path after the name" 'needs one Save3DAdvanced'; no_stop "a path after the name"
+ready; D_CP_FAILS=1 graph_refuses "a graph that cannot be copied" 'cannot copy'; no_stop "a graph that cannot be copied"
+ok "graph: the same name after a failed copy" lane graph "$T/arm.json"
 ready; graph_file 3d/crate b.png; graph_refuses "a missing input image" 'input image b.png is not in'; no_stop "a missing input image"
 ready; mkdir -p "$LANE_ROOT/runs/crate"; graph_refuses "a used name" 'choose a new prefix'; no_stop "a used name"
 ready; rm "$LANE_ROOT/RUNNING" "$T/up"; graph_refuses "no server" 'no server'; no_stop "no server"
@@ -347,7 +351,15 @@ for step in "tail a.png 56 3d/crate" "graph $T/arm.json"; do
     ok "$name loses its driver, queue '$queue': STOP" stopped 'may still be running'
     ok "$name loses its driver, queue '$queue': BUSY stays" test -e "$LANE_ROOT/BUSY"
     no "$name loses its driver, queue '$queue': left alone" touched
+    ok "$name loses its driver, queue '$queue': the server's log is kept" test -s "$LANE_ROOT/runs/crate/server.log"
   done
+  ready
+  # shellcheck disable=SC2086
+  D_DRIVER='TIMEOUT after 6000s' D_QUEUE_RUN=$RUNS no "$name: the driver's own timeout" lane $step
+  ok "$name: the driver's own timeout: STOP" stopped 'may still be running'; ok "$name: the driver's own timeout: BUSY stays" test -e "$LANE_ROOT/BUSY"
+  ready
+  # shellcheck disable=SC2086
+  D_QUEUE_RUN=$RUNS ok "$name: a DONE line settles it" lane $step
   ready
   # shellcheck disable=SC2086
   D_DRIVER=Traceback no "$name: a refused prompt" lane $step; ok "$name: a refused prompt: STOP" stopped 'no success'
@@ -357,6 +369,8 @@ done
 # --- the image a run was on ---
 fresh; lane gate g1 1; ok "gate: the image's ID is kept" grep -qx sha-of-the-image "$LANE_ROOT/runs/g1/image.txt"
 fresh; lane serve; ok "serve: the image's ID is kept" grep -qx sha-of-the-image "$LANE_ROOT/runs/serve/image.txt"
+ready; lane graph "$T/arm.json"; ok "graph: the image's ID is kept" grep -qx sha-of-the-image "$LANE_ROOT/runs/crate/image.txt"
+ready; lane tail a.png 56 3d/x; ok "tail: the image's ID is kept" grep -qx sha-of-the-image "$LANE_ROOT/runs/x/image.txt"
 
 # --- down ---
 signals() { grep -E '^podman (kill|stop)|^podman rm .*-f' "$T/calls"; }
