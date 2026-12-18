@@ -194,10 +194,34 @@ fresh; D_RACE=1 refuses "RUNNING taken meanwhile" 'took RUNNING first'
 fresh; echo 1073741824 >"$LANE_VRAM"; refuses "VRAM at 1 GiB" 'not empty'
 fresh; echo 1073741823 >"$LANE_VRAM"; ok "gate: VRAM just under 1 GiB" lane gate g1 1
 
+# --- run: any lane script, as the gate is run ---
+run_one() { lane run r1 run_api_graph.py raw.npz --reps 2; }
+fresh; ok "run: passes" run_one
+ok "run: no STOP, no RUNNING" test ! -e "$LANE_ROOT/STOP" -a ! -e "$LANE_ROOT/RUNNING"
+ok "run: the script and its arguments" called '^podman run -d.*--name wi1767 .*--network none .*python /opt/lane/run_api_graph.py raw.npz --reps 2$'
+ok "run: the models are read-only" called '^podman run -d.*/wi1600/models:/opt/comfyui/models:ro'
+ok "run: the probe comes first" test "$(grep -oE '^podman run .*(comfyui-probe|--name wi1767)' "$T/calls" | grep -oE 'comfyui-probe|wi1767' | tr '\n' ' ')" = 'comfyui-probe wi1767 '
+ok "run: log and image ID kept" test -s "$LANE_ROOT/runs/r1/run.log" -a -s "$LANE_ROOT/runs/r1/image.txt"
+ok "run: the log is saved before the removal" test "$(grep -oE '^podman (logs|rm) wi1767' "$T/calls" | tr '\n' ' ')" = 'podman logs wi1767 podman rm wi1767 '
+no "run: no time limit on the container" called '^timeout .*podman run'
+for bad in "R1 run_api_graph.py" "r1" "r1 ../x.py" "r1 absent.py" "r1 gpu_sample.sh"; do
+  # shellcheck disable=SC2086
+  fresh; no "run refuses '$bad'" lane run $bad; no "run '$bad': no container" called '^podman run'; ok "run '$bad': usage" said 'usage: run'
+done
+fresh; mkdir -p "$LANE_ROOT/runs/r1"; no "run: a used tag" run_one; ok "run: a used tag: reason" said 'choose a new tag'
+fresh; echo why >"$LANE_ROOT/STOP"; no "run under STOP" run_one; no "run under STOP: no container" called '^podman run'
+fresh; D_RUN_RC=125 no "run: podman run fails" run_one; ok "run: podman run fails: STOP" stopped 'podman run failed'
+fresh; D_RC=1 no "run: the script fails" run_one; ok "run: the script fails: STOP" stopped 'run_api_graph.py exited 1'
+ok "run: the script fails: RUNNING stays" test -e "$LANE_ROOT/RUNNING"
+fresh; D_FAULT_IN_RUN=1 no "run: a fault" run_one; ok "run: a fault: STOP" stopped 'fault lines'
+fresh; D_STATE=running LANE_RUN_LIMIT=1 no "run past its limit" run_one; ok "run past its limit: STOP" stopped 'has not exited'
+no "run past its limit: left alone" touched
+
 # --- the default limits, through UNTIL: the probe's 300 s, the gate's 600 s, the tail's 1800 s, 600 s to tear down ---
 left() { echo $(($(date +%s) + $1)) >"$LANE_ROOT/UNTIL"; }
-plain() { env -u LANE_PROBE_LIMIT -u LANE_GATE_LIMIT -u LANE_TAIL_LIMIT -u LANE_GRAPH_LIMIT PATH="$T/bin:$PATH" bash "$L" "$@" >"$T/out" 2>&1; }
+plain() { env -u LANE_PROBE_LIMIT -u LANE_GATE_LIMIT -u LANE_RUN_LIMIT -u LANE_TAIL_LIMIT -u LANE_GRAPH_LIMIT PATH="$T/bin:$PATH" bash "$L" "$@" >"$T/out" 2>&1; }
 fresh; left 1490; no "gate needs 1500 s" plain gate g1 1; fresh; left 1530; ok "gate fits 1530 s" plain gate g1 1
+fresh; left 4490; no "run needs 4500 s" plain run r1 run_api_graph.py; fresh; left 4530; ok "run fits 4530 s" plain run r1 run_api_graph.py
 fresh; left 890; no "probe needs 900 s" plain probe; fresh; left 930; ok "probe fits 930 s" plain probe
 served; left 2390; no "tail needs 2400 s" plain tail a.png 56 3d/x; served; left 2430; ok "tail fits 2430 s" plain tail a.png 56 3d/x
 

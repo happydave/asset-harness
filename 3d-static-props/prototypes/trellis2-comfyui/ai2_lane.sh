@@ -4,6 +4,7 @@
 #
 #   ai2_lane.sh probe                      the preflight alone
 #   ai2_lane.sh gate TAG GUARD             the live gate in its own container; GUARD is 1 (installed) or 0 (off)
+#   ai2_lane.sh run TAG SCRIPT [ARGS]      a lane script in its own container, with no network; logs in runs/TAG
 #   ai2_lane.sh serve                      start the server on 127.0.0.1:7121
 #   ai2_lane.sh tail IMAGE SEED PREFIX     one geometry-tail prompt on that server
 #   ai2_lane.sh graph GRAPH.json           one API graph (template_to_api.py) on that server, textures included
@@ -25,6 +26,7 @@ CORES=${LANE_CORES:-8-15,24-31}
 POLL=${LANE_POLL:-5}
 PROBE_LIMIT=${LANE_PROBE_LIMIT:-300}
 GATE_LIMIT=${LANE_GATE_LIMIT:-600}
+RUN_LIMIT=${LANE_RUN_LIMIT:-3600}
 TAIL_LIMIT=${LANE_TAIL_LIMIT:-1800}
 GRAPH_LIMIT=${LANE_GRAPH_LIMIT:-5400}
 DOWN_LIMIT=${LANE_DOWN_LIMIT:-180}
@@ -165,8 +167,21 @@ run_container() {
 # A tag can move, and two images can give one vertex count, so a run keeps its image's full ID.
 note_image() { timeout 20 podman inspect -f '{{.Image}}' "$NAME" >"$1/image.txt" 2>&1; }
 
+# One script in a container that exits by itself: STEP, its folder, its limit, then run_container's arguments. Sets RC.
+one_shot() {
+  local step=$1 dir=$2 limit=$3
+  shift 3
+  run_container --network none "$@" >"$dir/container.txt" 2>&1 \
+    || halt "$step: podman run failed; see $dir/container.txt"
+  note_image "$dir"
+  wait_exited "$limit" "$step"
+  RC=$(podman inspect -f '{{.State.ExitCode}}' "$NAME")
+  podman logs "$NAME" >"$dir/${step%% *}.log" 2>&1
+  podman rm "$NAME" >/dev/null || halt "$step: the exited container could not be removed"
+}
+
 gate() {
-  local tag=${1-} guard=${2-} dir rc why env=()
+  local tag=${1-} guard=${2-} dir why env=()
   [[ $tag =~ ^[a-z0-9-]+$ ]] && [[ $guard =~ ^[01]$ ]] || refuse "usage: gate TAG GUARD (0 or 1)"
   dir=$ROOT/runs/$tag
   [ ! -e "$dir" ] || refuse "$dir exists; choose a new tag"
@@ -174,17 +189,26 @@ gate() {
   mkdir -p "$dir"
   run_probe "$dir/probe.log"
   [ "$guard" = 1 ] || env=(-e ROCM_GEMM_GUARD=0)
-  run_container --network none "${env[@]}" "$IMAGE" python /opt/lane/test_trellis2_rocm_guard_live.py \
-    /opt/comfyui/output/crate_1024.pt 6481922 2 "${MEMORY_FLAGS[@]}" >"$dir/container.txt" 2>&1 \
-    || halt "gate $tag: podman run failed; see $dir/container.txt"
-  note_image "$dir"
-  wait_exited "$GATE_LIMIT" "gate $tag"
-  rc=$(podman inspect -f '{{.State.ExitCode}}' "$NAME")
-  podman logs "$NAME" >"$dir/gate.log" 2>&1
-  podman rm "$NAME" >/dev/null || halt "gate $tag: the exited container could not be removed"
+  one_shot "gate $tag" "$dir" "$GATE_LIMIT" "${env[@]}" "$IMAGE" python /opt/lane/test_trellis2_rocm_guard_live.py \
+    /opt/comfyui/output/crate_1024.pt 6481922 2 "${MEMORY_FLAGS[@]}"
   grep -E '^(run [0-9]+:|FAILED|all runs)' "$dir/gate.log"
-  why=$(verdict "$guard" "$rc" "$dir/gate.log") || halt "gate $tag: $why; see $dir/gate.log"
-  finish "gate $tag (exit $rc)"
+  why=$(verdict "$guard" "$RC" "$dir/gate.log") || halt "gate $tag: $why; see $dir/gate.log"
+  finish "gate $tag (exit $RC)"
+}
+
+run_script() {
+  local tag=${1-} script=${2-} dir
+  [[ $tag =~ ^[a-z0-9-]+$ ]] && [[ $script =~ ^[A-Za-z0-9_]+\.py$ ]] && [ -f "$HERE/$script" ] \
+    || refuse "usage: run TAG SCRIPT [ARGS]; SCRIPT is a Python file beside this script"
+  shift 2
+  dir=$ROOT/runs/$tag
+  [ ! -e "$dir" ] || refuse "$dir exists; choose a new tag"
+  begin "run $tag" "$RUN_LIMIT"
+  mkdir -p "$dir"
+  run_probe "$dir/probe.log"
+  one_shot "run $tag" "$dir" "$RUN_LIMIT" "$IMAGE" python "/opt/lane/$script" "$@"
+  [ "$RC" = 0 ] || halt "run $tag: $script exited $RC; see $dir/run.log"
+  finish "run $tag"
 }
 
 # Counts the entries of /queue (running and pending) or /history.
@@ -315,8 +339,8 @@ case ${1-} in
   faults) fault_lines; exit 0 ;;
   verdict) shift; verdict "$@"; exit $? ;;
   may-stop) shift; may_stop "$@"; exit $? ;;
-  probe|gate|serve|tail|graph|down) ;;
-  *) sed -n '5,13p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+  probe|gate|run|serve|tail|graph|down) ;;
+  *) sed -n '5,14p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
 esac
 
 # shellcheck source=/dev/null
@@ -325,13 +349,14 @@ taskset -cp "$CORES" $$ >/dev/null || refuse "cannot pin to cores $CORES"
 step=$1
 shift
 case $step in
-  probe|gate|serve)
+  probe|gate|run|serve)
     declare -F comfyui_replace_container >/dev/null \
       || refuse "the preflight.sh beside this script is an old one, which force-removes its probe; copy the pair together" ;;
 esac
 case $step in
   probe) begin probe 0; run_probe "$ROOT/probe.log"; finish probe ;;
   gate) gate "$@" ;;
+  run) run_script "$@" ;;
   serve) serve ;;
   tail) tail_prompt "$@" ;;
   graph) graph_prompt "$@" ;;
