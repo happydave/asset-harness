@@ -108,5 +108,7 @@ if wanted():
     if guarded:
         _log.info("rocm_bmm_guard: active — einsum in %s runs at most %d matrices per call",
                   ", ".join(guarded), CHUNK)
+    else:
+        _log.warning("rocm_bmm_guard: wanted, but no module could be guarded")
 else:
     _log.info("rocm_bmm_guard: inactive (not a HIP build, or %s=0)", _ENV)

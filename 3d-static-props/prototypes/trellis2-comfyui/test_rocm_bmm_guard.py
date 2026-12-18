@@ -4,6 +4,8 @@
 The split is checked through a recording einsum, the values through torch's own einsum on the CPU against
 elementwise sums. Whether the card gets the products right is test_rocm_bmm_guard_live.py's question.
 """
+import importlib
+import logging
 import os
 import sys
 import types
@@ -58,17 +60,15 @@ def values():
     print("the values, joined in order")
     gen = torch.Generator().manual_seed(3278)
     guarded = G.split_einsum(torch.einsum)
+
+    def near(got, want):
+        return got.shape == want.shape and torch.allclose(got, want, rtol=0, atol=1e-4)
     for batch in (65537, 1_048_577):
         v, q = torch.randn(batch, 4, generator=gen), torch.randn(batch, 4, 4, generator=gen)
-        got = guarded("ei,eij,ej->e", v, q, v)
-        check(f"ei,eij,ej->e at {batch}", got.shape == (batch,) and torch.allclose(got, edge_cost(v, q), atol=1e-4))
+        check(f"ei,eij,ej->e at {batch}", near(guarded("ei,eij,ej->e", v, q, v), edge_cost(v, q)))
         n, p = torch.randn(batch, 12, 3, generator=gen), torch.randn(batch, 12, generator=gen)
-        got = guarded("vec,ved->vcd", n, n)
-        check(f"vec,ved->vcd at {batch}", got.shape == (batch, 3, 3)
-              and torch.allclose(got, (n.unsqueeze(3) * n.unsqueeze(2)).sum(1), atol=1e-4))
-        got = guarded("ve,vec->vc", p, n)
-        check(f"ve,vec->vc at {batch}", got.shape == (batch, 3)
-              and torch.allclose(got, (p.unsqueeze(2) * n).sum(1), atol=1e-4))
+        check(f"vec,ved->vcd at {batch}", near(guarded("vec,ved->vcd", n, n), (n.unsqueeze(3) * n.unsqueeze(2)).sum(1)))
+        check(f"ve,vec->vc at {batch}", near(guarded("ve,vec->vc", p, n), (p.unsqueeze(2) * n).sum(1)))
 
 
 def passes_through():
@@ -142,7 +142,47 @@ def installs():
     finally:
         torch.version.hip = hip
         os.environ["ROCM_BMM_GUARD"] = "0"
-    check("ROCM_BMM_GUARD=0 at import installed nothing", not hasattr(torch.einsum, "rocm_bmm_guard_original"))
+
+
+def at_import():
+    """What importing the package does, with stand-ins under the real module names."""
+    print("at import")
+    global G
+    saved = {name: sys.modules.get(name) for name in G.MODULES}
+    stubs = {name: types.ModuleType(name) for name in G.MODULES}
+    warned = []
+
+    class Warnings(logging.Handler):
+        def emit(self, record):
+            if record.levelno >= logging.WARNING:
+                warned.append(record.getMessage())
+    handler = Warnings()
+    G._log.addHandler(handler)
+    try:
+        for stub in stubs.values():
+            stub.torch = torch
+        sys.modules.update(stubs)
+        os.environ["ROCM_BMM_GUARD"] = "0"
+        G = importlib.reload(G)
+        check("ROCM_BMM_GUARD=0: each module keeps torch itself", all(s.torch is torch for s in stubs.values()))
+        os.environ["ROCM_BMM_GUARD"] = "1"
+        G = importlib.reload(G)
+        check("ROCM_BMM_GUARD=1: each module is guarded",
+              all(getattr(s.torch, "rocm_bmm_guard", None) for s in stubs.values()))
+        sys.modules.update({name: None for name in G.MODULES})
+        warned.clear()
+        G = importlib.reload(G)
+        check("wanted, with neither module importable: a warning says so",
+              any("no module could be guarded" in line for line in warned), warned)
+    finally:
+        G._log.removeHandler(handler)
+        for name, module in saved.items():
+            if module is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = module
+        os.environ["ROCM_BMM_GUARD"] = "0"
+        G = importlib.reload(G)
 
 
 def main():
@@ -151,6 +191,7 @@ def main():
     values()
     passes_through()
     installs()
+    at_import()
     print()
     if FAILS:
         print(f"{len(FAILS)} FAILED: {', '.join(FAILS)}")

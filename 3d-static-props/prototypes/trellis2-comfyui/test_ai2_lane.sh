@@ -204,6 +204,7 @@ ok "run: the probe comes first" test "$(grep -oE '^podman run .*(comfyui-probe|-
 ok "run: log and image ID kept" test -s "$LANE_ROOT/runs/r1/run.log" -a -s "$LANE_ROOT/runs/r1/image.txt"
 ok "run: the log is saved before the removal" test "$(grep -oE '^podman (logs|rm) wi1767' "$T/calls" | tr '\n' ' ')" = 'podman logs wi1767 podman rm wi1767 '
 no "run: no time limit on the container" called '^timeout .*podman run'
+no "run: no variable of its own" called '^podman run -d.*--name wi1767 .*-e (ROCM_|LANE_)'
 for bad in "R1 run_api_graph.py" "r1" "r1 ../x.py" "r1 absent.py" "r1 gpu_sample.sh"; do
   # shellcheck disable=SC2086
   fresh; no "run refuses '$bad'" lane run $bad; no "run '$bad': no container" called '^podman run'; ok "run '$bad': usage" said 'usage: run'
