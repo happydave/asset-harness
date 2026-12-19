@@ -12,10 +12,12 @@
     sampler_probe.py compare OUT                             each block's error: the GPU's and the CPU's bfloat16,
                                                              both against the CPU's float32
 
-The GPU computes in bfloat16, so the CPU's bfloat16 error is what a sound GPU should show. Each block keeps the same
-sample of rows: the last 256, those around 65,536, and 2,000 others. A row is counted as off when its error is
-above a tenth of its length.
+The CPU's bfloat16 error gives the scale of rounding, not a pass mark: the CPU and the GPU round their int8 layers
+differently. Blocks run one after the other, so an error carries into the blocks after it. Each block keeps the same
+sample of rows: the last 256, those around 65,536, and 2,000 others. The model call alone is compared, not the steps
+between calls, the upsample or the image encoder.
 """
+import hashlib
 import json
 import os
 import re
@@ -113,7 +115,7 @@ def capture():
 
         def nudged(latent_image, seed, *args, **kwargs):
             noise = prepare(latent_image, seed, *args, **kwargs)
-            generator = torch.Generator().manual_seed(1000 * nudge + seed)
+            generator = torch.Generator().manual_seed(1000 * nudge + int(state["node"]))
             extra = torch.randn(noise.shape, generator=generator, dtype=noise.dtype)
             say(f"nudge {nudge}: starting noise {tuple(noise.shape)} changed")
             return noise + 1e-3 * extra
@@ -139,6 +141,11 @@ def capture():
     with torch.inference_mode():
         latent = run(graph[decode]["inputs"]["samples"][0])[0]
         torch.save(to_cpu(latent), f"{out}_latent.pt")
+        for key in (k for k, n in graph.items() if k in done and n["class_type"] == "KSampler"):
+            coords = to_cpu(done[key][0]).get("coords")
+            if isinstance(coords, torch.Tensor):
+                places = hashlib.sha256(coords.numpy().tobytes()).hexdigest()[:12]
+                say(f"node {key}: {len(coords)} tokens, places {places}")
         if COMMAND == "latent":
             say(f"latent {tuple(latent['samples'].shape)}")
             return
@@ -170,7 +177,9 @@ def reference():
     with torch.inference_mode():
         for key, call in calls.items():
             started = time.time()
-            result = model(cast(call["x"]), cast(call["timestep"]), cast(call["context"]),
+            # The model rounds the timestep to its own type, so every arm gets the one the GPU used.
+            timestep = call["timestep"].to(getattr(torch, call["dtype"].removeprefix("torch.")))
+            result = model(cast(call["x"]), cast(timestep), cast(call["context"]),
                            transformer_options={"cond_or_uncond": call["cond_or_uncond"]},
                            **{k: cast(v) for k, v in call["kwargs"].items()})
             results[key] = {"out": result.float(), "blocks": blocks.take()}
@@ -179,35 +188,35 @@ def reference():
 
 
 def error(got, want):
-    """Relative error over all rows, the worst row's, and the share of rows off by more than a tenth."""
+    """Relative error over all rows, then the median, 99th percentile and worst row."""
     got, want = got.double(), want.double()
-    each = (got - want).norm(dim=1) / want.norm(dim=1).clamp_min(1e-12)
-    return float((got - want).norm() / want.norm()), float(each.max()), 100 * float((~(each < 0.1)).double().mean())
+    each = ((got - want).norm(dim=1) / want.norm(dim=1).clamp_min(1e-12)).nan_to_num(float("inf"))
+    whole = (got - want).norm() / want.norm()
+    return [float(x) for x in (whole, each.median(), each.quantile(0.99), each.max())]
+
+
+def rows(tensor, sparse):
+    tensor = tensor.float()
+    return (tensor.squeeze(-1) if sparse else tensor.flatten(2)).transpose(1, 2).flatten(0, 1)
 
 
 def compare():
     out = ARGS[0]
     calls = torch.load(f"{out}_calls.pt", map_location="cpu", weights_only=False)
     exact, rounded = (torch.load(f"{out}_{t}.pt", map_location="cpu") for t in ("float32", "bfloat16"))
-    say("sampler", "call", "block", "GPU error", "CPU bf16 error", "ratio", "GPU worst row", "CPU bf16 worst row",
-        "GPU rows off %", "CPU bf16 rows off %", sep="\t")
+    pairs = ("GPU to f32", "CPU bf16 to f32", "GPU to CPU bf16")
+    say("sampler", "call", "block", *(f"{p} {m}" for p in pairs for m in ("all", "median", "p99", "worst")), sep="\t")
     for key, call in calls.items():
         if key not in exact or key not in rounded:
-            say(*key, "not compared: the CPU has not finished this call", sep="\t")
+            say(*key, "MISSING: the CPU has not finished this call", sep="\t")
             continue
-        want = exact[key]
-        layers = [(name, call["blocks"][name], rounded[key]["blocks"][name], want["blocks"][name])
+        sparse = call["kwargs"].get("trellis2_coords") is not None
+        layers = [(name, call["blocks"][name], rounded[key]["blocks"][name], exact[key]["blocks"][name])
                   for name in call["blocks"]]
-        if call["kwargs"].get("trellis2_coords") is not None:
-            ends = [x.float().squeeze(-1).transpose(1, 2).flatten(0, 1)
-                    for x in (call["out"], rounded[key]["out"], want["out"])]
-        else:
-            ends = [x.float().flatten(2).transpose(1, 2).flatten(0, 1)
-                    for x in (call["out"], rounded[key]["out"], want["out"])]
+        ends = [rows(x, sparse) for x in (call["out"], rounded[key]["out"], exact[key]["out"])]
         for name, gpu, cpu, ref in layers + [("output", *ends)]:
-            (g, gw, go), (c, cw, co) = error(gpu, ref), error(cpu, ref)
-            say(*key, name, f"{g:.3e}", f"{c:.3e}", f"{g / max(c, 1e-12):.2f}", f"{gw:.2e}", f"{cw:.2e}",
-                f"{go:.2f}", f"{co:.2f}", sep="\t")
+            figures = error(gpu, ref) + error(cpu, ref) + error(gpu, cpu)
+            say(*key, name, *(f"{x:.2e}" for x in figures), sep="\t")
 
 
 if __name__ == "__main__":

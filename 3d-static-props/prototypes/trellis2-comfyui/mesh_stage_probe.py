@@ -4,14 +4,14 @@
     mesh_stage_probe.py matmul                                  small batched products, GPU against CPU
     mesh_stage_probe.py bounds                                  where a batched product goes wrong, by batch and size
     mesh_stage_probe.py decode LATENT.pt OUT RUNS [--FLAG ...]  raw meshes OUT_1.pt ...; flags go to ComfyUI
-    mesh_stage_probe.py post RAW.pt OUT REMESH DECIMATE RUNS [EINSUM]
+    mesh_stage_probe.py post RAW.pt OUT REMESH DECIMATE RUNS [EINSUM] [--FLAG ...]
                                                                 remesh and decimate as the geometry tail does
     mesh_stage_probe.py folds MESH.pt ...                       mesh_folds.py's figures for saved meshes
     mesh_stage_probe.py compare A.pt B.pt                       nearest-vertex distances, both ways
 
 REMESH is cuda, cpu, or a saved remesh to start from; DECIMATE is cuda or cpu. EINSUM is native (default), check
 (native, each result compared with an elementwise sum), elementwise (the sum used instead) or host (that one product on
-the CPU, the rest where DECIMATE says). Meshes are saved as
+the CPU, the rest where DECIMATE says). With no GPU in the container, decode and post need --cpu. Meshes are saved as
 {"v": float32, "f": int} on the CPU.
 """
 import hashlib
@@ -168,6 +168,8 @@ class Einsum:
 
 
 def post():
+    import comfy.options
+    comfy.options.enable_args_parsing()
     from comfy_extras.mesh3d.postprocess import qem_decimate, remesh
     raw, out, remesh_on, decimate_on, runs = ARGS[0], ARGS[1], ARGS[2], ARGS[3], int(ARGS[4])
     mode = ARGS[5] if len(ARGS) > 5 else "native"
