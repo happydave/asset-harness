@@ -51,6 +51,17 @@ class WeightOrder(unittest.TestCase):
             self.assertEqual(faces, sorted(faces))
             self.assertEqual(len(set(map(tuple, faces))), len(faces))
 
+    def test_the_painted_faces_keep_their_places(self):
+        settle, painted = rig._settle_pocket, []
+        self.addCleanup(setattr, rig, "_settle_pocket", settle)
+        for step in (settle, lambda bm, tag: None):
+            rig._settle_pocket = step
+            head, _ = build()
+            painted.append({p.index: tuple(p.vertices) for p in head.data.polygons if p.material_index == 0})
+        self.assertGreater(len(painted[0]), 9000)
+        moved = sum(painted[0].get(i) != painted[1].get(i) for i in painted[0].keys() | painted[1].keys())
+        self.assertEqual(moved, 0)          # a count: unittest takes minutes to print the difference of the lists
+
     def test_the_bodys_faces_are_stored_in_one_order(self):
         self.assertEqual({len(faces) for faces in self.body}, {24 * 16})
         self.assertEqual(len(self.body), 1)

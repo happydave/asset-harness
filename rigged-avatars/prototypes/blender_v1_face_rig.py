@@ -429,7 +429,7 @@ def _cavity(bm, edges, cx, cz):
         res = bmesh.ops.extrude_edge_only(bm, edges=ring_edges)
         verts = [g for g in res["geom"] if isinstance(g, bmesh.types.BMVert)]
         for v in verts:
-            src = min(rim_co, key=lambda r: (rim_co[r] - v.co).length)       # the rim vertex it came from
+            src = min(rim_co, key=lambda r: (rim_co[r] - v.co).length)       # the nearest rim vertex, not always its own
             off = rim_co[src] - centre
             v.co = Vector((cx + off.x * keep, rim_co[src].y - back * FACE_Y, cz + off.z * keep))
             v[tag] = 1
@@ -447,8 +447,9 @@ def _cavity(bm, edges, cx, cz):
 
 
 def _settle_pocket(bm, tag):
-    """Sort the pocket's faces by their vertices' indices, within the places they already hold: `extrude_edge_only`
-    shuffles them on every run, and `auto_skin`'s weights depend on the order of the faces.
+    """Sort the pocket's faces by their vertices' indices: `extrude_edge_only` shuffles them on every run, and
+    `auto_skin`'s weights depend on the order of the faces. They keep to the places they already hold, because the painter
+    keeps the last triangle on a shared texel: sorting the painted faces too changes some heads' textures.
 
     This settles which result the weighting takes; it does not cure the folded ring behind it. `_cavity` moves a ring's
     vertex to the nearest rim point, not the one it grew from, so the inner rings fold over themselves. On some heads the
