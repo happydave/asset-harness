@@ -12,8 +12,8 @@
 REMESH is cuda, cpu, or a saved remesh to start from; DECIMATE is cuda or cpu. EINSUM is native (default), check
 (native, each result compared with an elementwise sum), elementwise (the sum used instead), host (that one product on
 the CPU, the rest where DECIMATE says) or guarded (native, with the checkout's custom nodes loaded and rocm_bmm_guard
-active, as in the server). The others run without the guard. With no GPU in the container, decode and post need --cpu. Meshes are saved as
-{"v": float32, "f": int} on the CPU.
+active, as in the server). The others run without the guard. With no GPU in the container, decode and post need --cpu.
+Meshes are saved as {"v": float32, "f": int} on the CPU.
 """
 import hashlib
 import os
@@ -195,6 +195,9 @@ def post():
     assert mode in ("native", "check", "elementwise", "host", "guarded"), mode
     if mode == "guarded":
         load_guard()
+        for module in (qem_decimate, remesh):
+            if not getattr(module.torch, "rocm_bmm_guard", None):
+                sys.exit(f"{module.__name__} is not guarded")
     v, f = load(raw)
     say(f"raw {raw} vertices {v.shape[0]} faces {f.shape[0]} remesh {remesh_on} decimate {decimate_on} einsum {mode}")
     for run in range(1, runs + 1):
@@ -213,9 +216,7 @@ def post():
                 report(f"{os.path.basename(out)}_{run}_remesh", rv, rf)
             started = time.time()
             stand_in = Einsum(mode)
-            if mode == "guarded":
-                assert getattr(qem_decimate.torch, "rocm_bmm_guard", None), "the decimation is not guarded"
-            else:
+            if mode != "guarded":
                 qem_decimate.torch = torch if mode == "native" else stand_in
             dv, df = qem_decimate.qem_decimate_simplify(rv.to(decimate_on), rf.to(decimate_on), FACES,
                                                         colors=None, config=qem_decimate.QEMConfig())[:2]
