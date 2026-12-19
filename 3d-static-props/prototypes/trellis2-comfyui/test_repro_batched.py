@@ -71,6 +71,22 @@ for shape in ((1, 64, 81), (1, 81, 64)):
     got = cell(shape, 500, mispairs)
     check(f"{shape}: mispaired matrices are all seen", all(r[0] == r[3] == 500 and r[6] == 0 for r in got.values()), got)
 
+
+def moves(x, y, out=None):
+    got = torch.bmm(x, y)
+    if out is None:
+        return got
+    out.data = got
+    return out
+
+
+try:
+    cell((1, 4, 1), 5, moves)
+    stopped = "nothing"
+except SystemExit as e:
+    stopped = str(e)
+check("a result put in another buffer stops the run", stopped == "bmm moved the result buffer", stopped)
+
 measured = R.measure
 R.measure = lambda a, b, want, dtype, device, bmm: (0, "-", 1, 0, "-", 1, 0)
 R.operands = lambda shape, batch, generator: (torch.zeros(1, 1, 1), torch.zeros(1, 1, 1))

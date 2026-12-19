@@ -7,6 +7,8 @@ the CPU, with no GPU and no model files: weights are random, since a batch depen
 A torch dispatch mode sees every product after torch has chosen how to carry it out, so it also catches a product that
 only becomes a batch because its input is not contiguous. It first checks itself on batches of 7, and exits 1 if one is
 missed. An attention call counts as batch x heads, which is what it is when torch carries it out with bmm.
+
+BiRefNet is left out: with random weights the process ended in a segmentation fault.
 """
 import math
 import sys
@@ -22,7 +24,6 @@ import comfy.options  # noqa: E402
 comfy.options.enable_args_parsing()
 import comfy.ldm.audio.vae_sa3 as vae_sa3  # noqa: E402
 import comfy.ops  # noqa: E402
-from comfy.background_removal.birefnet import BiRefNet  # noqa: E402
 from comfy.image_encoders.naf import NAF  # noqa: E402
 from comfy_kitchen.tensor.int8_utils import _build_hadamard, _rotate_activation  # noqa: E402
 
@@ -88,9 +89,6 @@ MODULES = {
         "ei,eij,ej->e", torch.rand(100_000, 4), torch.rand(100_000, 4, 4), torch.rand(100_000, 4)),
     "NAF to 512 x 512": lambda: naf(512),
     "NAF to 1024 x 1024": lambda: naf(1024),
-    # The backbone alone: the decoder has no matrix product, and its deformable convolution reads out of bounds on random weights.
-    "BiRefNet's backbone at 1024": lambda: (lambda model: lambda: model.bb(torch.rand(1, 3, 1024, 1024)))(
-        BiRefNet(dtype=torch.float32, device="cpu", operations=comfy.ops.manual_cast).eval()),
     "Stable Audio 3 VAE, 12 s, large": lambda: stable_audio(
         channels=256, transformer_depths=12, sinusoidal_blocks=8, sliding_window=[1, 1], decoder_conv_mapping=False,
         chunk_size=128, chunk_midpoint_shift=False),
