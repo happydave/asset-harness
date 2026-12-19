@@ -37,8 +37,9 @@ HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 MEMORY_FLAGS=(--disable-mmap --disable-pinned-memory --disable-async-offload)
 GIB=1073741824
 
-# A crash unrelated to the GPU that ai2's kernel log still holds.
-KNOWN='traps: .NET TP Worker[299689] general protection fault'
+# A crash unrelated to the GPU that ai2's kernel log still holds: torchvision's, in a container with no GPU (WI 3284). An
+# entry goes when the host reboots, which clears the log.
+KNOWN='python[170760]: segfault at fffffffe4bf30b84 ip 0000711e7f580f38'
 FAULTS='bad page|corrupted page|oops|general protection|segfault|traps:|rcu.*stall|unable to handle|lockup'
 FAULTS+='|kernel bug at|list_(add|del) corruption|blocked for more than|amdgpu.*(page fault|reset|timeout|timed out|\bhang\b|failed|\*error\*)'
 

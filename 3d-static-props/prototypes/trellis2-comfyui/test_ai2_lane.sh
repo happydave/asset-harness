@@ -75,7 +75,7 @@ export COMFYUI_PROBE_TIMEOUT=20 COMFYUI_PROBE_POLL=0.1
 export LANE_PROBE_LIMIT=20 LANE_GATE_LIMIT=20 LANE_TAIL_LIMIT=20 LANE_GRAPH_LIMIT=20 LANE_DOWN_LIMIT=1
 L=$T/lane/ai2_lane.sh
 BOOT='amdgpu 0000:7a:00.0: Trusted Memory Zone (TMZ) feature disabled as experimental (default)'
-NET='traps: .NET TP Worker[299689] general protection fault ip:7f sp:7f error:0 in libcoreclr.so'
+OLD='python[170760]: segfault at fffffffe4bf30b84 ip 0000711e7f580f38 sp 00007ffd3f036858 error 5 in _C.so[85f38,711e7f51b000+f0000] likely on CPU 8'
 HOG='workqueue: svm_range_restore_work [amdgpu] hogged CPU for >10000us 4 times, consider switching to WQ_UNBOUND'
 
 RUNS='{"queue_running": [1], "queue_pending": []}'
@@ -89,7 +89,7 @@ gate_log() { # GUARDED FLAGS RUNS [LAST LINE]
 fresh() { # a root ready for a first step
   rm -rf "$LANE_ROOT" "$T/up" "$T/freed" "$T/probe"; mkdir -p "$LANE_ROOT/ComfyUI" "$T/probe"
   echo $(($(date +%s) + 7200)) >"$LANE_ROOT/UNTIL"
-  echo 58568704 >"$LANE_VRAM"; printf '%s\n%s\n%s\n' "$BOOT" "$NET" "$HOG" >"$T/dmesg"; : >"$T/calls"
+  echo 58568704 >"$LANE_VRAM"; printf '%s\n%s\n%s\n' "$BOOT" "$OLD" "$HOG" >"$T/dmesg"; : >"$T/calls"
   gate_log True True 2 >"$T/log"
 }
 served() { fresh; : >"$T/up"; echo "2026-12-16 18:00:00 serve (pid 1)" >"$LANE_ROOT/RUNNING"; : >"$LANE_ROOT/hogged.before"; mkdir -p "$LANE_ROOT/runs/serve"; echo 20000000000 >"$LANE_VRAM"
@@ -126,9 +126,15 @@ amdgpu 0000:03:00.0: amdgpu: waiting for fence timed out
 amdgpu 0000:03:00.0: amdgpu: GPU hang detected
 amdgpu 0000:03:00.0: amdgpu: MES failed to respond to msg=REMOVE_QUEUE
 [drm:gfx_v12_0 [amdgpu]] *ERROR* illegal instruction
-traps: .NET TP Worker[300000] general protection fault ip:7f
+traps: .NET TP Worker[299689] general protection fault ip:7f
+python[170761]: segfault at fffffffe4bf30b84 ip 0000711e7f580f38 sp 00007ffd3f036858 error 5 in _C.so[85f38,711e7f51b000+f0000]
+python[170760]: segfault at fffffffe4bf30b88 ip 0000711e7f580f38 sp 00007ffd3f036858 error 5 in _C.so[85f38,711e7f51b000+f0000]
+python[170760]: segfault at fffffffe4bf30b84 ip 0000711e7f580f39 sp 00007ffd3f036858 error 5 in _C.so[85f38,711e7f51b000+f0000]
+python[9]: segfault at 7102d79aa4f0 ip 00007102d79aa4f0 sp 00007ffd3f036858 error 4 in _C.so[85f38,711e7f51b000+f0000]
 F
-for line in "$BOOT" "$NET" "$HOG"; do no "not a fault: $line" faults "$line"; done
+ok "faults: a GPU fault beside the excused line" faults "$OLD"$'\n''amdgpu 0000:03:00.0: amdgpu: GPU reset begin!'
+ok "faults: the excused line hides only itself" test "$(bash "$L" faults <<<"$OLD"$'\n''Oops: 000d')" = 'Oops: 000d'
+for line in "$BOOT" "$OLD" "$HOG"; do no "not a fault: $line" faults "$line"; done
 
 # --- may-stop ---
 ok "may-stop 0 0" bash "$L" may-stop 0 0
