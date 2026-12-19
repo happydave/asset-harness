@@ -9,8 +9,10 @@ any element differs from the CPU's fp64 product. A plain result left unwritten c
 plain count is a lower bound; the filled one is not. "index" is a place in the batch, counted from 0.
 
 --site-packages DIR runs on the torch in DIR instead. The script starts itself again for that, because the loader reads
-LD_LIBRARY_PATH only at start, and stops unless torch and each BLAS and HIP library come from DIR. --check stops after
-that test, before any product, and needs no GPU.
+LD_LIBRARY_PATH only at start, and stops unless torch and each BLAS and HIP library loaded with it come from DIR. One loaded
+later, by the first product, is printed and not tested. --check stops after that test, before any product, and needs no GPU.
+
+The largest cell holds three fp64 arrays of 4 GiB on the GPU.
 """
 import os
 import re

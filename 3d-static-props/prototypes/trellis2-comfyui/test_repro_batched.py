@@ -87,7 +87,62 @@ except SystemExit as e:
     stopped = str(e)
 check("a result put in another buffer stops the run", stopped == "bmm moved the result buffer", stopped)
 
-measured = R.measure
+
+def devices(x, y, out=None):
+    seen.append(x.device.type == y.device.type == "meta" and (out is None or out.device.type == "meta"))
+    if out is not None:
+        raise StopIteration
+    return torch.zeros(x.shape[0], x.shape[1], y.shape[2])
+
+
+seen = []
+try:
+    R.measure(torch.ones(2, 1, 1), torch.ones(2, 1, 1), torch.ones(2, 1, 1).double(), torch.float32, "meta", devices)
+except StopIteration:
+    pass
+check("both products run on the device asked for", seen == [True, True], seen)
+
+check("the measured grid", R.SHAPES == ((1, 4, 1), (1, 4, 4), (3, 3, 1), (3, 3, 3), (4, 4, 4), (1, 16, 16), (1, 32, 32),
+                                        (1, 64, 64), (64, 64, 64), (1, 64, 81), (1, 81, 64))
+      and R.BATCHES == (65535, 65536, 65537, 131072, 200_000, 1_048_577)
+      and R.PRECISIONS == (torch.float16, torch.bfloat16, torch.float32, torch.float64))
+
+grid, measured = (R.SHAPES, R.BATCHES, R.MOST_ELEMENTS), R.measure
+R.SHAPES, R.BATCHES, R.MOST_ELEMENTS = ((1, 1, 1), (9, 1, 9), (9, 9, 1), (1, 9, 9)), (2, 3), 200
+check("a cell is skipped for a large operand or a large result",
+      [runs for _, _, runs in R.cells()] == [True, True, True, False, True, False, True, False], list(R.cells()))
+R.SHAPES, R.BATCHES, R.MOST_ELEMENTS = ((1, 4, 1), (3, 3, 3)), (5, 6, 7, 9), grid[2]
+products, asked = [], []
+
+
+def stops_at_six_but_not_in_fp64(x, y, out=None):
+    products.append(x.dtype)
+    return (torch.bmm if x.dtype == torch.float64 else stops_at(6))(x, y, out=out)
+
+
+def on_the_cpu(a, b, want, dtype, device, bmm):
+    asked.append(device)
+    return measured(a, b, want, dtype, "cpu", bmm)
+
+
+R.measure = on_the_cpu
+with redirect_stdout(io.StringIO()) as out:
+    R.table("cuda", stops_at_six_but_not_in_fp64)
+rows = [tuple(line.split("\t")) for line in out.getvalue().splitlines()]
+want = []
+for shape in ("1 x 4 x 1", "3 x 3 x 3"):
+    for batch in (5, 6, 7, 9):
+        for dtype in ("float16", "bfloat16", "float32", "float64"):
+            wrong = 0 if dtype == "float64" else max(0, batch - 6)
+            counts = (str(wrong), "6" if wrong else "-", str(5 if wrong else batch - 1))
+            want.append((dtype, shape, str(batch), *counts, *counts, str(wrong)))
+check("the table prints what was measured", rows[1:33] == want, rows[1:33])
+check("the summary: the last right batch, the first wrong one, and the first wrong index", rows[34:] == [
+    (dtype, shape, *(("9", "-") if dtype == "float64" else ("6", "7", "6")))
+    for dtype in ("bfloat16", "float16", "float32", "float64") for shape in ("1 x 4 x 1", "3 x 3 x 3")], rows[34:])
+check("each row's products are made in its own precision", products == [d for d in R.PRECISIONS for _ in "xy"] * 8, products)
+check("the table measures on the device it is given", set(asked) == {"cuda"}, set(asked))
+R.SHAPES, R.BATCHES, R.MOST_ELEMENTS = grid
 R.measure = lambda a, b, want, dtype, device, bmm: (0, "-", 1, 0, "-", 1, 0)
 R.operands = lambda shape, batch, generator: (torch.zeros(1, 1, 1), torch.zeros(1, 1, 1))
 with redirect_stdout(io.StringIO()) as out:

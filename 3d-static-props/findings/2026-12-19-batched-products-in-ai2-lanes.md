@@ -44,13 +44,15 @@ places.
 | TRELLIS.2 texture tail | `uv_unwrap/parameterize.py` 326 to 338, per chart | fp64 | 128 (the code's bound) | safe |
 | TRELLIS.2 and Pixal3D sampling | attention, 12 heads | bf16 | 24 (derived) | safe |
 | | DINOv3 and MoGe encoders, 16 heads | fp32, fp16 | 16 per image (derived) | safe |
-| | int8 rotation, `comfy_kitchen` | the layer's | no batch with a contiguous input, which the HIP kernel makes itself; 44,586 otherwise (recorded) | safe at 44,586 tokens |
-| Pixal3D and multi-view (not yet run on `ai2`) | `naf.py` 111, 120: 128 x 128 x 4 heads | fp16 | **65,536** (recorded) | safe, with nothing to spare |
+| | int8 rotation, `comfy_kitchen` | the layer's | none: the HIP kernel makes its input contiguous first. On the fallback path, one per token if the input is not: 44,586 for one crate (recorded) | safe |
+| Pixal3D (run once on `ai2`, v0.34.6, WI 1600) and multi-view (not run there) | `naf.py` 111, 120: 128 x 128 x 4 heads | fp16 | **65,536** (recorded) | safe, with nothing to spare |
 | Mattes: 2d sprites and emoji, character art, TRELLIS.2 | BiRefNet window attention at 1024 | fp16 | 2,904 (recorded) | safe |
 | | the same at 2048 (BiRefNet-HR) | fp16 | about 11,100 (derived) | safe |
-| Z-Image and its Fun ControlNet: 2d, pbr albedo, stills, wi2872, wi1607 | attention, 30 heads | bf16 | 240 (derived) | safe |
+| MoGe reliefs (`run_moge.py`) | attention, 16 heads | fp16 | 16 (derived) | safe |
+| Z-Image and its Fun ControlNet: 2d, pbr albedo, mechanical-kit part materials, vfx flames, stills, wi2872, wi1607 | attention, 30 heads | bf16 | 240 (derived) | safe |
 | | Qwen3-4B text encoder, 32 heads | bf16 | 64 (derived) | safe |
-| SDXL: character-art harness, group shots | UNet attention, 20 heads | fp16 | 160 (derived) | safe |
+| SDXL: character-art harness, checkpoint search, group shots | UNet attention, 20 heads | fp16 | 160 (derived) | safe |
+| | face and hand detectors (YOLOv8), upscaler (RealESRGAN anime 6B) | - | none: the files hold no attention layer | safe |
 | Qwen-Image-Edit 2511: turnarounds, side views | attention, 24 heads; text encoder, 28 | int8 and bf16; fp8 | 56 (derived) | safe |
 | Wan2.2 i2v: music video, `wan_action`, `video_fit`'s clips | attention, 40 heads; umt5, 64 | fp8 or fp16; fp8 | 128 (derived) | safe |
 | Wan Fun-Control: `funcontrol_hit` | attention, 40 heads; umt5, 64 | fp8 | 128 (derived) | safe |
@@ -62,8 +64,8 @@ places.
 | `video_fit` fit (a spike; its environment is gone) | `fit.py` 276, 304, frames x tracks, 3x3x1 | fp32 | 19,600 at 49 x 400 (recorded) | **passes the limit with more tracks or frames** |
 | Hunyuan3D and TripoSR trials | attention | fp16, fp32 | batch x heads, tens (derived) | safe; abandoned |
 
-**On `ai2` but not torch on this card:** the Blender lanes (mechanical-kit, clips, control_render, shape_set, stage), and
-`nan_split.py`, which reads files. **On `ai`, not `ai2`:** the music-video scorers, Kokoro, and `cuda-comfyui-ai`. **Never run
+**On `ai2` but not torch on this card:** the Blender work (mechanical-kit's parts, clips, control_render, shape_set, stage);
+`nan_split.py`, which reads files; and foundry's llama.cpp models, the music-video VLM judge's among them. **On `ai`, not `ai2`:** the music-video scorers, Kokoro, and `cuda-comfyui-ai`. **Never run
 there:** `trellis2-clean`, retired.
 
 ## One ComfyUI node family to keep off `ai2`
@@ -75,7 +77,8 @@ The Bernini nodes, in v0.34.6 and v0.37.2, reach an fp32 product with one matrix
 
 - **Meshes finished on `ai2` before `rocm_bmm_guard`** (WIs 1741, 1767 and 3214) went through the wrong product: WI 3278 measured it
   in that same tail. They are rougher than they should be, and were not remade. `gtr` made the other
-  lanes' meshes; their work on `ai2` was Blender's, on the CPU.
+  lanes' meshes; their work on `ai2` was Blender's, on the CPU. WI 1600's Pixal3D crate met NAF at 65,536, which is right, and was not
+  decimated.
 - **No other output is known to be touched.** No other lane in the table above passed the limit at the sizes our graphs use.
 
 ## What this does not show

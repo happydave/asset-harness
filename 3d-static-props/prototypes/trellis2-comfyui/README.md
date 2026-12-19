@@ -110,14 +110,19 @@ Both also call a batched solve, which raised a HIP error above 65,536 matrices t
 **The v0.34.6 rollback in `~/wi1600` has no `rocm_bmm_guard`: do not run a mesh tail from it on `ai2`.** It makes the same
 product and gives the same pitted surface. If the rollback is ever needed, leave `~/wi1600/ComfyUI` as it is and mount a guarded
 copy in its place. The two guarded files are the same in both versions, but the guard has not been run on v0.34.6, so run its live
-check first. On `ai2`, under a claim, from a folder holding this directory's files and `preflight.sh`:
+check first. These steps have not been run. On `ai2`, under a claim with at least 75 minutes left, from a folder holding this
+directory's files and `preflight.sh`, with `<FOLDER>` an absolute path:
 
 ```
-mkdir -p <FOLDER>/{input,output,runs}; date -d '<CLAIM END> -0700' +%s > <FOLDER>/UNTIL
+mkdir -p <FOLDER>/{input,output,runs,logs}; date -d '<CLAIM END> -0700' +%s > <FOLDER>/UNTIL
 cp -a ~/wi1600/ComfyUI <FOLDER>/ComfyUI
 rocm_bmm_guard/install.sh <FOLDER>/ComfyUI      # the copy brings rocm_gemm_guard with it
-LANE_ROOT=<FOLDER> LANE_IMAGE=localhost/wi1600-comfyui:0.34.6 ./ai2_lane.sh run <TAG> test_rocm_bmm_guard_live.py guarded
+export LANE_ROOT=<FOLDER> LANE_IMAGE=localhost/wi1600-comfyui:0.34.6
+nohup setsid ./ai2_lane.sh run <TAG> test_rocm_bmm_guard_live.py guarded > <FOLDER>/logs/<TAG>.log 2>&1 < /dev/null &
 ```
+
+`serve`, `tail` and `down` need the same two variables, or they use `~/wi1767` and the v0.37.2 image. This is for the geometry
+tail: `~/wi1600` has no `rocm_unwrap_guard` either.
 
 ## On `gtr` (Strix Halo, gfx1151)
 
@@ -146,8 +151,8 @@ owner's decision of 2026-12-17, with v0.34.6 kept as the rollback.
 
 The TRELLIS.2 texture tail runs there too, with both guards (WI 3214): the crate in 490 s with a 19,410 MiB VRAM peak,
 a chair in 120 s with 11,174 MiB. Its surfaces were rougher than `gtr`'s, with pitted edges and lumpy small parts
-([findings](../../findings/2026-12-17-trellis2-texture-tail-on-ai2.md)), until `rocm_bmm_guard` (above). Pixal3D and
-multi-view have not been run on `ai2`.
+([findings](../../findings/2026-12-17-trellis2-texture-tail-on-ai2.md)), until `rocm_bmm_guard` (above). Pixal3D ran
+once on `ai2`, on v0.34.6 (WI 1600); it has not been run there on v0.37.2, nor has multi-view.
 
 **How rough a mesh is also depends on the sample, on both hosts.** One crate graph with its starting noise changed by a
 thousandth gave 0.08 to 0.26 % of edge length past 120 degrees (`mesh_folds.py`) on `ai2` with the guard; `gtr`'s six
