@@ -97,6 +97,8 @@ def main() -> None:
     ap.add_argument("--shift", type=float, default=5.0)
     ap.add_argument("--timeout", type=float, default=None)
     args = ap.parse_args()
+    if why := comfy_client.sampler_refusal(args.sampler):
+        ap.error(why)
 
     server = args.server.rstrip("/")
     tag = f"single_{args.model}_s{args.seed}"

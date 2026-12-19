@@ -16,6 +16,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import generate_clip as gc  # noqa: E402
+import generate_clip_single as single  # noqa: E402
 
 RUNS = HERE.parents[1] / "rigged-avatars/wan_action/findings/runs"
 FAILURES: list[str] = []
@@ -31,8 +32,8 @@ class Captured(Exception):
     pass
 
 
-def run_cli(argv: list[str], image: Path) -> dict:
-    """Run main() with recorders for upload_image and run_job; return uploads, graph, exit code and stdout."""
+def run_cli(argv: list[str], image: Path, gc=gc) -> dict:
+    """Run the script's main() with recorders for upload_image and run_job; return uploads, graph, exit code and stdout."""
     rec: dict = {"uploads": [], "graph": None, "exit": None}
 
     def upload(server, path):
@@ -151,6 +152,18 @@ def test_refusals(tmp: Path) -> None:
     check("--high-steps bound follows --steps", rec["exit"] == 0 and split(rec["graph"]) == (5, 5, 6))
 
 
+def test_samplers(tmp: Path) -> None:
+    for script in (gc, single):
+        for sampler in ("uni_pc", "uni_pc_bh2", "sa_solver", "sa_solver_pece"):
+            rec = run_cli(["--sampler", sampler], tmp / "still.png", script)
+            check(f"{script.__name__} refuses {sampler} before any upload",
+                  rec["exit"] == 2 and not rec["uploads"] and rec["graph"] is None and f"--sampler {sampler}" in rec["stderr"], str(rec))
+        for argv, sampler in (([], "euler"), (["--sampler", "dpmpp_2m"], "dpmpp_2m")):
+            rec = run_cli(argv, tmp / "still.png", script)
+            used = {n["inputs"]["sampler_name"] for n in (rec["graph"] or {}).values() if "sampler_name" in n["inputs"]}
+            check(f"{script.__name__} runs {sampler}", rec["exit"] == 0 and used == {sampler}, str(rec))
+
+
 def test_cli_wiring(tmp: Path) -> None:
     still = tmp / "still.png"
     rec = run_cli(["--no-lora", "--frames", "81", "--high-steps", "8", "--last-image", str(still)], still)
@@ -188,6 +201,7 @@ def main() -> int:
         test_recorded_wi2839()
         test_unchanged_without_flags(tmp)
         test_refusals(tmp)
+        test_samplers(tmp)
         test_cli_wiring(tmp)
     print(f"\n{len(FAILURES)} failed" if FAILURES else "\nall passed")
     return 1 if FAILURES else 0

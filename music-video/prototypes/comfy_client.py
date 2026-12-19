@@ -23,6 +23,17 @@ import requests
 
 DEFAULT_SERVER = "http://ai2:8188"
 OUTPUT_KINDS = ("videos", "gifs", "images", "audio")
+# Their steps combine past predictions in one fp32 product with a row for each latent element. ai2's card leaves the rows
+# from 524,288 on unwritten (WI 3334), and a clip of 33 frames at 832x480 already has 898,560.
+BAD_SAMPLERS = ("uni_pc", "uni_pc_bh2", "sa_solver", "sa_solver_pece")
+
+
+def sampler_refusal(sampler: str) -> str | None:
+    """Why this sampler cannot make a clip, or None."""
+    if sampler in BAD_SAMPLERS:
+        return (f"--sampler {sampler} gives a wrong clip on ai2's card (asset-harness "
+                "3d-static-props/findings/2026-12-19-large-products-in-ai2-lanes.md); use euler")
+    return None
 
 
 def queue(server: str, graph: dict, client_id: str | None = None) -> str:
