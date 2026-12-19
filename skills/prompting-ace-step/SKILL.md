@@ -35,6 +35,8 @@ contradictory tags (`aggressive, serene`). Keep tag-mood aligned with lyric-mood
 - **Author them original** — never paste existing lyrics.
 - Use section tags: `[verse]` / `[chorus]` / `[bridge]` / `[intro]` / `[outro]`. They shape the
   arrangement **and** join a lyric line to a shot. Add a modifier to steer delivery: `[chorus - anthemic]`.
+  Keep a direction inside the tag, after " - " (`[chorus - slow, fading]`; a comma is fine): `[slow, fading]` on
+  a line of its own starts a new section, and the lines under it leave the chorus.
 - Keep lines **singable: ~4–8 words / 6–10 syllables**; the model sings ~2–3 words/sec, so match word
   count to duration. **Repeat the chorus verbatim** for a consistent hook.
 - Ad-libs / backing vocals go in **(parentheses)**; **UPPERCASE** = emphasis. For an instrumental
