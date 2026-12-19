@@ -6,7 +6,7 @@ import tempfile
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import run_moge as M  # noqa: E402
@@ -45,7 +45,17 @@ with tempfile.TemporaryDirectory() as folder:
             except SystemExit as e:
                 got = e.code
         check(f"{name} {' '.join(flags)}: exit {code}, {'queued' if want else 'nothing uploaded'}", got == code and sent == want, (got, sent))
-check("the refusal says what fits and names the flag", "724 x 724 fits" in err.getvalue() and "Or add --other-card" in err.getvalue(), err.getvalue())
+refusal = err.getvalue()
+with tempfile.TemporaryDirectory() as folder:
+    Path(folder, "not.png").write_text("not an image")
+    sys.argv, got = ["run_moge.py", "--image", str(Path(folder, "not.png"))], None
+    sent.clear()
+    try:
+        M.main()
+    except UnidentifiedImageError as e:
+        got = e
+check("a file that is no image: an error, nothing uploaded", got is not None and not sent, sent)
+check("the refusal says what fits and names the flag", "724 x 724 fits" in refusal and "Or add --other-card" in refusal, refusal)
 
 print(f"{len(FAILS)} failed" if FAILS else "all passed")
 sys.exit(1 if FAILS else 0)
