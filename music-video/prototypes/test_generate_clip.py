@@ -157,8 +157,10 @@ def test_samplers(tmp: Path) -> None:
         for sampler in ("uni_pc", "uni_pc_bh2", "sa_solver", "sa_solver_pece"):
             rec = run_cli(["--sampler", sampler], tmp / "still.png", script)
             check(f"{script.__name__} refuses {sampler} before any upload",
-                  rec["exit"] == 2 and not rec["uploads"] and rec["graph"] is None and f"--sampler {sampler}" in rec["stderr"], str(rec))
-        for argv, sampler in (([], "euler"), (["--sampler", "dpmpp_2m"], "dpmpp_2m")):
+                  rec["exit"] == 2 and not rec["uploads"] and rec["graph"] is None and f"--sampler {sampler}" in rec["stderr"]
+                  and "or add --other-card" in rec["stderr"], str(rec))
+        for argv, sampler in (([], "euler"), (["--sampler", "dpmpp_2m"], "dpmpp_2m"),
+                              (["--sampler", "uni_pc", "--other-card"], "uni_pc")):
             rec = run_cli(argv, tmp / "still.png", script)
             used = {n["inputs"]["sampler_name"] for n in (rec["graph"] or {}).values() if "sampler_name" in n["inputs"]}
             check(f"{script.__name__} runs {sampler}", rec["exit"] == 0 and used == {sampler}, str(rec))

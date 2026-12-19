@@ -174,8 +174,9 @@ def main() -> None:
                     help="optional backstop in seconds; default: wait indefinitely for the server "
                          "(a finished job is never discarded). On exceed, recover the clip with "
                          "fetch_from_history.py.")
+    comfy_client.add_other_card(ap)
     args = ap.parse_args()
-    if why := comfy_client.sampler_refusal(args.sampler):
+    if why := comfy_client.sampler_refusal(args.sampler, args.other_card):
         ap.error(why)
 
     steps = args.steps if args.steps is not None else (4 if args.lora else 20)

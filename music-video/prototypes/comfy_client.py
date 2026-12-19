@@ -28,11 +28,16 @@ OUTPUT_KINDS = ("videos", "gifs", "images", "audio")
 BAD_SAMPLERS = ("uni_pc", "uni_pc_bh2", "sa_solver", "sa_solver_pece")
 
 
-def sampler_refusal(sampler: str) -> str | None:
+def add_other_card(ap) -> None:
+    """The flag that lifts a refusal made for ai2's card. The default refuses whatever --server says: a tunnel hides the host."""
+    ap.add_argument("--other-card", action="store_true", help="the server does not run on ai2's R9700, where the refused work goes wrong")
+
+
+def sampler_refusal(sampler: str, other_card: bool = False) -> str | None:
     """Why this sampler cannot make a clip, or None."""
-    if sampler in BAD_SAMPLERS:
+    if sampler in BAD_SAMPLERS and not other_card:
         return (f"--sampler {sampler} gives a wrong clip on ai2's card (asset-harness "
-                "3d-static-props/findings/2026-12-19-large-products-in-ai2-lanes.md); use euler")
+                "3d-static-props/findings/2026-12-19-large-products-in-ai2-lanes.md); use euler, or add --other-card if the server is not on that card")
     return None
 
 

@@ -96,8 +96,9 @@ def main() -> None:
     ap.add_argument("--scheduler", default="simple")
     ap.add_argument("--shift", type=float, default=5.0)
     ap.add_argument("--timeout", type=float, default=None)
+    comfy_client.add_other_card(ap)
     args = ap.parse_args()
-    if why := comfy_client.sampler_refusal(args.sampler):
+    if why := comfy_client.sampler_refusal(args.sampler, args.other_card):
         ap.error(why)
 
     server = args.server.rstrip("/")

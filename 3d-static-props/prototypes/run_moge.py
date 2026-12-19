@@ -16,12 +16,12 @@ MODEL = "moge_2_vitl_normal_fp16.safetensors"
 MOST_PIXELS = 524_288
 
 
-def too_large(width: int, height: int) -> str | None:
+def too_large(width: int, height: int, other_card: bool = False) -> str | None:
     """Why an image of this size cannot be made into a relief, or None."""
-    if width * height > MOST_PIXELS:
+    if width * height > MOST_PIXELS and not other_card:
         return (f"{width} x {height} is {width * height} pixels. Past {MOST_PIXELS}, ai2's card leaves the relief's points "
                 "unwritten (3d-static-props/findings/2026-12-19-large-products-in-ai2-lanes.md). Make the image smaller: "
-                "724 x 724 fits.")
+                "724 x 724 fits. Or add --other-card if the server is not on that card.")
     return None
 
 
@@ -46,9 +46,11 @@ def main() -> None:
     ap.add_argument("--image", required=True)
     ap.add_argument("--name", default="moge")
     ap.add_argument("--out", default="outputs")
+    ap.add_argument("--other-card", action="store_true",
+                    help="the server does not run on ai2's R9700; --server alone does not lift the limit, as a tunnel hides the host")
     args = ap.parse_args()
     with Image.open(args.image) as image:
-        if why := too_large(*image.size):
+        if why := too_large(*image.size, args.other_card):
             ap.error(why)
     server = args.server.rstrip("/")
     name = upload_image(server, Path(args.image))
