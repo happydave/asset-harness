@@ -172,17 +172,26 @@ check("the guard's chunk: the layers it wraps and widths between, at half, one m
           (64, 6), (64, 7), (64, 8), (128, 8), (256, 8), (64, 9), (64, 12), (64, 16), (32, 1024)) for m in (20, 21, 40) for d in three])
 check("the largest result fits in the filled memory", R.MOST_BYTES < R.FILL_BYTES)
 R.MOST_BYTES = 97 * 512 * 2
-wide = list(R.wide_cases(torch.Generator().manual_seed(1)))
-check("the wide layers: at half, at and above the limit, three precisions, those too large left out", [c[1:3] for c in wide]
+with redirect_stdout(io.StringIO()) as out:
+    wide = list(R.wide_cases(torch.Generator().manual_seed(1)))
+check("the wide layers left out are named", out.getvalue().splitlines() == [
+    f"wide layer\tlinear {m} x {k} -> {n}\t{R.B.name(d)}\tleft out: too large" for k, n in (
+        (128, 512), (512, 128), (256, 1024), (1024, 256)) for m in (20, 21, 40, 41, 97) for d in three
+    if m * max(k, n) * d.itemsize > R.MOST_BYTES], out.getvalue())
+check("the wide layers: at half, one more, at and above the limit, three precisions, those too large left out", [c[1:3] for c in wide]
       == [(f"linear {m} x {k} -> {n}", d) for k, n in (
           (128, 512), (512, 128), (256, 1024), (1024, 256), (64, 17), (64, 24), (64, 32), (64, 48), (64, 64),
-          (128, 64), (128, 128)) for m in (21, 40, 41, 97) for d in three if m * max(k, n) * d.itemsize <= R.MOST_BYTES])
+          (128, 64), (128, 128)) for m in (20, 21, 40, 41, 97) for d in three if m * max(k, n) * d.itemsize <= R.MOST_BYTES])
 check("each is right on the CPU, in fp32 to the bit", all(
     R.judge(call(*inputs), want, R.TOLERANCE[d])[0] == 0 and (d != R.FP32 or torch.equal(call(*inputs).double(), want))
     for _, _, d, call, inputs, want in wide))
 check("--parts picks the parts in the order given", [c[0] for c in R.cases(torch.Generator().manual_seed(1), ["chunk", "sweep", "control"])]
       == ["guard's chunk"] * 81 + ["control"] * 9)
-found = list(R.sweep_cases(torch.Generator().manual_seed(1)))
+with redirect_stdout(io.StringIO()) as out:
+    found = list(R.sweep_cases(torch.Generator().manual_seed(1)))
+check("the sweep's lengths left out are named", out.getvalue().splitlines() == [
+    f"{k} inside, {n} wide\t{m}\tleft out: too large" for k in (3, 4, 64) for n in (1, 3, 8, 16, 17, 32, 64)
+    for m in (70, 99, 2000) if m * max(k, n) > 6336], out.getvalue())
 check("the sweep: each inner and width at each length that fits, both ways round, fp64 for 3 by 3 only",
       {c[:3] for c in found} == {
           (label, m, d) for k in (3, 4, 64) for n in (1, 3, 8, 16, 17, 32, 64) for m in (70, 99, 2000)
@@ -230,7 +239,34 @@ for spoilt_calls, where in (((), ""), ((1, 2), ", a spoilt row found by its plac
         for k, n in ((128, 512), (512, 128), (256, 1024), (1024, 256)) for m in (81, 121, 161) for d in ("float16", "bfloat16")],
           lines)
 check("the memory is filled before each of their calls", fills[:4] == [(81 * 512, d) for d in (R.FP16, R.FP16, R.BF16, R.BF16)], fills[:4])
+
+
+def from_the_start(x, w):
+    out = x @ w.T
+    out[40:] = out[:-40].clone()
+    return out
+
+
+R.F = types.SimpleNamespace(linear=from_the_start)
+with redirect_stdout(io.StringIO()) as out:
+    R.long_layers("cpu", fill=lambda *given: True, block=15)
+lines = [line.split("\t") for line in out.getvalue().splitlines()][1:]
+check("a row computed from one a limit away is wrong, as the block does not divide the limit",
+      all(x[3:] in (["left out: too large"], [str(int(x[1].split()[1]) - 40), "40"] * 2) for x in lines), lines)
+check("nor does the block the card gets", all(size % R.long_layers.__defaults__[1] for size in (1 << 19, 1 << 20, 1 << 21, 1 << 22)))
 R.F = real
+
+segments, empty = [], torch.empty
+R.torch = types.SimpleNamespace(**{name: getattr(torch, name) for name in ("full", "int32")}, cuda=types.SimpleNamespace(
+    empty_cache=lambda: None, memory_snapshot=lambda: segments), empty=lambda n, dtype, device: last[0][:n].to(dtype))
+nan_, R.nan = R.nan, lambda size: segments.append(size)
+for label, last, good in (("not from the filled memory", [torch.zeros(9)], False), ("with one value from elsewhere", [torch.full((9,), float("nan"))], False),
+                          ("all from the filled memory", [torch.full((9,), float("nan"))], True)):
+    if "one" in label:
+        last[0][4] = 1.0
+    segments.clear()
+    check(f"the fill's own check, a new tensor {label}: {good}", R.fill_free_memory("card", 9, torch.float32) is good and segments)
+R.torch, R.nan = torch, nan_
 
 solver = list(R.solver_cases(torch.Generator().manual_seed(1), ((2, 3, 4),)))
 check("the solver's product is one row per element by one column", [c[5].shape for c in solver] == [(24, 1)] * 2)

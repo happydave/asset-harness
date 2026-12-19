@@ -14,13 +14,16 @@ import sys
 
 
 def by_shape(seen):
-    """{(product, inner, columns): (calls, most rows)} of repro_gemm_sites.Products' lines, matrix products only."""
-    found = collections.defaultdict(list)
+    """{(product, inner, columns): (calls, most rows)} of repro_gemm_sites.Products' lines, and the lines in any other form,
+    convolutions left out."""
+    found, others = collections.defaultdict(list), collections.Counter()
     for line in seen:
         if match := re.fullmatch(r"(\w+) (?:\d+ @ )?(\d+)x(\d+) @ \d+x(\d+)", line):
             name, rows, inner, columns = match.groups()
             found[name, int(inner), int(columns)].append(int(rows))
-    return {shape: (len(rows), max(rows)) for shape, rows in found.items()}
+        elif "conv" not in line:
+            others[line] += 1
+    return {shape: (len(rows), max(rows)) for shape, rows in found.items()}, others
 
 
 def main():
@@ -60,8 +63,11 @@ def main():
     with R.Products() as products:
         recorded = decode()
     B.say("product", "inner", "columns", "calls", "most rows")
-    for (name, inner, columns), (calls, rows) in sorted(by_shape(products.seen).items(), key=lambda item: -item[1][1]):
+    found, others = by_shape(products.seen)
+    for (name, inner, columns), (calls, rows) in sorted(found.items(), key=lambda item: -item[1][1]):
         B.say(name, inner, columns, calls, rows)
+    for line, calls in others.items():
+        B.say("other", line, calls)
     B.say("run", "vertices", "not finite")
     B.say("recorded", *recorded)
     for run in range(1, int(runs) + 1):
