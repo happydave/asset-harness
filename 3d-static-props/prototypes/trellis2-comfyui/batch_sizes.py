@@ -88,7 +88,8 @@ MODULES = {
         "ei,eij,ej->e", torch.rand(100_000, 4), torch.rand(100_000, 4, 4), torch.rand(100_000, 4)),
     "NAF to 512 x 512": lambda: naf(512),
     "NAF to 1024 x 1024": lambda: naf(1024),
-    "BiRefNet at 1024": lambda: (lambda model: lambda: model(torch.rand(1, 3, 1024, 1024)))(
+    # The backbone alone: the decoder has no matrix product, and its deformable convolution reads out of bounds on random weights.
+    "BiRefNet's backbone at 1024": lambda: (lambda model: lambda: model.bb(torch.rand(1, 3, 1024, 1024)))(
         BiRefNet(dtype=torch.float32, device="cpu", operations=comfy.ops.manual_cast).eval()),
     "Stable Audio 3 VAE, 12 s, large": lambda: stable_audio(
         channels=256, transformer_depths=12, sinusoidal_blocks=8, sliding_window=[1, 1], decoder_conv_mapping=False,
