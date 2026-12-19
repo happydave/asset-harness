@@ -129,7 +129,8 @@ for module in set(sys.modules) - before:
 half, whole_, crate = 524_288, 1_048_576, 13_205_794
 check("the sites' own sizes", sites == [(name, size, R.FP32) for name, size in (
     *(("moge geometry.py 50", s) for s in ("1 x 512 x 512", "1 x 512 x 1024", "1 x 513 x 1024", "1 x 1024 x 1024", "1 x 1024 x 1025",
-                                          "1 x 1536 x 1536", "1 x 2048 x 2048", "1 x 2049 x 2048", "4 x 1024 x 1024", "4 x 1024 x 1280")),
+                                          "1 x 1536 x 1536", "1 x 2048 x 2048", "1 x 2049 x 2048", "2 x 1024 x 1024",
+                                          "2 x 1536 x 1536", "4 x 1024 x 1024", "4 x 1024 x 1280")),
     *((f"pixal3d model.py {line}", f"{n} tokens") for n in (44_586, half, half + 1, 884_736, whole_, whole_ + 1, 2 * whole_)
       for line in (770, 739)),
     *(("pixal3d model.py 782", f"{n}^3 = {n ** 3}") for n in (16, 64, 81, 101, 102, 128)),
@@ -164,6 +165,7 @@ three = (R.FP16, R.BF16, R.FP32)
 check("the guard's chunk: the layers it wraps and widths between, at half, one more, and a whole one, three precisions",
       [c[1:3] for c in chunks] == [(f"linear {m} x {k} -> {n}", d) for k, n in (
           (64, 6), (64, 7), (64, 8), (128, 8), (256, 8), (64, 9), (64, 12), (64, 16), (32, 1024)) for m in (20, 21, 40) for d in three])
+check("the largest result fits in the filled memory", R.MOST_BYTES < R.FILL_BYTES)
 R.MOST_BYTES = 97 * 512 * 2
 wide = list(R.wide_cases(torch.Generator().manual_seed(1)))
 check("the wide layers: at half, at and above the limit, three precisions, those too large left out", [c[1:3] for c in wide]

@@ -30,7 +30,7 @@ LENGTHS = (LIMIT // 4, LIMIT // 4 + 1, LIMIT // 2, LIMIT // 2 + 1, LIMIT, LIMIT 
            VERTICES)
 INNERS, WIDTHS = (3, 4, 64), (1, 3, 8, 16, 17, 32, 64)
 MOST_ELEMENTS = 135_000_000
-MOST_BYTES = 8 << 30  # one operand of a wide layer
+MOST_BYTES = 5 << 30  # one operand or result of a wide layer; it must fit in FILL_BYTES
 NAN_BITS = 0x7FFF7FFF  # NaN in fp16, bf16, fp32 and fp64
 FILL_BYTES = 6 << 30
 TOLERANCE = {torch.float16: 1e-2, torch.bfloat16: 1e-2, torch.float32: 1e-4, torch.float64: 1e-10}
@@ -196,7 +196,7 @@ def site_cases(generator, sizes=None):
     else:
         for images, h, w in sizes.get("moge", ((1, 512, 512), (1, 512, 1024), (1, 513, 1024), (1, 1024, 1024),
                                                (1, 1024, 1025), (1, 1536, 1536), (1, 2048, 2048), (1, 2049, 2048),
-                                               (4, 1024, 1024), (4, 1024, 1280))):
+                                               (2, 1024, 1024), (2, 1536, 1536), (4, 1024, 1024), (4, 1024, 1280))):
             depth = 1 + 4 * torch.rand(images, h, w, generator=generator, dtype=FP64)
             focal = 0.8 + torch.rand(images, generator=generator, dtype=FP64)
             k = torch.zeros(images, 3, 3, dtype=FP64)
