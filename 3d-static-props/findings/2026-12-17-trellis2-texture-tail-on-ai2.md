@@ -64,6 +64,9 @@ maps of the three chairs all differ in hue, `gtr`'s two from each other as well,
 
 Use `gtr` for assets that will be kept, and `ai2` for trials, until WI 3278 finds the cause. The owner decides.
 
+*Since 2026-12-19 (WI 3278): the cause is one wrong product in the decimation, and `rocm_bmm_guard` corrects it
+([findings](2026-12-19-trellis2-rough-surfaces-on-ai2.md)).*
+
 ## What these runs do not show
 
 - **Which stage makes the surface rough.** Two hints, neither a proof:

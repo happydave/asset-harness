@@ -91,6 +91,21 @@ v0.37.2 `ai2` gives 6,481,929 and `gtr` 6,481,978. The defect moved it by 587kâ€
 The gate hands every `--` argument to ComfyUI, so run it under the server's memory flags. Its first
 line prints the settings it ran with.
 
+## The batched-product guard: required for the mesh tail on `ai2`
+
+On the same card and torch, a single-precision batched matrix product (`torch.bmm`, and `einsum` through it) of more than
+65,536 matrices writes the first 65,536 results and leaves the rest as the memory held them (WI 3278). ComfyUI's
+`DecimateMesh` prices every edge collapse with one such product over millions of edges, so most costs are wrong, the wrong
+edges collapse, and the surface comes out pitted. Nothing fails and the triangle count is right.
+
+`rocm_bmm_guard/` is a custom-node package that makes that product in runs of at most 65,536, in the decimation and in
+the remesh. Install it like the others: `rocm_bmm_guard/install.sh $PWD/ComfyUI`. The log shows `rocm_bmm_guard:
+active`. `ROCM_BMM_GUARD=0` switches it off, `=1` forces it on. `test_rocm_bmm_guard.py` runs on any host with torch;
+`test_rocm_bmm_guard_live.py guarded|control` runs in the image on the card.
+
+**It does not make two options safe on `ai2`**: `RemeshMesh` with `qef` on, and `DecimateMesh` with `placement_mode` `qem`.
+Both also call a batched solve, which raised a HIP error above 65,536 matrices there. The lane's graphs use neither.
+
 ## On `gtr` (Strix Halo, gfx1151)
 
 The same image builds and runs on `gtr` (WI 1745); the procedure is the tickets runbook
@@ -117,9 +132,17 @@ geometry tail pass there with the GEMM guard, and the gate fails without it on 2
 owner's decision of 2026-12-17, with v0.34.6 kept as the rollback.
 
 The TRELLIS.2 texture tail runs there too, with both guards (WI 3214): the crate in 490 s with a 19,410 MiB VRAM peak,
-a chair in 120 s with 11,174 MiB. **Its surfaces are rougher than `gtr`'s**, with pitted edges and lumpy small parts. The
-roughness is in the geometry, and `ai2`'s one mesh from v0.34.6 has it too ([findings](../../findings/2026-12-17-trellis2-texture-tail-on-ai2.md)).
-WI 3278 is to find the cause. Pixal3D and multi-view have not been run on `ai2`. The points below are from `gtr`:
+a chair in 120 s with 11,174 MiB. Its surfaces were rougher than `gtr`'s, with pitted edges and lumpy small parts
+([findings](../../findings/2026-12-17-trellis2-texture-tail-on-ai2.md)), until `rocm_bmm_guard` (above). Pixal3D and
+multi-view have not been run on `ai2`.
+
+**How rough a mesh is also depends on the sample, on both hosts.** One crate graph with its starting noise changed by a
+thousandth gave 0.08 to 0.26 % of edge length past 120 degrees (`mesh_folds.py`) on `ai2` with the guard; `gtr`'s six
+crates gave 0.10 to 0.17 %. Finishing one sample twice moved it by at most about 0.02 points. So make an asset that will be
+kept from two or three seeds, measure each beside the others with its open edges, look at it close up for pinholes, and
+choose ([findings](../../findings/2026-12-19-trellis2-rough-surfaces-on-ai2.md)).
+
+The points below are from `gtr`:
 
 - Both guards are still needed and still fit their targets. The decode gate's gtr reference on
   v0.37.2 is 6,481,978.
@@ -218,7 +241,7 @@ WI 1766 added:
 
 WI 1767 added:
 
-- `ai2_lane.sh probe|gate|serve|tail|graph|down`: every GPU step on `ai2`, one at a time. It probes the card
+- `ai2_lane.sh probe|gate|run|serve|tail|graph|down`: every GPU step on `ai2`, one at a time. It probes the card
   first, reads the kernel log throughout, never kills a container that holds the card, and refuses the
   next step after any doubt, until its `STOP` file is cleared. It needs `preflight.sh` from
   `tools/comfyui-container/` beside it. `test_ai2_lane.sh` tests it offline, with doubles.
@@ -236,6 +259,16 @@ WI 3214 added:
 - `mesh_folds.py FILE.glb â€¦`: how rough a surface is, as the share of edge length where it turns by more than 30, 60 and 120
   degrees, with the open edges. For comparing meshes of one object at about one triangle count. Needs numpy, so on
   `ai2` run it in the image. `test_mesh_folds.py` checks it on shapes with known answers.
+
+WI 3278 added:
+
+- `ai2_lane.sh run TAG SCRIPT [ARGS]`: one of this directory's Python files in its own container, with no network. Logs go
+  to `runs/TAG`. Limit 3,600 s (`LANE_RUN_LIMIT`). Paths in `ARGS` are the container's: `/opt/comfyui/input` and
+  `/opt/comfyui/output`.
+- `mesh_stage_probe.py`: which geometry stage makes a mesh rough. It decodes a saved latent, remeshes and decimates a saved
+  mesh on the GPU or the CPU, scores the result, and tabulates where batched products go wrong.
+- `sampler_probe.py`: runs a graph's sampling with no server, saves the shape latent or the raw mesh, and repeats the
+  model's calls on the CPU to compare them.
 
 WI 1749 added:
 
