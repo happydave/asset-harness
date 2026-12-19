@@ -1,5 +1,5 @@
 """WI 1613 workaround test: run the shape decode with every Linear in the decoder applied in row
-chunks of at most 2^20, the row count above which the ROCm GEMM returns wrong results for a small N.
+chunks of at most 2^19, the most rows the ROCm GEMM gets right in fp32 (in fp16 it is 2^20, for a small N; WI 3334).
 
     cd /opt/comfyui && python /opt/comfyui/output/wi1613/workaround_chunked_linear.py LATENT.pt [RUNS]
 
@@ -12,7 +12,7 @@ argv = [a for a in sys.argv[1:] if not a.startswith("--")]
 sys.argv = [sys.argv[0]]
 latent_path = argv[0]
 runs = int(argv[1]) if len(argv) > 1 else 4
-CHUNK = 1 << 20
+CHUNK = 1 << 19
 
 import torch  # noqa: E402
 import torch.nn.functional as F  # noqa: E402

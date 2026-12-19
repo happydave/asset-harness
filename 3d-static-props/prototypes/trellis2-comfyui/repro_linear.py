@@ -90,7 +90,7 @@ with torch.inference_mode():
             break
         n //= 2
     print("fp16 F.linear over consecutive 1M-row slices (which region is dirty):")
-    step = 1 << 20
+    step = 1 << 20  # right in fp16 at this width; fp32 needs 1 << 19 (WI 3334)
     for s in range(0, x.shape[0], step):
         xs = x[s:s + step].to(torch.float16)
         bad = int((~torch.isfinite(F.linear(xs, w.to(torch.float16), None if b is None else b.to(torch.float16)))).sum().item())
