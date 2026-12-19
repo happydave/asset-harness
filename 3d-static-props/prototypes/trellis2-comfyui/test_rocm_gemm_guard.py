@@ -2,7 +2,7 @@
 """Tests for the ROCm GEMM guard, CPU only, plain `python3 test_rocm_gemm_guard.py`, no pytest.
 
 The guard's job is row batching and nothing else: chunked output must equal the unchunked output
-to float rounding (a remainder chunk takes a different BLAS kernel), chunk boundaries must fall on multiples of 2^20, and a small input must not be chunked.
+to float rounding (a remainder chunk takes a different BLAS kernel), chunk boundaries must fall on multiples of 2^19, and a small input must not be chunked.
 The forward is exercised through a fake sparse tensor with the `.feats`/`.replace` shape the
 decoder's tensors have, and through a plain tensor.
 """
@@ -18,6 +18,7 @@ sys.path.insert(0, str(HERE))
 os.environ["ROCM_GEMM_GUARD"] = "1"          # force active on this CPU host
 import rocm_gemm_guard as G  # noqa: E402
 
+LIMIT = 524_288  # written out, so that a changed CHUNK fails here
 FAILS = []
 
 
@@ -61,7 +62,7 @@ def main():
     factory = fake_vae.SparseLinear
     check("install is idempotent", G.install(fake_vae) and fake_vae.SparseLinear is factory)
 
-    for rows in ((1 << 20) - 1, 1 << 20, (1 << 20) + 1, 3 * (1 << 20) + 7):
+    for rows in (LIMIT - 1, LIMIT, LIMIT + 1, 2 * LIMIT, 6 * LIMIT + 7):
         calls.clear()
         module = factory()
         x = torch.randn(rows, 16)
@@ -71,9 +72,9 @@ def main():
         # big GEMM and rounds differently in the last bit; the guard changes batching, not values.
         dev = (out.feats - ref).abs().max().item()
         check(f"{rows} rows (sparse): chunked == unchunked within 1e-5", dev <= 1e-5, f"max|dev|={dev}")
-        expected_calls = [min(1 << 20, rows - s) for s in range(0, rows, 1 << 20)]
+        expected_calls = [min(LIMIT, rows - s) for s in range(0, rows, LIMIT)]
         check(f"{rows} rows: GEMM row counts {expected_calls[:2]}…", calls == expected_calls, calls[:4])
-        check(f"{rows} rows: no call above 2^20", max(calls) <= (1 << 20), max(calls))
+        check(f"{rows} rows: no call above 2^19", max(calls) <= LIMIT, max(calls))
         calls.clear()
         out2 = module.forward(x)
         dev2 = (out2 - ref).abs().max().item()
@@ -84,9 +85,9 @@ def main():
     check("guard reports not wanted() under ROCM_GEMM_GUARD=0", G.wanted() is False)
     calls.clear()
     plain = make_linear(calls)
-    x = torch.randn((1 << 20) + 5, 16)
+    x = torch.randn(LIMIT + 5, 16)
     plain.forward(Sparse(x))
-    check("unguarded module makes one call with all rows", calls == [(1 << 20) + 5], calls)
+    check("unguarded module makes one call with all rows", calls == [LIMIT + 5], calls)
 
     # a vae module without SparseLinear: nothing installed, no exception
     check("install on a module without SparseLinear returns False", G.install(types.SimpleNamespace()) is False)

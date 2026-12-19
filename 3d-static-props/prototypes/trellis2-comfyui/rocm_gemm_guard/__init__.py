@@ -1,10 +1,9 @@
-"""ROCm GEMM guard for the TRELLIS.2 shape decoder (asset-harness WI 1741, from WI 1613).
+"""ROCm GEMM guard for the TRELLIS.2 shape decoder (asset-harness WI 1741, from WI 1613; the chunk, WI 3334).
 
-On torch 2.10.0+rocm7.2.4 / gfx1201 a matmul of more than 2^20 rows against a weight with a small
-output width returns wrong, non-deterministic results; the decoder's per-voxel heads
-(`SparseLinear(C, 8)`, `SparseLinear(C, 7)`) hit that shape above a million voxels and the mesh
-comes out wrong — NaN at fp16, silently different at fp32. Exactly 2^20 rows is correct, so a
-`Linear` applied in 2^20-row chunks is.
+On torch 2.10.0+rocm7.2.4 / gfx1201 a product of many rows leaves the rows past a limit unwritten. At the widths of the
+decoder's per-voxel heads (`SparseLinear(C, 8)`, `SparseLinear(C, 7)`) the limit is 2^20 rows in fp16 and bf16, and 2^19
+in fp32. The heads pass it at a million voxels and the mesh comes out wrong: NaN at fp16, silently different at fp32. A
+chunk of 2^19 rows is right in all three precisions.
 
 A ComfyUI custom-node package that registers no nodes: at import it replaces
 `comfy.ldm.trellis2.vae.SparseLinear` with a factory whose modules apply their forward in row
@@ -16,7 +15,7 @@ import os
 
 import torch
 
-CHUNK = 1 << 20
+CHUNK = 1 << 19
 _ENV = "ROCM_GEMM_GUARD"
 _log = logging.getLogger("rocm_gemm_guard")
 
