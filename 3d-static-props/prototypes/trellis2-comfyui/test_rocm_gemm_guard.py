@@ -51,6 +51,52 @@ def make_linear(calls):
     return lin
 
 
+class Block(torch.nn.Module):
+    """The part of SparseConvNeXtBlock3d the guard relies on, its two layers recording the rows and precision of each call."""
+    def __init__(self, channels):
+        super().__init__()
+        torch.manual_seed(2)
+        self.mlp = torch.nn.Sequential(torch.nn.Linear(channels, 4 * channels), torch.nn.SiLU(inplace=True),
+                                       torch.nn.Linear(4 * channels, channels))
+        self.calls = []
+        for layer in (self.mlp[0], self.mlp[2]):
+            layer.forward = lambda x, layer=layer: (self.calls.append((layer.in_features, x.shape[0], x.dtype)),
+                                                    torch.nn.functional.linear(x, layer.weight.to(x.dtype), layer.bias.to(x.dtype)))[1]
+
+
+def test_blocks():
+    """The ConvNeXt blocks: fp32 in chunks, any other precision called as before."""
+    linear = lambda *a, **k: make_linear([])  # noqa: E731
+    vae = types.SimpleNamespace(SparseLinear=linear, SparseConvNeXtBlock3d=Block)
+    check("install guards both", G.install(vae) and vae.SparseConvNeXtBlock3d is not Block and vae.SparseLinear is not linear)
+    first = vae.SparseConvNeXtBlock3d, vae.SparseLinear
+    check("a second install changes neither", G.install(vae) and first == (vae.SparseConvNeXtBlock3d, vae.SparseLinear))
+    guarded, plain = vae.SparseConvNeXtBlock3d(2), Block(2)
+    check("a block's state-dict keys are unchanged", list(guarded.state_dict()) == list(plain.state_dict()))
+    for dtype in (torch.float32, torch.float16, torch.bfloat16):
+        for rows in (LIMIT, LIMIT + 1, 3 * LIMIT + 5):
+            x = torch.randn(rows, 2, dtype=dtype)
+            guarded.calls.clear(), plain.calls.clear()
+            with torch.no_grad():
+                out, want = guarded.mlp(x.clone()), plain.mlp(x.clone())
+            if dtype == torch.float32:
+                pieces = [min(LIMIT, rows - s) for s in range(0, rows, LIMIT)]
+                right = guarded.calls == [(k, p, dtype) for p in pieces for k in (2, 8)] and (out - want).abs().max() <= 1e-5
+            else:
+                right = guarded.calls == plain.calls == [(2, rows, dtype), (8, rows, dtype)] and torch.equal(out, want)
+            check(f"a block's mlp, {rows} rows of {dtype}: {'in chunks' if dtype == torch.float32 else 'called as before'}",
+                  right, guarded.calls)
+    without = types.SimpleNamespace(SparseLinear=linear)
+    heard = []
+    G._log.warning = lambda text, *_: heard.append(text)
+    check("without the block's class: a warning, and SparseLinear still guarded",
+          G.install(without) and without.SparseLinear is not linear and len(heard) == 1, heard)
+    bare = types.SimpleNamespace(SparseLinear=linear, SparseConvNeXtBlock3d=lambda channels: torch.nn.Identity())
+    check("a block without an mlp: a warning, and SparseLinear still guarded", G.install(bare) and bare.SparseLinear is not linear
+          and isinstance(bare.SparseConvNeXtBlock3d(2), torch.nn.Identity) and len(heard) == 2, heard)
+    del G._log.warning
+
+
 def main():
     print("rocm_gemm_guard")
     check("guard reports wanted() under ROCM_GEMM_GUARD=1", G.wanted() is True)
@@ -88,6 +134,8 @@ def main():
     x = torch.randn(LIMIT + 5, 16)
     plain.forward(Sparse(x))
     check("unguarded module makes one call with all rows", calls == [LIMIT + 5], calls)
+
+    test_blocks()
 
     # a vae module without SparseLinear: nothing installed, no exception
     check("install on a module without SparseLinear returns False", G.install(types.SimpleNamespace()) is False)

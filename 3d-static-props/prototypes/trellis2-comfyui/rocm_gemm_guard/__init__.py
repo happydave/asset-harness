@@ -3,11 +3,12 @@
 On torch 2.10.0+rocm7.2.4 / gfx1201 a product of many rows leaves the rows past a limit unwritten. At the widths of the
 decoder's per-voxel heads (`SparseLinear(C, 8)`, `SparseLinear(C, 7)`) the limit is 2^20 rows in fp16 and bf16, and 2^19
 in fp32. The heads pass it at a million voxels and the mesh comes out wrong: NaN at fp16, silently different at fp32. A
-chunk of 2^19 rows is right in all three precisions.
+chunk of 2^19 rows is right in all three precisions. The ConvNeXt blocks' wider layers (`mlp`, 128 to 512 and back) are
+also wrong past 2^19 and 2^20 rows, but only in fp32.
 
 A ComfyUI custom-node package that registers no nodes: at import it replaces
 `comfy.ldm.trellis2.vae.SparseLinear` with a factory whose modules apply their forward in row
-chunks. Active on HIP builds (`torch.version.hip`) or when ROCM_GEMM_GUARD=1; ROCM_GEMM_GUARD=0
+chunks, and `SparseConvNeXtBlock3d` with one whose `mlp` does so for fp32 features. Active on HIP builds (`torch.version.hip`) or when ROCM_GEMM_GUARD=1; ROCM_GEMM_GUARD=0
 switches it off. Install by copying this directory into the checkout's `custom_nodes/`.
 """
 import logging
@@ -64,17 +65,43 @@ def guard_factory(original):
     return factory
 
 
+def fp32_only(guarded, plain):
+    """`guarded` for fp32 rows, `plain` for any other precision."""
+    def forward(rows):
+        return (guarded if rows.dtype == torch.float32 else plain)(rows)
+    return forward
+
+
+def block_factory(original):
+    """Wrap the ConvNeXt block's class so that every block's `mlp` takes fp32 rows in chunks."""
+    def factory(*args, **kwargs):
+        block = original(*args, **kwargs)
+        mlp = getattr(block, "mlp", None)
+        if mlp is None:
+            _log.warning("rocm_gemm_guard: a SparseConvNeXtBlock3d has no mlp; its fp32 layers are not guarded")
+        else:
+            mlp.forward = fp32_only(chunked_forward(mlp, mlp.forward), mlp.forward)
+        return block
+    factory.rocm_gemm_guard_original = original
+    return factory
+
+
 def install(vae_module=None) -> bool:
-    """Replace `vae_module.SparseLinear`; idempotent. Returns whether the guard is installed."""
+    """Replace `vae_module.SparseLinear`, and `SparseConvNeXtBlock3d` where there is one; idempotent. Returns whether
+    `SparseLinear` is guarded."""
     if vae_module is None:
         import comfy.ldm.trellis2.vae as vae_module  # noqa: PLC0415
     current = getattr(vae_module, "SparseLinear", None)
     if current is None:
         _log.warning("rocm_gemm_guard: comfy.ldm.trellis2.vae has no SparseLinear; nothing installed")
         return False
-    if getattr(current, "rocm_gemm_guard_original", None) is not None:
-        return True
-    vae_module.SparseLinear = guard_factory(current)
+    if getattr(current, "rocm_gemm_guard_original", None) is None:
+        vae_module.SparseLinear = guard_factory(current)
+    block = getattr(vae_module, "SparseConvNeXtBlock3d", None)
+    if block is None:
+        _log.warning("rocm_gemm_guard: comfy.ldm.trellis2.vae has no SparseConvNeXtBlock3d; its fp32 layers are not guarded")
+    elif getattr(block, "rocm_gemm_guard_original", None) is None:
+        vae_module.SparseConvNeXtBlock3d = block_factory(block)
     return True
 
 
