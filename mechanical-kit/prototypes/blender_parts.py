@@ -83,6 +83,36 @@ def cone(r1, r2, depth, loc=(0, 0, 0), axis='Z'):
         bpy.ops.object.transform_apply(rotation=True)
     return o
 
+# The order in which Blender runs through the 16 rings of a sphere's slice, from a ring that it picks anew on every run.
+RINGS = [0, 15, 8, 1, 9, 2, 10, 3, 11, 4, 12, 5, 13, 6, 14, 7]
+# The first ring of each of the 32 slices, in hex, read from the two shipped files: their UVs follow from it. It holds for
+# Blender 5.2.6. Once a dish is exported anew for another reason, its entry can go, for the top-down order.
+DISH_STARTS = {"dish_small": "d48c9d26ae37bfc159d26aeb048c159d",
+               "dish_large": "dc159dae37b048c9d26ae37bfc159d26"}
+
+def sphere(r, loc, starts=None):
+    """A UV sphere with its faces in one order: each slice from the top down, or through RINGS from its ring in `starts`.
+    `primitive_uv_sphere_add` shuffles the faces within each slice on every run, and `smart_project` lays out by that order."""
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r * S, location=tuple(c * S for c in loc))
+    o = bpy.context.active_object
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    height = lambda f: round(f.calc_center_median().z / (r * S), 4)
+    turn = lambda f: round(math.atan2(f.calc_center_median().y, f.calc_center_median().x), 3)
+    faces, order = list(bm.faces), []
+    levels = sorted({height(f) for f in faces}, reverse=True)
+    for k in range(0, len(faces), len(RINGS)):
+        rings = sorted(faces[k:k + len(RINGS)], key=height, reverse=True)
+        if len(levels) != len(RINGS) or [height(f) for f in rings] != levels or len({turn(f) for f in rings}) != 1:
+            raise ValueError(f"sphere: the faces from {k} on are not one slice of {len(RINGS)} rings")
+        if starts:
+            first = RINGS.index(int(starts[k // len(RINGS)], 16))
+            rings = [rings[i] for i in RINGS[first:] + RINGS[:first]]
+        order += rings
+    place = {f: i for i, f in enumerate(order)}
+    bm.faces.sort(key=place.__getitem__)
+    bm.to_mesh(o.data); bm.free()
+    return o
+
 def set_origin(obj, loc):
     """Make `loc` the part's origin, and leave the object at the scene's, so that its root exports without a translation."""
     bpy.context.scene.cursor.location = tuple(c * S for c in loc)
@@ -217,8 +247,7 @@ def seat():
 def antenna():
     base = cyl(0.05, 0.04, loc=(0, 0.02, 0), axis='Y')
     mast = cyl(0.012, 0.55, loc=(0, 0.30, 0), axis='Y')
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.025 * S, location=(0, 0.57 * S, 0))
-    tip = bpy.context.active_object
+    tip = sphere(0.025, (0, 0.57, 0))
     o = join([base, mast, tip])
     assign(o, m_metal()); set_origin(o, (0, 0, 0)); return export(o, "antenna")
 
@@ -342,8 +371,7 @@ def hatch_rect():
 def _dish(r, name):
     refl = cone(r * 0.35, r, r * 0.4, loc=(0, 0, 0), axis='Z')   # wide opening toward +Z
     stem = cyl(0.02, 0.18, loc=(0, 0, -0.12), axis='Z')
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.03 * S, location=(0, 0, r * 0.4 * S))
-    feed = bpy.context.active_object
+    feed = sphere(0.03, (0, 0, r * 0.4), DISH_STARTS[name])
     mast = cyl(0.008, r * 0.3, loc=(0, 0, r * 0.25), axis='Z')   # from inside the reflector's floor to the feed
     o = join([refl, stem, feed, mast]); assign(o, m_white()); set_origin(o, (0, 0, -0.21))
     return export(o, name)

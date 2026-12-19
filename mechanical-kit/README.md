@@ -26,6 +26,8 @@ metal/glossy skins read evenly. (See [motor/battery + solar findings](findings/2
   given. [`parts/README.md`](parts/README.md) has the names, the mount data and the file's frame.
 - Check the result against the manifest: origin, size, loose pieces, maps and colours
   ([`prototypes/check_parts.py`](prototypes/check_parts.py)).
+- Check the shipped parts against a rebuild, by content
+  ([`prototypes/compare_parts.py`](prototypes/compare_parts.py)).
 
 ## Licensing
 

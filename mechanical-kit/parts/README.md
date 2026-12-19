@@ -11,20 +11,28 @@ Integration artifacts for the games that use them (Sounding, Dust and Steel). Ge
 # 2. AI-PBR skin (needs the git-ignored material library, prototypes/materials/)
 ~/blender-5.2/blender --background --python-exit-code 1 --python prototypes/blender_texture_parts.py -- \
   --in /tmp/mk_parts --materials prototypes/materials --out /tmp/mk_parts_tex
-# 3. copy the changed glbs into parts/, set their manifest fields, then check the parts against the manifest
+# 3. copy the changed glbs into parts/, set their manifest fields, then check the parts against the manifest, and
+#    against a rebuild
 python3 prototypes/check_parts.py
-# 4. the tests: node names, mounts and a three.js load; the contract, its check and both scripts
+python3 prototypes/compare_parts.py
+# 4. the tests: node names, mounts and a three.js load; the contract, its check and both scripts; the comparison
 python3 prototypes/test_part_nodes.py
 python3 prototypes/test_check_parts.py
+python3 prototypes/test_compare_parts.py
 ```
 
 Both scripts take `--only <names>` to (re)build a subset. Build into a temporary folder, not `parts/`: the first
 script writes a part's whole manifest entry anew, without the fields that are set by hand (`bounds_m`,
 `material_set`, `uv_unwrap` and others).
 
-A rebuild under Blender 5.2 gives the shipped geometry, colours and maps. The texture placement of three parts moves
-with a rebuild: `antenna`, `dish_small` and `dish_large`. Copy those only when their shape has changed; to rename a root
-alone, use [`../prototypes/name_part_roots.py`](../prototypes/name_part_roots.py).
+A rebuild under Blender 5.2.6 gives the shipped parts, apart from the texture placement of `antenna`, whose file is from
+Blender 4.0. Copy that part only when it has to be rebuilt for another reason, and then drop its pin
+([below](#the-comparison-with-a-rebuild)). To rename a root alone, use
+[`../prototypes/name_part_roots.py`](../prototypes/name_part_roots.py).
+
+Blender shuffles the faces of a UV sphere on every run, and the texture placement follows from their order, so
+`blender_parts.py` puts the spheres of `antenna`, `dish_small` and `dish_large` in a fixed one. For the dishes it is the
+order read from their shipped files (`DISH_STARTS`).
 
 ## Contract (read from `crates/sim/src/{voxel,rover}.rs`)
 
@@ -78,6 +86,35 @@ fails, 2 when the parts could not be measured:
 | pieces | no piece stands apart from the rest: its surface crosses another's, one is inside the other, or a corner of one is within 0.1 mm of the other's surface |
 | texture | the part has maps, each `texture_size` square |
 | colour | each piece's colour factor is the `base_color_factor` stated in `subparts`, or white where none is stated |
+
+## The comparison with a rebuild
+
+[`../prototypes/compare_parts.py`](../prototypes/compare_parts.py) rebuilds the kit with both scripts in a temporary folder and
+compares each shipped glb with the result, so a hand edit to a glb and a change to the scripts both show. It only reads `parts/`.
+
+- **Needs:** Blender 5.2.6 (`MK_BLENDER`, default `~/blender-5.2/blender`) and the git-ignored maps (`MK_MATERIALS`, default
+  `prototypes/materials/`, which a new worktree does not have). Measured on `ai`: about 3 s on four cores.
+- **Exit:** 0 when the parts agree; 1 when a part differs, with a `FAIL` line for each difference; 2 with `NOT RUN` and the reason
+  when Blender or a map is missing, a map cannot be read, Blender is another version, a script fails, or the folder to compare is
+  not there. 2 says nothing about the parts.
+- **Compared by content:** numbers must be equal, but the order of vertices and triangles and the exporter's name do not count.
+
+| Row | What must be the same |
+|---|---|
+| files | the parts shipped and the parts built |
+| nodes | names, parents, transforms, tags, and the rest of the file's structure |
+| shape | each piece's triangles, by position and normal |
+| vertices | each piece's vertex count, attributes and stated bounds |
+| uv | each piece's triangles with their UVs; not compared where the shape differs |
+| material | each piece's material, with the contents of its maps |
+| images | the embedded images |
+
+**The antenna's UVs are pinned.** Blender 5.2 does not give the layout that 4.0 gave, so `PINNED` in the script holds a digest
+of the shipped file's UVs and one of the rebuild's. `uv shipped` fails when the file was edited, `uv rebuilt` when the scripts
+moved them, and each run prints the pin. Drop it when the antenna is next rebuilt; a pin whose file has the rebuild's UVs fails
+as out of date. Re-exporting the antenna with 5.2 changes how it looks, so it is the owner's decision.
+
+For a newer Blender, rebuild, read the differences, and measure the digest and the dishes' order anew.
 
 ## Parts
 

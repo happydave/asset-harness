@@ -161,6 +161,8 @@ def screen_uv(obj, window, plain):
 
 def load_img(path, non_color):
     img = bpy.data.images.load(str(path), check_existing=True)
+    if not img.size[0]:     # Blender only logs a file that it cannot decode
+        raise ValueError(f"{path} is not an image Blender can read")
     img.colorspace_settings.name = 'Non-Color' if non_color else 'sRGB'
     return img
 
