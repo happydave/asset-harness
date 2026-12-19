@@ -256,16 +256,22 @@ check("a row computed from one a limit away is wrong, as the block does not divi
 check("nor does the block the card gets", all(size % R.long_layers.__defaults__[1] for size in (1 << 19, 1 << 20, 1 << 21, 1 << 22)))
 R.F = real
 
-segments, empty = [], torch.empty
-R.torch = types.SimpleNamespace(**{name: getattr(torch, name) for name in ("full", "int32")}, cuda=types.SimpleNamespace(
-    empty_cache=lambda: None, memory_snapshot=lambda: segments), empty=lambda n, dtype, device: last[0][:n].to(dtype))
-nan_, R.nan = R.nan, lambda size: segments.append(size)
+segments, asked = [], []
+R.torch = types.SimpleNamespace(cuda=types.SimpleNamespace(empty_cache=lambda: None, memory_snapshot=lambda: segments),
+                                empty=lambda n, dtype, device="cpu": last[0][:n].to(dtype))
+nan_, R.nan = R.nan, asked.append
 for label, last, good in (("not from the filled memory", [torch.zeros(9)], False), ("with one value from elsewhere", [torch.full((9,), float("nan"))], False),
                           ("all from the filled memory", [torch.full((9,), float("nan"))], True)):
     if "one" in label:
         last[0][4] = 1.0
-    segments.clear()
-    check(f"the fill's own check, a new tensor {label}: {good}", R.fill_free_memory("card", 9, torch.float32) is good and segments)
+    asked.clear()
+    check(f"the fill's own check, a new tensor {label}: {good}", R.fill_free_memory("card", 9, torch.float32) is good and asked)
+gib = 1 << 30
+for free, rows, sizes in ((4, gib, [4 * gib]), (4, gib + 1, [6 * gib, 4 * gib]), (2, 9, [6 * gib, 2 * gib])):
+    segments[:] = [{"segment_type": "large", "blocks": [{"size": free * gib, "state": "inactive"}]}]
+    asked.clear()
+    R.fill_free_memory("card", rows, torch.float32)
+    check(f"a free block of {free} GiB and a result of {rows} fp32 values: {len(sizes) - 1} new block", asked == sizes + [1 << 20] * 2, asked)
 R.torch, R.nan = torch, nan_
 
 solver = list(R.solver_cases(torch.Generator().manual_seed(1), ((2, 3, 4),)))

@@ -82,7 +82,8 @@ def fill_free_memory(device, elements, dtype):
         return True
     torch.cuda.empty_cache()
     pieces = sorted(free_pieces(torch.cuda.memory_snapshot()), reverse=True)
-    if not pieces or pieces[0] < FILL_BYTES // 2:
+    needed = max(FILL_BYTES // 2, elements * torch.empty(0, dtype=dtype).element_size())
+    if not pieces or pieces[0] < needed:
         pieces.insert(0, FILL_BYTES)
     held = [nan(size) for size in pieces + [1 << 20] * 2]
     del held
