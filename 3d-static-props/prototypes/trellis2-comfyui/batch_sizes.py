@@ -12,7 +12,7 @@ import math
 import sys
 
 sys.path.insert(0, "/opt/comfyui")
-sys.argv = [sys.argv[0], "--cpu", "--use-pytorch-attention"]
+sys.argv = [sys.argv[0], "--cpu", "--use-pytorch-cross-attention"]
 
 import torch  # noqa: E402
 import torch.nn.functional as F  # noqa: E402
