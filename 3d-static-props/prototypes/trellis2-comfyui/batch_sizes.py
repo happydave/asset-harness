@@ -79,7 +79,9 @@ def rotation(contiguous):
 
 
 CONTROLS = {
-    "bmm": lambda: torch.bmm(torch.ones(7, 2, 3), torch.ones(7, 3, 2)),
+    "bmm, then a smaller one": lambda: [torch.bmm(torch.ones(n, 2, 3), torch.ones(n, 3, 2)) for n in (7, 3)],
+    "baddbmm": lambda: torch.baddbmm(torch.ones(7, 2, 2), torch.ones(7, 2, 3), torch.ones(7, 3, 2)),
+    "attention, one batch of 7 heads": lambda: F.scaled_dot_product_attention(*[torch.ones(1, 7, 2, 4)] * 3),
     "N-D by 2-D matmul, transposed input": lambda: torch.ones(3, 7, 5).transpose(0, 1) @ torch.ones(5, 5),
     "2-D by N-D matmul": lambda: torch.ones(4, 3) @ torch.ones(7, 3, 5),
     "linear, transposed input": lambda: F.linear(torch.ones(3, 7, 5).transpose(0, 1), torch.ones(6, 5), torch.ones(6)),
@@ -104,7 +106,7 @@ say("torch", torch.__version__)
 missed = [name for name, run in CONTROLS.items() if largest(record(run)) != 7]
 if missed:
     sys.exit(f"control batches of 7 not recorded: {missed}")
-say("controls", "four batches of 7, each recorded")
+say("controls", f"{len(CONTROLS)} batches of 7, each recorded")
 say("module", "largest batch", "by operation")
 for name, build in MODULES.items():
     seen = record(build())
