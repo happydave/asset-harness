@@ -20,7 +20,7 @@ import torch
 def watch(original, kept, fill=R.fill_free_memory):
     """`original`, with the free memory filled before each call, and its inputs and result kept on the CPU."""
     def call(depth, intrinsics):
-        if not fill(depth.device.type):
+        if not fill(depth.device.type, 3 * depth.numel(), depth.dtype):
             sys.exit("new tensors do not come from the memory filled with NaN")
         points = original(depth, intrinsics)
         kept.append((depth.cpu(), intrinsics.cpu(), points.cpu()))

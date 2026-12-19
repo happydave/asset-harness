@@ -55,13 +55,35 @@ class Products(TorchDispatchMode):
         return func(*args, **kwargs)
 
 
-def fill_free_memory(device, size=FILL_BYTES):
-    """Leaves the allocator holding one free block of NaN. False when a new tensor does not come from it."""
+def nan(size, device="cuda"):
+    return torch.full((size // 4,), NAN_BITS, dtype=torch.int32, device=device)
+
+
+def free_pieces(segments):
+    """The sizes to ask for so that each free block is handed out: the allocator keeps requests of 1 MiB or less apart."""
+    for segment in segments:
+        for block in segment["blocks"]:
+            if block["state"] == "inactive":
+                size = block["size"]
+                most = 1 << 20 if segment["segment_type"] == "small" else size
+                yield from [most] * (size // most)
+                if size % most:
+                    yield size % most
+
+
+def fill_free_memory(device, elements, dtype):
+    """Fills every block the allocator holds free with NaN. False when a tensor like the coming result does not get one.
+
+    A product leaves the library's workspace allocated inside an old block, so filling one new block is not enough."""
     if device == "cpu":
         return True
     torch.cuda.empty_cache()
-    torch.full((size // 4,), NAN_BITS, dtype=torch.int32, device=device)
-    return bool(torch.empty(1 << 22, device=device).isnan().all())
+    pieces = sorted(free_pieces(torch.cuda.memory_snapshot()), reverse=True)
+    if not pieces or pieces[0] < FILL_BYTES // 2:
+        pieces.insert(0, FILL_BYTES)
+    held = [nan(size) for size in pieces + [1 << 20] * 2]
+    del held
+    return bool(torch.empty(elements, dtype=dtype, device=device).cpu().isnan().all())
 
 
 def judge(got, want, tolerance):
@@ -87,7 +109,7 @@ def measure(call, inputs, want, dtype, device, fill=fill_free_memory):
     rows, results = [], []
     products = Products()
     for again in (False, True):
-        if not fill(device):
+        if not fill(device, want.numel(), dtype):
             sys.exit("new tensors do not come from the memory filled with NaN")
         if again:
             got = call(*there)

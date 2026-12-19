@@ -82,11 +82,17 @@ def stopped(what):
 check("a CPU result out of tolerance stops the run", stopped(
     lambda: run(lambda x, y: x @ y + 1)).startswith("the CPU is out of tolerance in float32"))
 check("a fill that did not take stops the run", stopped(
-    lambda: run(torch.matmul, fill=lambda device: False)) == "new tensors do not come from the memory filled with NaN")
+    lambda: run(torch.matmul, fill=lambda *_: False)) == "new tensors do not come from the memory filled with NaN")
 check("a result of another shape stops the run", stopped(lambda: run(lambda x, y: (x @ y)[:5])).startswith("result is (5, 3)"))
 fills = []
-run(torch.matmul, fill=lambda device: fills.append(device) or True)
-check("the memory is filled before each call", fills == ["cpu", "cpu"], fills)
+run(torch.matmul, fill=lambda *given: fills.append(given) or True)
+check("the memory is filled before each call, for a result of that size", fills == [("cpu", 21, torch.float32)] * 2, fills)
+check("every free block is asked for, small ones in pieces of 1 MiB at most", list(R.free_pieces([
+    {"segment_type": "large", "blocks": [{"size": 16 << 20, "state": "inactive"}, {"size": 80 << 20, "state": "active_allocated"},
+                                         {"size": 5000 << 20, "state": "inactive"}]},
+    {"segment_type": "small", "blocks": [{"size": 1024, "state": "active_allocated"}, {"size": 2096128, "state": "inactive"},
+                                         {"size": 512, "state": "inactive"}]}]))
+      == [16 << 20, 5000 << 20, 1 << 20, 2096128 - (1 << 20), 512])
 bits = torch.full((8,), R.NAN_BITS, dtype=torch.int32)
 check("the fill is NaN in every precision", all(bool(bits.view(d).isnan().all()) for d in R.TOLERANCE))
 
@@ -176,11 +182,11 @@ def spoilt(depth, k):
 depth, k = torch.rand(1, 3, 4) + 1, torch.eye(3)[None]
 for name, seen_by, wrong in (("right", project, (0, "-", 0)), ("spoilt", spoilt, (1, 6, 1))):
     kept, filled = [], []
-    given = M.watch(seen_by, kept, fill=lambda device: filled.append(device) or True)(depth, k)
-    check(f"moge_step: a {name} projection is passed on and judged", filled == ["cpu"] and len(kept) == 1
+    given = M.watch(seen_by, kept, fill=lambda *given: filled.append(given) or True)(depth, k)
+    check(f"moge_step: a {name} projection is passed on and judged", filled == [("cpu", 36, torch.float32)] and len(kept) == 1
           and torch.equal(given, kept[0][2]) | (name == "spoilt") and M.verdict(project, *kept[0])[:3] == wrong, kept)
 check("moge_step: a fill that did not take stops it", stopped(
-    lambda: M.watch(project, [], fill=lambda device: False)(depth, k)) == "new tensors do not come from the memory filled with NaN")
+    lambda: M.watch(project, [], fill=lambda *_: False)(depth, k)) == "new tensors do not come from the memory filled with NaN")
 
 print(f"{len(FAILS)} failed" if FAILS else "all passed")
 sys.exit(1 if FAILS else 0)
