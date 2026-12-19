@@ -6,10 +6,10 @@ in fp32. The heads pass it at a million voxels and the mesh comes out wrong: NaN
 chunk of 2^19 rows is right in all three precisions. The ConvNeXt blocks' wider layers (`mlp`, 128 to 512 and back) are
 also wrong past 2^19 and 2^20 rows in fp32, and past 2^22, 512 to 128, in fp16 and bf16. Those take at most 2^21 rows.
 
-A ComfyUI custom-node package that registers no nodes: at import it replaces
-`comfy.ldm.trellis2.vae.SparseLinear` with a factory whose modules apply their forward in row
-chunks, and `SparseConvNeXtBlock3d` with one whose `mlp` does so too. Active on HIP builds (`torch.version.hip`) or when ROCM_GEMM_GUARD=1; ROCM_GEMM_GUARD=0
-switches it off. Install by copying this directory into the checkout's `custom_nodes/`.
+A ComfyUI custom-node package that registers no nodes: at import it replaces `comfy.ldm.trellis2.vae.SparseLinear` with a
+factory whose modules apply their forward in row chunks, and `SparseConvNeXtBlock3d` with one whose `mlp` does so too.
+Active on HIP builds (`torch.version.hip`) or when ROCM_GEMM_GUARD=1; ROCM_GEMM_GUARD=0 switches it off. Install by
+copying this directory into the checkout's `custom_nodes/`.
 """
 import logging
 import os
@@ -85,6 +85,7 @@ def block_factory(original):
             mlp.forward = by_precision(chunked_forward(mlp, mlp.forward), chunked_forward(mlp, mlp.forward, WIDE_CHUNK))
         return block
     factory.rocm_gemm_guard_original = original
+    factory.rocm_gemm_guard = (CHUNK, WIDE_CHUNK)
     return factory
 
 

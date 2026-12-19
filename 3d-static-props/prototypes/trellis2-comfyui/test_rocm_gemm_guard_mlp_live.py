@@ -39,7 +39,8 @@ CASES = ((R.FP16, 2_097_152, None), (R.FP16, 4_194_305, 4_194_304), (R.BF16, 2_0
 
 asyncio.run(nodes.init_extra_nodes(init_custom_nodes=True, init_api_nodes=False))
 guarded = hasattr(decoder.SparseConvNeXtBlock3d, "rocm_gemm_guard_original")
-B.say("torch", torch.__version__, "hip", torch.version.hip, "device", torch.cuda.get_device_name(0), "block guarded", guarded)
+B.say("torch", torch.__version__, "hip", torch.version.hip, "device", torch.cuda.get_device_name(0), "block guarded", guarded, "chunks",
+      getattr(decoder.SparseConvNeXtBlock3d, "rocm_gemm_guard", "none"))
 if guarded != (MODE == "guarded"):
     sys.exit(f"the block is {'' if guarded else 'not '}guarded; is rocm_gemm_guard in custom_nodes?")
 
@@ -60,7 +61,7 @@ with torch.inference_mode():
         there = some.to("cuda").repeat(-(-rows // BLOCK), 1)[:rows].clone()
         found = []
         for _ in range(2):
-            if not R.fill_free_memory("cuda", rows * 512, dtype):
+            if not R.fill_free_memory("cuda", rows * (512 + 128), dtype):
                 sys.exit("new tensors do not come from the memory filled with NaN")
             got, wrong, start = mlp(there), 0, None
             for at in range(0, rows, BLOCK):

@@ -4,10 +4,11 @@
     cd /opt/comfyui && python /opt/lane/repro_gemm_sites.py [--site-packages DIR] [--check] [--missing-ok] [--parts A,B]
 
 The parts, all run by default: `control`, the known defect; `chunk`, the lengths rocm_gemm_guard makes; `wide`, TRELLIS.2's
-wider layers, which it splits in fp32 only; `sites`, ComfyUI's own functions; `solver`; `conv`, convolutions; `sweep`, lengths,
-widths and orders with a summary; and `long`, the wider layers past 2^21 rows, in fp16 and bf16. A "row" is one step along the long side, whichever way round the product is. Each call is made twice. Before each, the
-memory the allocator will hand out is filled with NaN, so a result that is never written cannot pass as an older right
-one. A row is wrong when a value is not finite, or is off from the fp64 reference by more than the tolerance times the
+wider layers, which it splits at 2^19 rows in fp32 and 2^21 in fp16 and bf16; `sites`, ComfyUI's own functions; `solver`;
+`conv`, convolutions; `sweep`, lengths, widths and orders with a summary; and `long`, the wider layers past 2^21 rows, in
+fp16 and bf16. A "row" is one step along the long side, whichever way round the product is. Each call is made twice. Before
+each, the memory the allocator will hand out is filled with NaN, so a result that is never written cannot pass as an older
+right one. A row is wrong when a value is not finite, or is off from the fp64 reference by more than the tolerance times the
 reference's largest value. Inside a function that makes other tensors first, an unwritten row can hold one of those instead of the
 fill, so it is off but finite. The same call on the CPU in the same precision must have no wrong row, or the run stops.
 
@@ -162,8 +163,8 @@ def chunk_cases(generator):
 
 
 def wide_cases(generator):
-    """The two layers of TRELLIS.2's ConvNeXt blocks, which `rocm_gemm_guard` splits in fp32 only, and widths between the narrow
-    ones and these. Its sparse convolutions are left out: flexgemm.py splits them by memory, at 155,344 rows or fewer."""
+    """The two layers of TRELLIS.2's ConvNeXt blocks, which `rocm_gemm_guard` splits at 2^19 rows in fp32 and 2^21 in
+    fp16 and bf16, and widths between the narrow ones and these. Its sparse convolutions are left out: flexgemm.py splits them by memory, at 155,344 rows or fewer."""
     for k, n in ((128, 512), (512, 128), (256, 1024), (1024, 256), (64, 17), (64, 24), (64, 32), (64, 48), (64, 64), (128, 64),
                  (128, 128)):
         for m in (LIMIT // 2, LIMIT // 2 + 1, LIMIT, LIMIT + 1, ABOVE):
@@ -177,7 +178,8 @@ def wide_cases(generator):
 
 def long_layers(device, fill=fill_free_memory, block=65_521):
     """The wide layers at lengths whose reference would not fit in memory: one block of rows, repeated. Each block of the
-    result must be the first block's CPU product. The block is prime, so that a row read from a power of two away is another row. Prints wrong rows and the first, for two calls."""
+    result must be the first block's CPU product. The block is prime, so that a row read from a power of two away is another
+    row. Prints wrong rows and the first, for two calls."""
     generator = torch.Generator().manual_seed(3334)
     B.say("long", "case", "precision", "wrong rows, call 1", "first wrong, call 1", "wrong rows, call 2", "first wrong, call 2")
     for k, n in ((128, 512), (512, 128), (256, 1024), (1024, 256)):

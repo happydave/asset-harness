@@ -49,8 +49,8 @@ def main():
     asyncio.run(nodes.init_extra_nodes(init_custom_nodes=True, init_api_nodes=False))
     vae = nodes.VAELoader().load_vae("trellis_2_shape_vae_bf16.safetensors")[0]
     B.say("device", vae.device, "precision", B.name(vae.vae_dtype), "torch", torch.__version__)
-    B.say("guarded", *(f"{name}: {'yes' if hasattr(getattr(decoder, name), 'rocm_gemm_guard_original') else 'no'}"
-                       for name in ("SparseLinear", "SparseConvNeXtBlock3d")))
+    B.say("guard's chunks", *(f"{name}: {getattr(getattr(decoder, name), 'rocm_gemm_guard', 'none')}"
+                              for name in ("SparseLinear", "SparseConvNeXtBlock3d")))
     samples = torch.load(latent, map_location="cpu", weights_only=False)
 
     def decode():

@@ -2,10 +2,11 @@
 """Tests for the ROCm GEMM guard, CPU only, plain `python3 test_rocm_gemm_guard.py`, no pytest.
 
 The guard's job is row batching and nothing else: chunked output must equal the unchunked output
-to float rounding (a remainder chunk takes a different BLAS kernel), chunk boundaries must fall on multiples of 2^19, and a small input must not be chunked.
-The forward is exercised through a fake sparse tensor with the `.feats`/`.replace` shape the
+to float rounding (a remainder chunk takes a different BLAS kernel), chunk boundaries must fall on multiples of the chunk, and
+a small input must not be chunked. The forward is exercised through a fake sparse tensor with the `.feats`/`.replace` shape the
 decoder's tensors have, and through a plain tensor.
 """
+import importlib
 import os
 import sys
 import types
@@ -70,6 +71,7 @@ def test_blocks():
     linear = lambda *a, **k: make_linear([])  # noqa: E731
     vae = types.SimpleNamespace(SparseLinear=linear, SparseConvNeXtBlock3d=Block)
     check("install guards both", G.install(vae) and vae.SparseConvNeXtBlock3d is not Block and vae.SparseLinear is not linear)
+    check("the guarded block's factory names both chunks", getattr(vae.SparseConvNeXtBlock3d, "rocm_gemm_guard", None) == (LIMIT, WIDE))
     first = vae.SparseConvNeXtBlock3d, vae.SparseLinear
     check("a second install changes neither", G.install(vae) and first == (vae.SparseConvNeXtBlock3d, vae.SparseLinear))
     guarded, plain = vae.SparseConvNeXtBlock3d(2), Block(2)
@@ -139,6 +141,12 @@ def main():
 
     # a vae module without SparseLinear: nothing installed, no exception
     check("install on a module without SparseLinear returns False", G.install(types.SimpleNamespace()) is False)
+
+    heard = []
+    os.environ["ROCM_GEMM_GUARD"] = "1"
+    G._log.warning = lambda text, *values: heard.append(text % values)
+    importlib.reload(G)
+    check("loaded where the decoder cannot be imported: a warning", len(heard) == 1 and "cannot import" in heard[0], heard)
 
     print()
     if FAILS:
