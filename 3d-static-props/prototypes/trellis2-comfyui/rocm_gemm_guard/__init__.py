@@ -4,11 +4,11 @@ On torch 2.10.0+rocm7.2.4 / gfx1201 a product of many rows leaves the rows past 
 decoder's per-voxel heads (`SparseLinear(C, 8)`, `SparseLinear(C, 7)`) the limit is 2^20 rows in fp16 and bf16, and 2^19
 in fp32. The heads pass it at a million voxels and the mesh comes out wrong: NaN at fp16, silently different at fp32. A
 chunk of 2^19 rows is right in all three precisions. The ConvNeXt blocks' wider layers (`mlp`, 128 to 512 and back) are
-also wrong past 2^19 and 2^20 rows in fp32; in fp16 and bf16 they were right at every length run.
+also wrong past 2^19 and 2^20 rows in fp32, and past 2^22, 512 to 128, in fp16 and bf16. Those take at most 2^21 rows.
 
 A ComfyUI custom-node package that registers no nodes: at import it replaces
 `comfy.ldm.trellis2.vae.SparseLinear` with a factory whose modules apply their forward in row
-chunks, and `SparseConvNeXtBlock3d` with one whose `mlp` does so for fp32 features. Active on HIP builds (`torch.version.hip`) or when ROCM_GEMM_GUARD=1; ROCM_GEMM_GUARD=0
+chunks, and `SparseConvNeXtBlock3d` with one whose `mlp` does so too. Active on HIP builds (`torch.version.hip`) or when ROCM_GEMM_GUARD=1; ROCM_GEMM_GUARD=0
 switches it off. Install by copying this directory into the checkout's `custom_nodes/`.
 """
 import logging
@@ -17,6 +17,7 @@ import os
 import torch
 
 CHUNK = 1 << 19
+WIDE_CHUNK = 1 << 21  # the ConvNeXt blocks' mlp in fp16 and bf16
 _ENV = "ROCM_GEMM_GUARD"
 _log = logging.getLogger("rocm_gemm_guard")
 
@@ -66,22 +67,22 @@ def guard_factory(original):
     return factory
 
 
-def fp32_only(guarded, plain):
-    """`guarded` for fp32 rows, `plain` for any other precision."""
+def by_precision(fp32, others):
+    """`fp32` for fp32 rows, `others` for any other precision."""
     def forward(rows):
-        return (guarded if rows.dtype == torch.float32 else plain)(rows)
+        return (fp32 if rows.dtype == torch.float32 else others)(rows)
     return forward
 
 
 def block_factory(original):
-    """Wrap the ConvNeXt block's class so that every block's `mlp` takes fp32 rows in chunks."""
+    """Wrap the ConvNeXt block's class so that every block's `mlp` takes its rows in chunks."""
     def factory(*args, **kwargs):
         block = original(*args, **kwargs)
         mlp = getattr(block, "mlp", None)
         if mlp is None:
-            _log.warning("rocm_gemm_guard: a SparseConvNeXtBlock3d has no mlp; its fp32 layers are not guarded")
+            _log.warning("rocm_gemm_guard: a SparseConvNeXtBlock3d has no mlp; its layers are not guarded")
         else:
-            mlp.forward = fp32_only(chunked_forward(mlp, mlp.forward), mlp.forward)
+            mlp.forward = by_precision(chunked_forward(mlp, mlp.forward), chunked_forward(mlp, mlp.forward, WIDE_CHUNK))
         return block
     factory.rocm_gemm_guard_original = original
     return factory
@@ -100,10 +101,10 @@ def install(vae_module=None) -> bool:
         vae_module.SparseLinear = guard_factory(current)
     block = getattr(vae_module, "SparseConvNeXtBlock3d", None)
     if block is None:
-        _log.warning("rocm_gemm_guard: comfy.ldm.trellis2.vae has no SparseConvNeXtBlock3d; its fp32 layers are not guarded")
+        _log.warning("rocm_gemm_guard: comfy.ldm.trellis2.vae has no SparseConvNeXtBlock3d; its layers are not guarded")
     elif getattr(block, "rocm_gemm_guard_original", None) is None:
         vae_module.SparseConvNeXtBlock3d = block_factory(block)
-        _log.info("rocm_gemm_guard: SparseConvNeXtBlock3d's fp32 rows run in %d-row chunks too", CHUNK)
+        _log.info("rocm_gemm_guard: SparseConvNeXtBlock3d's rows run in %d-row chunks in fp32, %d in other precisions", CHUNK, WIDE_CHUNK)
     return True
 
 

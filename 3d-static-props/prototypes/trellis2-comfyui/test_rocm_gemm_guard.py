@@ -19,6 +19,7 @@ os.environ["ROCM_GEMM_GUARD"] = "1"          # force active on this CPU host
 import rocm_gemm_guard as G  # noqa: E402
 
 LIMIT = 524_288  # written out, so that a changed CHUNK fails here
+WIDE = 2_097_152  # the same for WIDE_CHUNK
 FAILS = []
 
 
@@ -65,7 +66,7 @@ class Block(torch.nn.Module):
 
 
 def test_blocks():
-    """The ConvNeXt blocks: fp32 in chunks, any other precision called as before."""
+    """The ConvNeXt blocks: fp32 in chunks of 2^19 rows, any other precision in chunks of 2^21."""
     linear = lambda *a, **k: make_linear([])  # noqa: E731
     vae = types.SimpleNamespace(SparseLinear=linear, SparseConvNeXtBlock3d=Block)
     check("install guards both", G.install(vae) and vae.SparseConvNeXtBlock3d is not Block and vae.SparseLinear is not linear)
@@ -74,18 +75,16 @@ def test_blocks():
     guarded, plain = vae.SparseConvNeXtBlock3d(2), Block(2)
     check("a block's state-dict keys are unchanged", list(guarded.state_dict()) == list(plain.state_dict()))
     for dtype in (torch.float32, torch.float16, torch.bfloat16):
-        for rows in (LIMIT, LIMIT + 1, 3 * LIMIT + 5):
+        size = LIMIT if dtype == torch.float32 else WIDE
+        for rows in (size, size + 1, *((3 * size + 5,) if dtype == torch.float32 else (LIMIT + 1, 1_577_827, 4_194_305))):
             x = torch.randn(rows, 2, dtype=dtype)
             guarded.calls.clear(), plain.calls.clear()
             with torch.no_grad():
                 out, want = guarded.mlp(x.clone()), plain.mlp(x.clone())
-            if dtype == torch.float32:
-                pieces = [min(LIMIT, rows - s) for s in range(0, rows, LIMIT)]
-                right = guarded.calls == [(k, p, dtype) for p in pieces for k in (2, 8)] and (out - want).abs().max() <= 1e-5
-            else:
-                right = guarded.calls == plain.calls == [(2, rows, dtype), (8, rows, dtype)] and torch.equal(out, want)
-            check(f"a block's mlp, {rows} rows of {dtype}: {'in chunks' if dtype == torch.float32 else 'called as before'}",
-                  right, guarded.calls)
+            pieces = [min(size, rows - s) for s in range(0, rows, size)]
+            right = guarded.calls == [(k, p, dtype) for p in pieces for k in (2, 8)] and out.dtype == dtype and (
+                torch.equal(out, want) if len(pieces) == 1 else (out - want).abs().max() <= (1e-5 if dtype == torch.float32 else 2e-2))
+            check(f"a block's mlp, {rows} rows of {dtype}: calls of {pieces}", right, guarded.calls)
     without = types.SimpleNamespace(SparseLinear=linear)
     heard = []
     G._log.warning = lambda text, *_: heard.append(text)
