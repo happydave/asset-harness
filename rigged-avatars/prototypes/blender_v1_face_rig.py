@@ -442,7 +442,25 @@ def _cavity(bm, edges, cx, cz):
     for v in bm.verts:
         if v.is_valid and (v.co - Vector((cx, centre.y - POCKET_DEPTH * FACE_Y, cz))).length < 1e-9:
             v[tag] = 1
+    _settle_pocket(bm, tag)
     return [v for v in made if v.is_valid]
+
+
+def _settle_pocket(bm, tag):
+    """Sort the pocket's faces by their vertices' indices, within the places they already hold: `extrude_edge_only`
+    shuffles them on every run, and `auto_skin`'s weights depend on the order of the faces.
+
+    This settles which result the weighting takes; it does not cure the folded ring behind it. `_cavity` moves a ring's
+    vertex to the nearest rim point, not the one it grew from, so the inner rings fold over themselves. On some heads the
+    normals round the pocket's centre then cancel, and rounding decides its weights. `frog_bard`'s settled weights are a
+    result that 120 builds without this order did not give."""
+    bm.verts.index_update()
+    faces = list(bm.faces)
+    places = [i for i, f in enumerate(faces) if any(v[tag] for v in f.verts)]
+    for i, f in zip(places, sorted((faces[i] for i in places), key=lambda f: sorted(v.index for v in f.verts))):
+        faces[i] = f
+    place = {f: i for i, f in enumerate(faces)}
+    bm.faces.sort(key=place.__getitem__)
 
 
 def _ball_breaches(depth_v, rho2, d):
@@ -588,7 +606,8 @@ def _flipped(me):
 def _settle_sphere(me, rings):
     """Put a raw UV sphere's elements in one order. `uv_sphere_add` shuffles each slice's faces and level edges, and
     turns some of those edges round, differently on every run; `inset_region` numbers and links its new vertices by
-    that order, and `_untangle`'s sums and in-place relax turn it into positions."""
+    that order, and `_untangle`'s sums and in-place relax turn it into positions. `auto_skin`'s weights depend on the
+    order of the faces too."""
     vs = me.vertices
     for e in me.edges:
         a, b = (vs[i].co for i in e.vertices)
@@ -670,8 +689,10 @@ def build_head(mats):
 
 
 def build_body(mats):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.19, location=(0, 0, 0.72), segments=24, ring_count=16)
+    rings = 16
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.19, location=(0, 0, 0.72), segments=24, ring_count=rings)
     o = bpy.context.active_object
+    _settle_sphere(o.data, rings)
     o.name = BODY
     o.scale = (1.0, 0.7, 1.9)
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)

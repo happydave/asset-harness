@@ -1,12 +1,24 @@
 # Track: rigged-avatars
 
-**A stylized head's vertex positions and face textures repeat exactly from build to build (WI 3195, 2026-12-16):**
-Blender's UV sphere comes with its faces and some of its edges in a different order on every run, and the eye and mouth
-carving turned that into vertices up to about 0.0001 mm apart on five heads, 0.53 mm on `steampunk_automaton`, and one
-pixel of `bear_cub`'s albedo. The generator now puts the head's sphere in one order first (Blender 4.2.22), and each head
-keeps the geometry its builds most often had. To see whether a change moved anything, compare positions and face
-textures, not files: the exported files still differ from run to run, because the automatic skin weights vary by up to
-about 0.001 (WI 3203).
+**A stylized head's vertex positions, face textures and skin weights repeat exactly from build to build (WIs 3195 and
+3203, 2026-12-19, Blender 4.2.22):** Blender's UV sphere comes with its faces and some of its edges in a different order
+on every run. The eye and mouth carving turned that into vertices up to about 0.0001 mm apart on five heads, 0.53 mm on
+`steampunk_automaton`, and one pixel of `bear_cub`'s albedo. The automatic skin weights add up over the faces in their
+stored order, so the body's sphere and the faces of the mouth pocket, which the extrusion shuffles too, changed the
+weights by up to 0.0019. The generator now puts the head's sphere, the body's sphere and the pocket's faces in one order
+each: 40 builds of each of the 16 heads gave one set of weights a head. `prototypes/test_weight_order.py` guards it and
+runs inside Blender on `ai2`: `blender -b --python-exit-code 1 --python test_weight_order.py`.
+
+The order settles which result the weighting takes. It does not cure what makes some heads sensitive to it: the inner
+rings of the mouth pocket fold over themselves, and on some heads the normals at its centre cancel, so that rounding
+decides the weights there. `frog_bard`'s settled weights are a result that 120 builds without the order did not give: they
+lie 0.0011 from the nearest of those, which lie within 0.0003 of each other. With the head turned 35 degrees that moves
+one vertex inside the mouth by 0.1 mm, and the skin by 0.03 mm at most.
+
+To see whether a change moved anything, compare positions, weights and textures, not files: exported files still differ
+from run to run, in the order of the triangles of the eyeballs and of the props made from spheres, and in the
+`.vrm0.vrm` in the order of those meshes' vertices too (6 full builds of each of five heads). `bear_cub`'s glasses also
+show a normal that differs by 0.0001 in some builds.
 
 **The head's UV folds are measured and relaxed (WI 2731, 2026-12-01):** the stylized head's UVs are a spherical
 projection, and where the surface turns past edge-on to its centre a face triangle folds over in UV and shares
