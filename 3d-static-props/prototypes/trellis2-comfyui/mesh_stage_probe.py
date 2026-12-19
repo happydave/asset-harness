@@ -10,8 +10,9 @@
     mesh_stage_probe.py compare A.pt B.pt                       nearest-vertex distances, both ways
 
 REMESH is cuda, cpu, or a saved remesh to start from; DECIMATE is cuda or cpu. EINSUM is native (default), check
-(native, each result compared with an elementwise sum), elementwise (the sum used instead) or host (that one product on
-the CPU, the rest where DECIMATE says). With no GPU in the container, decode and post need --cpu. Meshes are saved as
+(native, each result compared with an elementwise sum), elementwise (the sum used instead), host (that one product on
+the CPU, the rest where DECIMATE says) or guarded (native, with the checkout's custom nodes loaded and rocm_bmm_guard
+active, as in the server). The others run without the guard. With no GPU in the container, decode and post need --cpu. Meshes are saved as
 {"v": float32, "f": int} on the CPU.
 """
 import hashlib
@@ -167,13 +168,33 @@ class Einsum:
         return got
 
 
+def load_guard():
+    """Load the custom nodes as the server does, and stop unless rocm_bmm_guard says it is active."""
+    import asyncio
+    import logging
+    import folder_paths  # noqa: F401
+    import nodes
+    lines, handler = [], logging.Handler(logging.INFO)
+    handler.emit = lambda record: lines.append(record.getMessage())
+    log = logging.getLogger("rocm_bmm_guard")
+    log.setLevel(logging.INFO)
+    log.addHandler(handler)
+    asyncio.run(nodes.init_extra_nodes(init_custom_nodes=True, init_api_nodes=False))
+    for line in lines:
+        say("guard log:", line)
+    if not any(line.startswith("rocm_bmm_guard: active") for line in lines):
+        sys.exit("rocm_bmm_guard is not active; is it in custom_nodes?")
+
+
 def post():
     import comfy.options
     comfy.options.enable_args_parsing()
     from comfy_extras.mesh3d.postprocess import qem_decimate, remesh
     raw, out, remesh_on, decimate_on, runs = ARGS[0], ARGS[1], ARGS[2], ARGS[3], int(ARGS[4])
     mode = ARGS[5] if len(ARGS) > 5 else "native"
-    assert mode in ("native", "check", "elementwise", "host"), mode
+    assert mode in ("native", "check", "elementwise", "host", "guarded"), mode
+    if mode == "guarded":
+        load_guard()
     v, f = load(raw)
     say(f"raw {raw} vertices {v.shape[0]} faces {f.shape[0]} remesh {remesh_on} decimate {decimate_on} einsum {mode}")
     for run in range(1, runs + 1):
@@ -192,7 +213,10 @@ def post():
                 report(f"{os.path.basename(out)}_{run}_remesh", rv, rf)
             started = time.time()
             stand_in = Einsum(mode)
-            qem_decimate.torch = torch if mode == "native" else stand_in
+            if mode == "guarded":
+                assert getattr(qem_decimate.torch, "rocm_bmm_guard", None), "the decimation is not guarded"
+            else:
+                qem_decimate.torch = torch if mode == "native" else stand_in
             dv, df = qem_decimate.qem_decimate_simplify(rv.to(decimate_on), rf.to(decimate_on), FACES,
                                                         colors=None, config=qem_decimate.QEMConfig())[:2]
         save(f"{out}_{run}.pt", dv, df)
