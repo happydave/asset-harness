@@ -95,3 +95,5 @@ The Bernini nodes, in v0.34.6 and v0.37.2, reach an fp32 product with one matrix
 Before a lane or a new ComfyUI version runs on `ai2`, look for batches that can pass 65,536: `bmm`, `einsum`, `@` on tensors of three or
 more dimensions, and attention over windows, voxels, edges or points. Record a doubtful one with `batch_sizes.py`. Split it at
 65,536, as `rocm_bmm_guard` does, or keep it off this card.
+
+To list the lanes again, search the scripts for `ai2` as well as the documents: several name it only as their default server.
