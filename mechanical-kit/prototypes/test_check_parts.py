@@ -87,6 +87,11 @@ def test_rows():
     case("no image", "texture", images=[])
     case("one image of another size", "texture", images=[[512, 512], [256, 256], [512, 512]])
     case("an image that is not square", "texture", images=[[512, 512], [512, 256], [512, 512]])
+    for stated, images, want in (([], [], set()), ([], [[512, 512]], {("plain", "texture")}), (["albedo"], [], {("plain", "texture")})):
+        man, got = copy.deepcopy((manifest, measured))
+        man["parts"]["plain"]["embedded_maps"], got["plain.glb"]["images"] = stated, images
+        seen = failing(man, got)
+        check(f"rows: embedded_maps {stated} with {len(images)} images {'fails texture' if want else 'passes'}", seen == want, str(seen))
     off = [0.1, 0.2002, 0.3, 1.0]
     case("a colour off by 2e-4", "colour", "split", factors={"body": [off], "lid": [check_parts.WHITE]})
     case("a stated colour that is not there", "colour", "split",

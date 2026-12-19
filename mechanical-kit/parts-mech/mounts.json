@@ -1,0 +1,153 @@
+{
+  "strider_hips": [
+    {
+      "id": "hip",
+      "position_m": [
+        0,
+        3.4,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "left-leg",
+      "position_m": [
+        1.12,
+        2.75,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "right-leg",
+      "position_m": [
+        -1.12,
+        2.75,
+        0
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "yard_torso": [
+    {
+      "id": "power-bay",
+      "position_m": [
+        0,
+        1.1,
+        -0.75
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "left-arm",
+      "position_m": [
+        1.9,
+        2.0,
+        0
+      ],
+      "rotation_deg": [
+        -25,
+        0,
+        8
+      ]
+    },
+    {
+      "id": "right-arm",
+      "position_m": [
+        -1.9,
+        2.0,
+        0
+      ],
+      "rotation_deg": [
+        -25,
+        0,
+        -8
+      ]
+    },
+    {
+      "id": "sensor",
+      "position_m": [
+        1.0,
+        2.6,
+        -0.3
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "front-plate",
+      "position_m": [
+        0,
+        1.3,
+        1.35
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "tank-bay",
+      "position_m": [
+        0,
+        0.15,
+        -0.85
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "lift_upper_arm": [
+    {
+      "id": "elbow",
+      "position_m": [
+        0,
+        -1.08,
+        -0.1
+      ],
+      "rotation_deg": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "lift_forearm": [
+    {
+      "id": "wrist",
+      "position_m": [
+        0,
+        -0.92,
+        0.3
+      ],
+      "rotation_deg": [
+        45,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -18,7 +18,8 @@ try {
       const nodes = [];
       let maps = 0, vertices = 0;
       scene.traverse((o) => {
-        if (o !== scene) nodes.push({ name: o.name, original: o.userData.name ?? null, parent: o.parent === scene ? null : o.parent.name });
+        if (o !== scene) nodes.push({ name: o.name, original: o.userData.name ?? null, parent: o.parent === scene ? null : o.parent.name,
+          material: o.material?.name ?? null, position: o.position.toArray(), quaternion: o.quaternion.toArray(), scale: o.scale.toArray() });
         if (o.isMesh) {
           vertices += o.geometry.attributes.position.count;
           for (const k of ['map', 'normalMap', 'roughnessMap']) if (o.material[k]?.image?.width > 0) maps++;

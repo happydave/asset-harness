@@ -3,7 +3,8 @@
 **Status:** 🟡 rover part catalog in [`parts/`](parts/) (22 **AI-textured** glb + manifest,
 mount-at-origin, metres, modelled Y-up) for Sounding WI 608 — parametric Blender shape + AI PBR surfaces
 (pbr-materials). See [discover.md](discover.md), [catalog](findings/2026-06-24-rover-part-catalog.md)
-+ [surfaces](findings/2026-06-24-part-surfaces.md) findings.
++ [surfaces](findings/2026-06-24-part-surfaces.md) findings. Eleven labour-frame parts for Dust and Steel are in
+[`parts-mech/`](parts-mech/README.md): true-size, untextured, coloured by named surface.
 
 ## Purpose
 
@@ -28,6 +29,8 @@ metal/glossy skins read evenly. (See [motor/battery + solar findings](findings/2
   ([`prototypes/check_parts.py`](prototypes/check_parts.py)).
 - Check the shipped parts against a rebuild, by content
   ([`prototypes/compare_parts.py`](prototypes/compare_parts.py)).
+- Check the labour-frame parts against the game's content, and put together
+  ([`parts-mech/README.md`](parts-mech/README.md#build-and-check)).
 
 ## Licensing
 

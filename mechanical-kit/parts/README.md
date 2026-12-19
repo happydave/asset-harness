@@ -54,7 +54,8 @@ order read from their shipped files (`DISH_STARTS`).
 - **Root:** one root node per file, named after the part's ID: the file name with `-` for `_`, so
   `solar_panel.glb` holds `solar-panel`. This is the ID Dust and Steel's kit catalog gives the part. File names,
   manifest keys and the battery's pieces keep their underscores.
-- **Mounts:** the kit defines none, so no shipped part has a mount node. `blender_parts.py --mounts FILE` adds
+- **Mounts:** this set defines none, so none of its parts has a mount node
+  ([`parts-mech/`](../parts-mech/README.md) has them). `blender_parts.py --mounts FILE` adds
   them from data, keyed by part name, and `blender_texture_parts.py` keeps them:
 
   ```json
@@ -84,7 +85,7 @@ fails, 2 when the parts could not be measured:
 | root | there is one root node, not moved, turned or scaled |
 | bounds | each number is within 0.5 mm of `bounds_m` |
 | pieces | no piece stands apart from the rest: its surface crosses another's, one is inside the other, or a corner of one is within 0.1 mm of the other's surface |
-| texture | the part has maps, each `texture_size` square |
+| texture | the part has maps, each `texture_size` square; or it has none and its `embedded_maps` is `[]` |
 | colour | each piece's colour factor is the `base_color_factor` stated in `subparts`, or white where none is stated |
 
 ## The comparison with a rebuild

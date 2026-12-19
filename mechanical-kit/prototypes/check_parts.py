@@ -64,8 +64,11 @@ def rows(manifest, measured):
         row(part, "pieces", m["groups"] == 1, f"{m['groups']} groups", "1: no piece apart from the others")
 
         size = manifest.get("texture_size")
-        row(part, "texture", m["images"] and all(i == [size, size] for i in m["images"]), m["images"],
-            f"one or more, each {size} px square")
+        if entry.get("embedded_maps") == []:
+            row(part, "texture", not m["images"], m["images"], "none, as embedded_maps states")
+        else:
+            row(part, "texture", m["images"] and all(i == [size, size] for i in m["images"]), m["images"],
+                f"one or more, each {size} px square")
 
         colours = {s["node"]: s.get("base_color_factor", WHITE) for s in entry.get("subparts", [])}
         wrong = {name: factors for name, factors in m["factors"].items()

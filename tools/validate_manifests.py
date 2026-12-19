@@ -33,6 +33,7 @@ MANIFESTS = [
     "rigged-avatars/prototypes/out/corn_manifest.json",
     "rigged-avatars/prototypes/out/popcorn_burst_manifest.json",
     "mechanical-kit/parts/manifest.json",
+    "mechanical-kit/parts-mech/manifest.json",
     # 2D sprite atlases (schema v2, WI 905) — the committed representative samples; the
     # frames/meta blocks Phaser loads are untouched by the catalog keys.
     "2d/findings/samples-2026-06-21-fleet/dwa_ships.json",

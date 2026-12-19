@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Rebuild the kit with its own scripts and compare each shipped part with the result, by content.
 
-  python3 mechanical-kit/prototypes/compare_parts.py [DIR]      # DIR holds the shipped glbs; default parts/
+  python3 mechanical-kit/prototypes/compare_parts.py [DIR]             # DIR holds the shipped glbs; default parts/
+  python3 mechanical-kit/prototypes/compare_parts.py --mech [DIR]      # the labour-frame parts; default parts-mech/
 
 Builds into a temporary folder and only reads DIR. Prints each difference with its part. Exit 0: the parts are what the scripts
 build; 1: a part differs; 2: not run, because DIR is not there or the kit could not be rebuilt. Needs Blender, in the version below
-(MK_BLENDER, default ~/blender-5.2/blender), and the git-ignored maps (MK_MATERIALS, default materials/ here).
+(MK_BLENDER, default ~/blender-5.2/blender), and the git-ignored maps (MK_MATERIALS, default materials/ here). The labour-frame parts have no
+maps and need none. Their mounts come from parts-mech/mounts.json, whatever DIR is.
 """
 import collections
 import hashlib
@@ -160,8 +162,16 @@ def compare(shipped, built, pin=None):
     return out
 
 
-def rebuild(out):
-    """Build and skin the kit under `out`; returns the folder of finished glbs."""
+def check_version(blender, said):
+    """Raises NotRun unless `said`, what `blender --version` printed, names the version that the parts are built with."""
+    version = re.match(r"Blender (\S+)", said)
+    if not version or version[1] != BLENDER_VERSION:
+        raise NotRun(f"needs Blender {BLENDER_VERSION}; {blender} is {version[1] if version else repr(said[:80])}")
+
+
+def rebuild(out, mounts=None):
+    """Build and skin the kit under `out`, or build the labour-frame parts with the mounts in the file `mounts`; returns the folder of
+    finished glbs."""
     blender = os.environ.get("MK_BLENDER") or str(Path.home() / "blender-5.2" / "blender")
     materials = Path(os.environ.get("MK_MATERIALS") or HERE / "materials")
 
@@ -175,34 +185,34 @@ def rebuild(out):
             raise NotRun(f"Blender failed, exit {p.returncode}:\n{(p.stdout + p.stderr)[-1500:]}")
         return p.stdout
 
-    said = run("--version")
-    version = re.match(r"Blender (\S+)", said)
-    if not version or version[1] != BLENDER_VERSION:
-        raise NotRun(f"needs Blender {BLENDER_VERSION}; {blender} is {version[1] if version else repr(said[:80])}")
-    if not materials.is_dir():
+    check_version(blender, run("--version"))
+    if not mounts and not materials.is_dir():
         raise NotRun(f"no maps at {materials}; MK_MATERIALS names their folder")
-    raw, done = Path(out) / "raw", Path(out) / "done"
+    raw, done = Path(out) / "raw", Path(out) / ("raw" if mounts else "done")
     script = ("--background", "--python-exit-code", "1", "--python")
-    run(*script, HERE / "blender_parts.py", "--", "--out", raw, "--cell-size", "0.5")
-    run(*script, HERE / "blender_texture_parts.py", "--", "--in", raw, "--materials", materials, "--out", done)
+    builder = "blender_mech_parts.py" if mounts else "blender_parts.py"
+    run(*script, HERE / builder, "--", "--out", raw, *(("--mounts", mounts) if mounts else ("--cell-size", "0.5")))
+    if not mounts:
+        run(*script, HERE / "blender_texture_parts.py", "--", "--in", raw, "--materials", materials, "--out", done)
     try:
         wanted = set(json.loads((raw / "manifest.json").read_text())["parts"])
     except (OSError, ValueError, LookupError) as e:
-        raise NotRun(f"blender_parts.py left no list of its parts: {e!r}") from e
+        raise NotRun(f"{builder} left no list of its parts: {e!r}") from e
     built = {p.stem for p in done.glob("*.glb")}
     if not built or built != wanted:
         raise NotRun(f"of {len(wanted)} parts built, {len(built)} were finished; not in both: {sorted(built ^ wanted)}")
     return done
 
 
-def check(folder, done):
-    """{part: [(row, what differs)]} over the parts shipped in `folder` or built in `done`."""
+def check(folder, done, pins=None):
+    """{part: [(row, what differs)]} over the parts shipped in `folder` or built in `done`; `pins` defaults to PINNED."""
+    pins = PINNED if pins is None else pins
     shipped, built = ({p.stem: p for p in sorted(Path(d).glob("*.glb"))} for d in (folder, done))
     out = {}
-    for name in sorted(set(shipped) | set(built) | set(PINNED)):
+    for name in sorted(set(shipped) | set(built) | set(pins)):
         if name not in built:
             out[name] = [("files", "the scripts do not build it")] if name in shipped else []
-            if name in PINNED:
+            if name in pins:
                 out[name].append(("pin", "out of date: the scripts do not build this part"))
             continue
         if name not in shipped:
@@ -217,24 +227,27 @@ def check(folder, done):
             rebuilt = read_part(built[name])
         except UNREADABLE as e:
             raise NotRun(f"the rebuilt {name} cannot be read: {e!r}") from e
-        out[name] = compare(part, rebuilt, PINNED.get(name))
+        out[name] = compare(part, rebuilt, pins.get(name))
     return out
 
 
 def main(argv):
-    folder = Path(argv[0]) if argv else HERE.parent / "parts"
+    mech = "--mech" in argv
+    argv = [a for a in argv if a != "--mech"]
+    folder = Path(argv[0]) if argv else HERE.parent / ("parts-mech" if mech else "parts")
+    pins = {} if mech else PINNED
     try:
         if not folder.is_dir():
             raise NotRun(f"no folder at {folder}")
         with tempfile.TemporaryDirectory(prefix="mk-compare-") as t:
-            found = check(folder, rebuild(t))
+            found = check(folder, rebuild(t, HERE.parent / "parts-mech" / "mounts.json") if mech else rebuild(t), pins)
     except (NotRun, OSError) as e:
         print(f"NOT RUN: {e}")
         return 2
     for part, differences in found.items():
         for row, what in differences:
             print(f"FAIL {part} {row}: {what}")
-    for part, pin in PINNED.items():
+    for part, pin in pins.items():
         print(f"PINNED {part}: its UVs are held by digest, not rebuilt: {pin['why']}. "
               f"The file is from {pin['exporter']}; the pin goes when {pin['until']}.")
     failed = sum(map(bool, found.values()))
