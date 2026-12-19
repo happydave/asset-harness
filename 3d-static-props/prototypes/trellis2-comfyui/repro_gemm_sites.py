@@ -246,20 +246,22 @@ def solver_cases(generator, latents=((16, 90, 160), (16, 21, 60, 104), (16, 21, 
 
 
 def conv_cases(generator, sizes=None):
-    """Last layers of the shapes the lanes' VAEs have, on zeros and ones."""
-    side, samples, film = sizes or (2048, 2_880_000, (4, 720, 1280))
-    for label, conv, shape, inner, kernel, out, pad in (
-            ("1x1, 64 to 1", F.conv2d, (side, side), 64, (1, 1), 1, 0),
-            ("3x3, 128 to 3", F.conv2d, (side, side), 128, (3, 3), 3, 1),
-            ("width 7, 128 to 2", F.conv1d, (samples,), 128, (7,), 2, 3),
-            ("3x3x3, 96 to 3", F.conv3d, film, 96, (3, 3, 3), 3, 1)):
+    """Last layers of the shapes the lanes' VAEs have, on zeros and ones. In fp32 the 3-D one at 4 x 720 x 1280 asks for
+    35.6 GiB of workspace, so it is run at a quarter of the size."""
+    side, samples, film, small_film = sizes or (2048, 2_880_000, (4, 720, 1280), (4, 360, 640))
+    for label, conv, shape, inner, kernel, out, pad, dtypes in (
+            ("1x1, 64 to 1", F.conv2d, (side, side), 64, (1, 1), 1, 0, (FP16, FP32)),
+            ("3x3, 128 to 3", F.conv2d, (side, side), 128, (3, 3), 3, 1, (FP16, FP32)),
+            ("width 7, 128 to 2", F.conv1d, (samples,), 128, (7,), 2, 3, (FP16, FP32)),
+            ("3x3x3, 96 to 3", F.conv3d, film, 96, (3, 3, 3), 3, 1, (FP16,)),
+            ("3x3x3, 96 to 3", F.conv3d, small_film, 96, (3, 3, 3), 3, 1, (FP16, FP32))):
         x = torch.randint(0, 2, (1, inner, *shape), generator=generator, dtype=torch.int8)
         w = torch.randint(0, 2, (out, inner, *kernel), generator=generator, dtype=torch.int8)
 
         def call(a, b, conv=conv, pad=pad):
             return by_rows(conv(a, b, padding=pad).movedim(1, -1))
         want = call(x.float(), w.float()).double()
-        for dtype in (FP16, FP32):
+        for dtype in dtypes:
             yield "convolution", f"{label}, {'x'.join(map(str, shape))}", dtype, call, (x.to(dtype), w.to(dtype)), want
 
 
@@ -311,7 +313,7 @@ def cases(generator):
 def small_cases(generator):
     yield from site_cases(generator, {"moge": ((2, 3, 5),), "tokens": (7,), "grid": (4,), "vertices": (9,)})
     yield from solver_cases(generator, ((2, 3, 4),))
-    yield from conv_cases(generator, (8, 50, (2, 5, 6)))
+    yield from conv_cases(generator, (8, 50, (2, 5, 6), (2, 3, 4)))
 
 
 def on_the_cpu():

@@ -145,10 +145,11 @@ with R.Products() as products:
     solver[1][3](*solver[1][4])
 check("and is made as elements x steps @ steps x 1", products.seen == ["mm 24x3 @ 3x1"], products.seen)
 
-convs = list(R.conv_cases(torch.Generator().manual_seed(1), (8, 50, (2, 5, 6))))
-check("eight convolutions, one row per pixel or sample", [c[5].shape for c in convs[::2]]
-      == [(64, 1), (64, 3), (50, 2), (60, 3)] and [c[2] for c in convs] == [R.FP16, R.FP32] * 4)
-check("each is exact on the CPU in fp32", all(torch.equal(c[3](*c[4]).double(), c[5]) for c in convs[1::2]))
+convs = list(R.conv_cases(torch.Generator().manual_seed(1), (8, 50, (2, 5, 6), (2, 3, 4))))
+check("nine convolutions, one row per pixel or sample, the large film in fp16 only", [(tuple(c[5].shape), c[2]) for c in convs]
+      == [(shape, d) for shape in ((64, 1), (64, 3), (50, 2)) for d in (R.FP16, R.FP32)]
+      + [((60, 3), R.FP16), ((24, 3), R.FP16), ((24, 3), R.FP32)])
+check("each is exact on the CPU in fp32", all(torch.equal(c[3](*c[4]).double(), c[5]) for c in convs if c[2] == R.FP32))
 
 with redirect_stdout(io.StringIO()) as out:
     missing = R.table([("a site", ImportError("no module")),
