@@ -7,6 +7,7 @@ import io
 import subprocess
 import sys
 import tempfile
+import types
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -79,6 +80,7 @@ def stopped(what):
     return "nothing"
 
 
+check("the tolerances", R.TOLERANCE == {R.FP16: 1e-2, R.BF16: 1e-2, R.FP32: 1e-4, R.FP64: 1e-10}, R.TOLERANCE)
 check("a CPU result out of tolerance stops the run", stopped(
     lambda: run(lambda x, y: x @ y + 1)).startswith("the CPU is out of tolerance in float32"))
 check("a fill that did not take stops the run", stopped(
@@ -105,6 +107,50 @@ for inference in (False, True):
           products.seen[0] in ("bmm 1x3x3 @ 1x3x20", "bmm 1x20x3 @ 1x3x3") and products.seen[1] == "mm 6x3 @ 3x2"
           and "conv" in products.seen[2] and len(products.seen) == 3, products.seen)
 
+def stand_in(name, **functions):
+    """A module of that name, its parents included, for `from name import ...`."""
+    parts = name.split(".")
+    for i in range(1, len(parts) + 1):
+        whole = ".".join(parts[:i])
+        sys.modules.setdefault(whole, types.ModuleType(whole)).__path__ = []
+        if i > 1:
+            setattr(sys.modules[".".join(parts[:i - 1])], parts[i - 1], sys.modules[whole])
+    vars(sys.modules[name]).update(functions)
+
+
+before = set(sys.modules)
+stand_in("comfy.ldm.moge.geometry", depth_map_to_point_map=lambda d, k: d[..., None])
+stand_in("comfy.ldm.trellis2.model", _coords_to_proj_world=None, _project_points_to_image=lambda p, *_: (p, None),
+         _dense_grid_proj_world=lambda side, *_: torch.zeros(1, 3))
+stand_in("comfy_extras.nodes_mesh_postprocess", _apply_model_transform=lambda v, *_: v)
+sites = [c[:3] for c in R.site_cases(torch.Generator().manual_seed(1))]
+for module in set(sys.modules) - before:
+    del sys.modules[module]
+half, whole_, crate = 524_288, 1_048_576, 13_205_794
+check("the sites' own sizes", sites == [(name, size, R.FP32) for name, size in (
+    *(("moge geometry.py 50", s) for s in ("1 x 512 x 512", "1 x 512 x 1024", "1 x 513 x 1024", "1 x 1024 x 1024", "1 x 1024 x 1025",
+                                          "1 x 1536 x 1536", "1 x 2048 x 2048", "1 x 2049 x 2048", "4 x 1024 x 1024", "4 x 1024 x 1280")),
+    *((f"pixal3d model.py {line}", f"{n} tokens") for n in (44_586, half, half + 1, 884_736, whole_, whole_ + 1, 2 * whole_)
+      for line in (770, 739)),
+    *(("pixal3d model.py 782", f"{n}^3 = {n ** 3}") for n in (16, 64, 81, 101, 102, 128)),
+    *((f"rendermesh nodes_mesh_postprocess.py {line}", f"{n} vertices, {how}") for n in (half, half + 1, whole_, whole_ + 1, crate)
+      for line in (939, 938) for how in ("90 degrees", "tilted")))], sites)
+check("the solvers' latents", [torch.Size(x).numel() for x in R.solver_cases.__defaults__[0]] == [230_400, 2_096_640, 4_838_400])
+real, asked = R.F, []
+
+
+def no_convolution(x, w, padding):
+    asked.append((tuple(x.shape[1:]), tuple(w.shape), padding))
+    return torch.zeros(1, w.shape[0], *([1] * (x.dim() - 2)))
+
+
+R.F = types.SimpleNamespace(conv1d=no_convolution, conv2d=no_convolution, conv3d=no_convolution)
+list(R.conv_cases(torch.Generator().manual_seed(1)))
+R.F = real
+check("the convolutions' own sizes", asked == [
+    ((64, 2048, 2048), (1, 64, 1, 1), 0), ((128, 2048, 2048), (3, 128, 3, 3), 1), ((128, 2_880_000), (2, 128, 7), 3),
+    ((96, 4, 720, 1280), (3, 96, 3, 3, 3), 1), ((96, 4, 360, 640), (3, 96, 3, 3, 3), 1)], asked)
+
 check("the lengths measured", R.LENGTHS == (262_144, 262_145, 524_288, 524_289, 1_048_576, 1_048_577, 1_577_827, 2_097_153,
                                              4_194_305, 13_205_794))
 check("every length runs for the 3x3 and 4x4 products", all(m * 4 <= R.MOST_ELEMENTS for m in R.LENGTHS))
@@ -114,9 +160,21 @@ control = list(R.control_cases(torch.Generator().manual_seed(1)))
 check("the control: 8 outputs, three precisions, at, just above and well above the limit", [c[1:3] for c in control]
       == [(f"linear {m} x 64 -> 8", d) for m in (40, 41, 97) for d in (R.FP16, R.BF16, R.FP32)])
 chunks = list(R.chunk_cases(torch.Generator().manual_seed(1)))
-check("the guard's chunk: five heads at half a chunk, one more, and a whole one, three precisions", [c[1:3] for c in chunks]
-      == [(f"linear {m} x {k} -> {n}", d) for k, n in ((64, 6), (64, 7), (64, 8), (128, 8), (256, 8)) for m in (20, 21, 40)
-          for d in (R.FP16, R.BF16, R.FP32)])
+three = (R.FP16, R.BF16, R.FP32)
+check("the guard's chunk: the layers it wraps and widths between, at half, one more, and a whole one, three precisions",
+      [c[1:3] for c in chunks] == [(f"linear {m} x {k} -> {n}", d) for k, n in (
+          (64, 6), (64, 7), (64, 8), (128, 8), (256, 8), (64, 9), (64, 12), (64, 16), (32, 1024)) for m in (20, 21, 40) for d in three])
+R.MOST_BYTES = 97 * 512 * 2
+wide = list(R.wide_cases(torch.Generator().manual_seed(1)))
+check("the wide layers: at half, at and above the limit, three precisions, those too large left out", [c[1:3] for c in wide]
+      == [(f"linear {m} x {k} -> {n}", d) for k, n in (
+          (128, 512), (512, 128), (256, 1024), (1024, 256), (64, 17), (64, 24), (64, 32), (64, 48), (64, 64),
+          (128, 64), (128, 128)) for m in (21, 40, 41, 97) for d in three if m * max(k, n) * d.itemsize <= R.MOST_BYTES])
+check("each is right on the CPU, in fp32 to the bit", all(
+    R.judge(call(*inputs), want, R.TOLERANCE[d])[0] == 0 and (d != R.FP32 or torch.equal(call(*inputs).double(), want))
+    for _, _, d, call, inputs, want in wide))
+check("--parts picks the parts in the order given", [c[0] for c in R.cases(torch.Generator().manual_seed(1), ["chunk", "sweep", "control"])]
+      == ["guard's chunk"] * 81 + ["control"] * 9)
 found = list(R.sweep_cases(torch.Generator().manual_seed(1)))
 check("the sweep: each inner and width at each length that fits, both ways round, fp64 for 3 by 3 only",
       {c[:3] for c in found} == {
@@ -167,6 +225,15 @@ for extra, code in (((), 1), (("--missing-ok",), 0)):
           done.returncode == code and done.stdout.count("NOT IMPORTED") == 3 and "finished\t3 not imported" in done.stdout,
           (done.returncode, done.stdout[-400:], done.stderr[-400:]))
 
+with tempfile.TemporaryDirectory() as empty:
+    other = subprocess.run([sys.executable, str(HERE / "repro_gemm_sites.py"), "--check", "--site-packages", empty],
+                           cwd=HERE, capture_output=True, text=True)
+check("a torch from outside --site-packages stops the run before any case",
+      other.returncode == 1 and f"not all from {empty}" in other.stderr and "kind\t" not in other.stdout, other)
+
+done = subprocess.run([sys.executable, str(HERE / "repro_gemm_sites.py"), "--parts", "control,swep"], capture_output=True, text=True)
+check("a part that does not exist is refused", done.returncode == 1 and "no such part: swep" in done.stderr, done)
+
 import moge_step as M  # noqa: E402
 
 
@@ -186,6 +253,10 @@ for name, seen_by, wrong in (("right", project, (0, "-", 0)), ("spoilt", spoilt,
     given = M.watch(seen_by, kept, fill=lambda *given: filled.append(given) or True)(depth, k)
     check(f"moge_step: a {name} projection is passed on and judged", filled == [("cpu", 36, torch.float32)] and len(kept) == 1
           and torch.equal(given, kept[0][2]) | (name == "spoilt") and M.verdict(project, *kept[0])[:3] == wrong, kept)
+depth[0, 0, 0] = 1e6
+points = project(depth, k)
+points[0, 1, 1] *= 1.01
+check("moge_step: an error on a near pixel is seen beside a far one", M.verdict(project, depth, k, points)[:3] == (1, 5, 0))
 check("moge_step: a fill that did not take stops it", stopped(
     lambda: M.watch(project, [], fill=lambda *_: False)(depth, k)) == "new tensors do not come from the memory filled with NaN")
 

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Products of many rows by few columns, as ComfyUI's own functions make them, on a GPU against the CPU (WI 3334).
 
-    cd /opt/comfyui && python /opt/lane/repro_gemm_sites.py [--site-packages DIR] [--check] [--missing-ok]
+    cd /opt/comfyui && python /opt/lane/repro_gemm_sites.py [--site-packages DIR] [--check] [--missing-ok] [--parts A,B]
 
-Four parts: the known defect as a control, ComfyUI's own functions, convolutions, and a sweep of lengths, widths and orders
-with a summary. A "row" is one step along the long side, whichever way round the product is. Each call is made twice. Before each, the
+The parts, all run by default: `control`, the known defect; `chunk`, the lengths rocm_gemm_guard makes; `wide`, TRELLIS.2's
+wider layers, which it does not cover; `sites`, ComfyUI's own functions; `solver`; `conv`, convolutions; and `sweep`, lengths,
+widths and orders with a summary. A "row" is one step along the long side, whichever way round the product is. Each call is made twice. Before each, the
 memory the allocator will hand out is filled with NaN, so a result that is never written cannot pass as an older right
 one. A row is wrong when a value is not finite, or is off from the fp64 reference by more than the tolerance times the
 reference's largest value. The same call on the CPU in the same precision must have no wrong row, or the run stops.
@@ -29,6 +30,7 @@ LENGTHS = (LIMIT // 4, LIMIT // 4 + 1, LIMIT // 2, LIMIT // 2 + 1, LIMIT, LIMIT 
            VERTICES)
 INNERS, WIDTHS = (3, 4, 64), (1, 3, 8, 16, 17, 32, 64)
 MOST_ELEMENTS = 135_000_000
+MOST_BYTES = 8 << 30  # one operand of a wide layer
 NAN_BITS = 0x7FFF7FFF  # NaN in fp16, bf16, fp32 and fp64
 FILL_BYTES = 6 << 30
 TOLERANCE = {torch.float16: 1e-2, torch.bfloat16: 1e-2, torch.float32: 1e-4, torch.float64: 1e-10}
@@ -132,10 +134,12 @@ def by_rows(x):
 
 
 def plain(m, k, n, generator):
-    """Whole numbers whose products sum to 256 at most, so every result is exact in every precision."""
+    """Whole numbers. For k of 256 or less the products sum to 256 at most, so every result is exact in every precision; above
+    it bf16 rounds. The reference is exact in fp32 too, which saves half the memory for the widest."""
     low, high = (1, 3) if k <= 64 else (0, 2)
     a, b = whole(m, k, generator, low, high), whole(k, n, generator, low, high)
-    return a, b, a.double() @ b.double()
+    exact = FP64 if k <= 256 else FP32
+    return a, b, (a.to(exact) @ b.to(exact)).double()
 
 
 def control_cases(generator):
@@ -146,12 +150,25 @@ def control_cases(generator):
 
 
 def chunk_cases(generator):
-    """TRELLIS.2's per-voxel heads, at the lengths `rocm_gemm_guard` hands them: 2^20 rows at most."""
-    for k, n in ((64, 6), (64, 7), (64, 8), (128, 8), (256, 8)):
+    """The layers `rocm_gemm_guard` wraps, TRELLIS.2's heads and its first layer, and widths between, at half of 2^20 rows, one
+    more, and 2^20."""
+    for k, n in ((64, 6), (64, 7), (64, 8), (128, 8), (256, 8), (64, 9), (64, 12), (64, 16), (32, 1024)):
         for m in (LIMIT // 2, LIMIT // 2 + 1, LIMIT):
             a, b, want = plain(m, k, n, generator)
             for dtype in (FP16, BF16, FP32):
                 yield "guard's chunk", f"linear {m} x {k} -> {n}", dtype, F.linear, (a.to(dtype), b.T.contiguous().to(dtype)), want
+
+
+def wide_cases(generator):
+    """TRELLIS.2's layers that no guard covers, the two of a ConvNeXt block, and widths between the narrow ones and these. Its
+    sparse convolutions are left out: flexgemm.py splits them by memory, at 155,344 rows or fewer."""
+    for k, n in ((128, 512), (512, 128), (256, 1024), (1024, 256), (64, 17), (64, 24), (64, 32), (64, 48), (64, 64), (128, 64),
+                 (128, 128)):
+        for m in (LIMIT // 2 + 1, LIMIT, LIMIT + 1, ABOVE):
+            a, b, want = plain(m, k, n, generator)
+            for dtype in (FP16, BF16, FP32):
+                if m * max(k, n) * dtype.itemsize <= MOST_BYTES:
+                    yield "wide layer", f"linear {m} x {k} -> {n}", dtype, F.linear, (a.to(dtype), b.T.contiguous().to(dtype)), want
 
 
 def sweep_cases(generator):
@@ -302,12 +319,14 @@ def sweep(found, device, fill=fill_free_memory):
               ",".join(map(str, sorted({r[1] for _, rows in results for r in rows} - {"-"}))) or "none")
 
 
-def cases(generator):
-    yield from control_cases(generator)
-    yield from chunk_cases(generator)
-    yield from site_cases(generator)
-    yield from solver_cases(generator)
-    yield from conv_cases(generator)
+PARTS = {"control": control_cases, "chunk": chunk_cases, "wide": wide_cases, "sites": site_cases, "solver": solver_cases,
+         "conv": conv_cases}
+
+
+def cases(generator, parts):
+    for part in parts:
+        if part != "sweep":
+            yield from PARTS[part](generator)
 
 
 def small_cases(generator):
@@ -356,6 +375,9 @@ def start(script=__file__):
 
 def main():
     args, libraries = start()
+    parts = args[args.index("--parts") + 1].split(",") if "--parts" in args else [*PARTS, "sweep"]
+    if unknown := [part for part in parts if part not in PARTS and part != "sweep"]:
+        sys.exit(f"no such part: {','.join(unknown)}")
     generator = torch.Generator().manual_seed(3334)
     with torch.inference_mode():
         if "--check" in args:
@@ -363,9 +385,10 @@ def main():
             missing = table(small_cases(generator), "cpu")
         else:
             B.say("device", torch.cuda.get_device_name(0))
-            missing = table(cases(generator), "cuda", after_first=lambda: [
+            missing = table(cases(generator, parts), "cuda", after_first=lambda: [
                 B.say("loaded by the first product", path) for path in B.loaded() if path not in libraries])
-            sweep(sweep_cases(generator), "cuda")
+            if "sweep" in parts:
+                sweep(sweep_cases(generator), "cuda")
     B.say("finished", f"{len(missing)} not imported")
     sys.exit(1 if missing and "--missing-ok" not in args else 0)
 
