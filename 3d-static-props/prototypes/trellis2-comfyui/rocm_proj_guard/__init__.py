@@ -6,7 +6,8 @@ voxels into world points and `_project_points_to_image` puts those on the image.
 voxels. A voxel past the limit takes its features from the wrong place in the picture, and often no NaN shows it.
 
 A ComfyUI custom-node package that registers no nodes: at import it replaces both functions with ones that hand the
-original at most 2^19 voxels at a time. Active on HIP builds (`torch.version.hip`) or when ROCM_PROJ_GUARD=1;
+original at most 2^19 voxels at a time. The voxels must come as the first positional argument, as every caller in v0.37.2
+passes them. Active on HIP builds (`torch.version.hip`) or when ROCM_PROJ_GUARD=1;
 ROCM_PROJ_GUARD=0 switches it off. Install by copying this directory into the checkout's `custom_nodes/`.
 
 `_dense_grid_proj_world`, the third such product, is left alone: its one caller asks for 16^3 rows.
@@ -42,7 +43,7 @@ def wanted() -> bool:
 def split_voxels(original, dim, chunk=CHUNK):
     """`original`, given at most `chunk` voxels of its first argument at a time, with each result joined in order."""
     @functools.wraps(original)
-    def call(voxels, *args, **kwargs):
+    def call(voxels, /, *args, **kwargs):
         if voxels.shape[dim] <= chunk:
             return original(voxels, *args, **kwargs)
         parts = [original(piece, *args, **kwargs) for piece in voxels.split(chunk, dim)]

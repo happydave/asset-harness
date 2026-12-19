@@ -106,6 +106,7 @@ def main():
     fake_vae = types.SimpleNamespace(SparseLinear=lambda *a, **k: make_linear(calls))
     check("install replaces SparseLinear", G.install(fake_vae) and fake_vae.SparseLinear is not None)
     factory = fake_vae.SparseLinear
+    check("the guarded factory names its chunk", getattr(fake_vae.SparseLinear, "rocm_gemm_guard", None) == LIMIT)
     check("install is idempotent", G.install(fake_vae) and fake_vae.SparseLinear is factory)
 
     for rows in (LIMIT - 1, LIMIT, LIMIT + 1, 2 * LIMIT, 6 * LIMIT + 7):

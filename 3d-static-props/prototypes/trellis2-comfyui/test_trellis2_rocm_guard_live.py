@@ -47,6 +47,8 @@ from comfy_extras import nodes_trellis2 as T  # noqa: E402
 asyncio.run(nodes.init_extra_nodes(init_custom_nodes=True, init_api_nodes=False))
 guarded = getattr(vae_mod.SparseLinear, "rocm_gemm_guard_original", None) is not None
 print(f"rocm_gemm_guard installed: {guarded}", flush=True)
+print(f"rows in a chunk: {getattr(vae_mod.SparseLinear, 'rocm_gemm_guard', 'not known')}; ConvNeXt blocks guarded: "
+      f"{hasattr(vae_mod.SparseConvNeXtBlock3d, 'rocm_gemm_guard_original')}", flush=True)
 vae = nodes.VAELoader().load_vae("trellis_2_shape_vae_bf16.safetensors")[0]
 samples = torch.load(latent_path, map_location="cpu", weights_only=False)
 failures = []

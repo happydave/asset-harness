@@ -2,6 +2,7 @@
 """Tests for rocm_proj_guard, CPU only, plain `python3 test_rocm_proj_guard.py`, no pytest. Needs torch.
 
 The module is a stand-in whose two functions have the shapes of Pixal3D's, and record the voxels of each call."""
+import importlib
 import logging
 import os
 import sys
@@ -65,8 +66,15 @@ for n, pieces in ((LIMIT - 1, [LIMIT - 1]), (LIMIT, [LIMIT]), (LIMIT + 1, [LIMIT
 half = module([])
 del half._project_points_to_image
 before = half._coords_to_proj_world
-logging.disable(logging.WARNING)
-check("a module without one of them is left as it was", G.install(half) is False and half._coords_to_proj_world is before)
+heard = []
+G._log.warning = lambda text, *values: heard.append(text % values)
+check("a module without one of them is left as it was, with a warning that names it", G.install(half) is False
+      and half._coords_to_proj_world is before and len(heard) == 1 and "_project_points_to_image" in heard[0], heard)
+os.environ["ROCM_PROJ_GUARD"] = "1"
+heard.clear()
+logging.getLogger("rocm_proj_guard").warning = lambda text, *values: heard.append(text % values)
+importlib.reload(G)
+check("loaded where Pixal3D cannot be imported: a warning", len(heard) == 1 and "cannot import" in heard[0], heard)
 
 hip = torch.version.hip
 for flag, build, want in (("0", "7.2", False), ("1", None, True), (None, "7.2", True), (None, None, False)):

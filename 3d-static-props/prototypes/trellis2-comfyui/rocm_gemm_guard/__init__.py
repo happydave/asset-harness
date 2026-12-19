@@ -4,7 +4,7 @@ On torch 2.10.0+rocm7.2.4 / gfx1201 a product of many rows leaves the rows past 
 decoder's per-voxel heads (`SparseLinear(C, 8)`, `SparseLinear(C, 7)`) the limit is 2^20 rows in fp16 and bf16, and 2^19
 in fp32. The heads pass it at a million voxels and the mesh comes out wrong: NaN at fp16, silently different at fp32. A
 chunk of 2^19 rows is right in all three precisions. The ConvNeXt blocks' wider layers (`mlp`, 128 to 512 and back) are
-also wrong past 2^19 and 2^20 rows, but only in fp32.
+also wrong past 2^19 and 2^20 rows in fp32; in fp16 and bf16 they were right at every length run.
 
 A ComfyUI custom-node package that registers no nodes: at import it replaces
 `comfy.ldm.trellis2.vae.SparseLinear` with a factory whose modules apply their forward in row
@@ -62,6 +62,7 @@ def guard_factory(original):
         module.rocm_gemm_guard = CHUNK
         return module
     factory.rocm_gemm_guard_original = original
+    factory.rocm_gemm_guard = CHUNK
     return factory
 
 
@@ -102,15 +103,16 @@ def install(vae_module=None) -> bool:
         _log.warning("rocm_gemm_guard: comfy.ldm.trellis2.vae has no SparseConvNeXtBlock3d; its fp32 layers are not guarded")
     elif getattr(block, "rocm_gemm_guard_original", None) is None:
         vae_module.SparseConvNeXtBlock3d = block_factory(block)
+        _log.info("rocm_gemm_guard: SparseConvNeXtBlock3d's fp32 rows run in %d-row chunks too", CHUNK)
     return True
 
 
 if wanted():
     try:
         installed = install()
-    except ImportError:
+    except ImportError as why:
         installed = False   # imported outside ComfyUI (the unit test); install() is called explicitly there
-        _log.info("rocm_gemm_guard: comfy not importable here; nothing installed")
+        _log.warning("rocm_gemm_guard: cannot import comfy.ldm.trellis2.vae (%s); nothing installed", why)
     if installed:
         _log.info("rocm_gemm_guard: active — TRELLIS.2 SparseLinear layers run in %d-row chunks", CHUNK)
 else:
