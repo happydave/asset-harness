@@ -164,7 +164,8 @@ def chunk_cases(generator):
 
 def wide_cases(generator):
     """The two layers of TRELLIS.2's ConvNeXt blocks, which `rocm_gemm_guard` splits at 2^19 rows in fp32 and 2^21 in
-    fp16 and bf16, and widths between the narrow ones and these. Its sparse convolutions are left out: flexgemm.py splits them by memory, at 155,344 rows or fewer."""
+    fp16 and bf16, and widths between the narrow ones and these. Its sparse convolutions are left out: flexgemm.py splits
+    them by memory, at 155,344 rows or fewer."""
     for k, n in ((128, 512), (512, 128), (256, 1024), (1024, 256), (64, 17), (64, 24), (64, 32), (64, 48), (64, 64), (128, 64),
                  (128, 128)):
         for m in (LIMIT // 2, LIMIT // 2 + 1, LIMIT, LIMIT + 1, ABOVE):
