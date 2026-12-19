@@ -3,14 +3,26 @@
 
 Already installed on ai2. Graph: LoadMoGeModel -> MoGeInference -> MoGePointMapToMesh -> SaveGLB.
 Single-view (camera-facing) geometry — good for terrain/backdrops, not closed objects. Reuses the
-HTTP helpers from run_hunyuan3d.py.
+HTTP helpers from run_hunyuan3d.py. An image of more than 2^19 pixels is refused: see `too_large`.
 """
 import argparse
 from pathlib import Path
 
+from PIL import Image
+
 from run_hunyuan3d import download, queue, upload_image, wait
 
 MODEL = "moge_2_vitl_normal_fp16.safetensors"
+MOST_PIXELS = 524_288
+
+
+def too_large(width: int, height: int) -> str | None:
+    """Why an image of this size cannot be made into a relief, or None."""
+    if width * height > MOST_PIXELS:
+        return (f"{width} x {height} is {width * height} pixels. Past {MOST_PIXELS}, ai2's card leaves the relief's points "
+                "unwritten (3d-static-props/findings/2026-12-19-large-products-in-ai2-lanes.md). Make the image smaller: "
+                "724 x 724 fits.")
+    return None
 
 
 def build_graph(image_name: str, prefix: str) -> dict:
@@ -35,6 +47,9 @@ def main() -> None:
     ap.add_argument("--name", default="moge")
     ap.add_argument("--out", default="outputs")
     args = ap.parse_args()
+    with Image.open(args.image) as image:
+        if why := too_large(*image.size):
+            ap.error(why)
     server = args.server.rstrip("/")
     name = upload_image(server, Path(args.image))
     graph = build_graph(name, f"asset_harness/{args.name}")
