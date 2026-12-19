@@ -84,6 +84,10 @@ instead of 6 s — that flag is worth ~360× on a load, against fp8-vs-fp16's 3�
 check it, don't change it unilaterally. `prototypes/preflight.py` checks it, along with every other
 operational precondition below, and prints the fix for anything that fails — run it first.
 
+**No `uni_pc`, `uni_pc_bh2`, `sa_solver` or `sa_solver_pece` on `ai2`.** Its card gets one of their products wrong at any clip size
+we use, with no error. The two clip scripts refuse them; `--other-card` lifts that for a server that is not on that card. By hand in
+ComfyUI nothing stops them ([findings](../3d-static-props/findings/2026-12-19-large-products-in-ai2-lanes.md)).
+
 Full recipe, VRAM limits, and the clip-chaining technique for longer continuous shots:
 [`skills/prompting-wan-i2v/SKILL.md`](../skills/prompting-wan-i2v/SKILL.md) and
 [findings](findings/2026-08-24-production-sessions.md).

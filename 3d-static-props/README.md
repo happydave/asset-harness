@@ -49,6 +49,9 @@ with textures kept (terrain 2.04M→102k faces). **MoGe put to real use on terra
 canyon concept → MoGe relief → decimated heightmesh. **But** the MoGe terrain mesh is a degenerate
 stretched sliver (deep oblique input → screen-space stretch) — MoGe suits **near/shallow props**
 (the crate), not open terrain.
+*2026-12-19, WI 3334: both MoGe meshes were damaged by a fault of `ai2`'s card, the lower half of each picture, so they do not show
+what MoGe can do on either ([findings](findings/2026-12-19-large-products-in-ai2-lanes.md#the-june-reliefs)). `run_moge.py` now refuses an image above
+524,288 pixels.*
 
 **Heightmap-displacement terrain (2026-06-22, the clean terrain path,
 [findings](findings/2026-06-22-heightmap-displacement-terrain.md)):** Z-Image top-down albedo →

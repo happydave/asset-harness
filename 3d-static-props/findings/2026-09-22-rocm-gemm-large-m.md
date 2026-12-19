@@ -3,6 +3,17 @@
 **WI 1613** · 2026-09-22 · ai2 (R9700, gfx1201, torch `2.10.0+rocm7.2.4`, HIP 7.2.53211) ·
 follows [2026-09-19's WI 1600 findings](../../../../tickets/docs/pending/1600-ah-spike-trellis2-comfyui-core-rocm/spike.md)
 
+> **Corrected 2026-12-19, WI 3334: this rule is for fp16 and bf16 at narrow outputs. In fp32 the limit is lower and width does not
+> save it.** The text below stands as it was written, from fp16 runs and one fp32 length. Measured since, on both torch builds on
+> `ai2`:
+> - **fp32:** wrong from row **524,288 (2^19)** at each output width run from 1 to 64, and at 32 to 1024 and 128 to 512. Right at 524,288 rows.
+> - **fp16 and bf16:** wrong from row 1,048,576 (2^20) at narrow outputs, as below. One wide layer, 512 to 128, was right at 3,145,729 rows and
+>   wrong in its last row at 4,194,305.
+> - The rows past the limit are **not written**: they hold what the memory held, which is why results differed between runs.
+> - The workaround and the guard now use chunks of **2^19** rows, and the guard covers the decoder's wide layers too.
+>
+> Tables, lanes and what was not tested: [the findings of 2026-12-19](2026-12-19-large-products-in-ai2-lanes.md).
+
 ## The finding
 
 `torch.nn.functional.linear(x, w)` on this stack returns wrong, run-to-run non-deterministic

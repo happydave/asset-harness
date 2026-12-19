@@ -56,6 +56,9 @@ own CPU branch. With it, both arms finish on `gtr`. The fallback fired once in e
 `samples-2026-09-23/crate_trellis2_vs_moge.png`: the input; TRELLIS.2 and Pixal3D textured (WI
 1761); MoGe's relief from its own camera; and MoGe's cleaned 22k mesh from the same orbit camera. TripoSR never produced a crate (2026-06-22: blocked at model load), so MoGe is the
 prior lane's only output. The MoGe mesh is a one-camera relief: from any orbit angle it is shards.
+*2026-12-19, WI 3334: that cleaned mesh, the last panel, was also damaged: nearly every point of the picture's lower half is wrong
+([findings](2026-12-19-large-products-in-ai2-lanes.md#the-june-reliefs)). How much of the shards is the damage and how much the single camera is not known. The other
+panels are not touched.*
 
 ## Tools
 

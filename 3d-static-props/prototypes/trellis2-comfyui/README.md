@@ -65,21 +65,23 @@ memory flags are the standing rule for ComfyUI on `ai2` since the wedge of 2026-
 
 ## The ROCm GEMM guard — required on this card
 
-On this stack (torch `2.10.0+rocm7.2.4`, gfx1201) a matmul of more than 2^20 rows against a weight
-with 16 or fewer outputs returns **wrong, non-deterministic results** (WI 1613; findings
-`../../findings/2026-09-22-rocm-gemm-large-m.md`). The shape decoder's per-voxel heads hit that shape
-above a million voxels, which is every decode at 1024 and up: the mesh comes out wrong, with NaN
-at fp16 and silently different at fp32. `rocm_gemm_guard/` is a custom-node package that applies
-every `SparseLinear` in 2^20-row chunks on HIP builds; with it the decode returns the CPU/CUDA
-reference mesh, deterministically, and faster. **Install it into the mounted checkout before
-launching** — the checkout is a bind mount, so the image cannot carry it:
+On this stack (torch `2.10.0+rocm7.2.4`, gfx1201) a matrix product of many rows leaves the rows past a limit **unwritten**, with
+no error (WIs 1613, 3334; [every lane and limit](../../findings/2026-12-19-large-products-in-ai2-lanes.md)). In fp32 the limit is
+2^19 rows (524,288) at each output width run from 1 to 64 and at some wider ones. In fp16 and bf16 it is 2^20 at 16 or fewer outputs,
+and one wide layer, 512 to 128, is wrong in its last row at 2^22 + 1. The shape decoder's per-voxel heads pass it above a million
+voxels, which is every decode at 1024 and up: the mesh comes out wrong, with NaN at fp16 and silently different at fp32.
+`rocm_gemm_guard/` is a custom-node package that applies every `SparseLinear` in chunks of 2^19 rows on HIP builds; with it the
+decode returns the CPU/CUDA reference mesh, deterministically, and faster. It also splits the ConvNeXt blocks' `mlp`, at 2^19 rows
+in fp32 and 2^21 in fp16 and bf16, so the shape decode is right with `--fp32-vae` too; the texture decode was not run in fp32.
+**Install it into the mounted checkout before launching** — the checkout is a bind mount, so the image cannot carry it:
 
 ```
 rocm_gemm_guard/install.sh $PWD/ComfyUI     # copies into ComfyUI/custom_nodes/rocm_gemm_guard/
 ```
 
 The server's log then shows `rocm_gemm_guard: active — TRELLIS.2 SparseLinear layers run in
-1048576-row chunks`. `ROCM_GEMM_GUARD=0` in the container's environment switches it off (the
+524288-row chunks`. **`1048576-row chunks` means an older copy, wrong in fp32.** The v0.34.6 rollback in `~/wi1600` has that copy, so run no
+`--fp32-vae` from it. `ROCM_GEMM_GUARD=0` in the container's environment switches it off (the
 negative control); `=1` forces it on a CUDA build. Gates: `test_rocm_gemm_guard.py` on any host
 with torch (no GPU), and `test_trellis2_rocm_guard_live.py` inside the container, which decodes a
 saved latent twice and requires the reference vertex count on both runs — the count, not "no NaN",
@@ -124,6 +126,18 @@ nohup setsid ./ai2_lane.sh run <TAG> test_rocm_bmm_guard_live.py guarded > <FOLD
 `serve`, `tail` and `down` need the same two variables, or they use `~/wi1767` and the v0.37.2 image. This is for the geometry
 tail: `~/wi1600` has no `rocm_unwrap_guard` either.
 
+## The projection guard: required for Pixal3D on `ai2`
+
+Pixal3D places each voxel on the input picture with two fp32 products, one row per voxel (`comfy/ldm/trellis2/model.py` 739 and 770).
+At target 1536 there can be 884,736 voxels, past this card's fp32 limit of 2^19. The voxels past it take their features from the
+wrong place in the picture, often with no NaN. `rocm_proj_guard/` hands those functions at most 2^19 voxels at a time. Install it like the others:
+`rocm_proj_guard/install.sh $PWD/ComfyUI`. The log shows `rocm_proj_guard: active`. `ROCM_PROJ_GUARD=0` switches it off, `=1`
+forces it on. `test_rocm_proj_guard.py` runs on any host with torch; `test_rocm_proj_guard_live.py guarded|control` runs in the image on the card.
+
+**Two things no guard covers on `ai2`**: MoGe on an image above 524,288 pixels with `force_projection` on, which leaves the lower part of the
+relief wrong, and `RenderMesh` with `model_3d_info`. `run_api_graph.py` submits any graph it is given, these and the refused
+samplers included. The template's MoGe crops to 1024 x 1024 but uses only the field of view, which is solved before the faulty product.
+
 ## On `gtr` (Strix Halo, gfx1151)
 
 The same image builds and runs on `gtr` (WI 1745); the procedure is the tickets runbook
@@ -149,7 +163,7 @@ geometry tail pass there with the GEMM guard, and the gate fails without it on 2
 ([findings](../../findings/2026-12-16-comfyui-v0372-on-ai2.md)). `ai2`'s geometry work runs on v0.37.2, by the
 owner's decision of 2026-12-17, with v0.34.6 kept as the rollback.
 
-The TRELLIS.2 texture tail runs there too, with both guards (WI 3214): the crate in 490 s with a 19,410 MiB VRAM peak,
+The TRELLIS.2 texture tail runs there too, with the GEMM and unwrap guards (WI 3214): the crate in 490 s with a 19,410 MiB VRAM peak,
 a chair in 120 s with 11,174 MiB. Its surfaces were rougher than `gtr`'s, with pitted edges and lumpy small parts
 ([findings](../../findings/2026-12-17-trellis2-texture-tail-on-ai2.md)), until `rocm_bmm_guard` (above). Pixal3D ran
 once on `ai2`, on v0.34.6 (WI 1600); it has not been run there on v0.37.2, nor has multi-view.
@@ -162,7 +176,7 @@ choose ([findings](../../findings/2026-12-19-trellis2-rough-surfaces-on-ai2.md))
 
 The points below are from `gtr`:
 
-- Both guards are still needed and still fit their targets. The decode gate's gtr reference on
+- The GEMM and unwrap guards are still needed there and still fit their targets. The decode gate's gtr reference on
   v0.37.2 is 6,481,978.
 - Converting the shipped templates against v0.37.2 needs `--default MoGeInference.refine_steps`. The
   node gained that widget, and the template predates it.
@@ -294,6 +308,14 @@ WI 3284 added:
   `--site-packages DIR` it runs on the torch in `DIR`, such as `ai2`'s `/opt/comfyui-env`. `test_repro_batched.py` tests it
   on any host with torch.
 - `batch_sizes.py`: the largest batch that some modules hand to a batched product. Runs in the image, with no GPU.
+
+WI 3334 added:
+
+- `repro_gemm_sites.py`: where a long matrix product goes wrong, by precision, width, length and order, and the same for ComfyUI's own
+  functions that make one. `--parts` runs some of it. `test_repro_gemm_sites.py` tests it on any host with torch.
+- `moge_step.py MODEL IMAGE SIDES`: MoGe's real step on the card, each pixel checked against its own ray.
+- `test_rocm_gemm_guard_mlp_live.py guarded|control`: the card test for the guard's `mlp` split, on made-up rows past each limit.
+- `decode_rows.py LATENT RUNS [--guard-off] [--cpu] [--fp32-vae]`: the rows each product of a decode gets, then the vertex count.
 
 WI 1749 added:
 

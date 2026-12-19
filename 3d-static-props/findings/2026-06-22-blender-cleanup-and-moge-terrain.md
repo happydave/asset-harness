@@ -18,6 +18,10 @@ is on `ai2`, my shell is on the workstation. So Blender is driven **over SSH** (
 
 ## Results
 
+> **2026-12-19, WI 3334: both MoGe meshes here were damaged before the cleanup**, the crate and the canyon, and the cleaned copies
+> carry it. `ai2`'s card left the points from pixel 524,288 on unwritten, so the lower half of each picture is off. The cleanup itself is
+> not in question, nor is the terrain made from MoGe's depth ([findings](2026-12-19-large-products-in-ai2-lanes.md#the-june-reliefs)).
+
 ### Blender cleanup — works
 
 | Mesh | In faces | Out faces | Ratio | Size in→out | Textured |

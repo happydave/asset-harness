@@ -4,6 +4,10 @@
 **Track:** 3d-static-props
 **Verdict:** works — clean, controllable terrain mesh; the right tool for terrain (vs MoGe).
 
+> **2026-12-19, WI 3334: the "degenerate stretched sliver" was a damaged mesh.** `ai2`'s card left the lower half of the canyon's points
+> unwritten, so this comparison does not show how MoGe does on a deep landscape. The terrain made here, from MoGe's depth, is not
+> touched ([findings](2026-12-19-large-products-in-ai2-lanes.md#the-june-reliefs)).
+
 ## Goal
 
 After MoGe gave a degenerate stretched sliver on a deep landscape (see

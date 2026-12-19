@@ -43,11 +43,11 @@ places.
 | TRELLIS.2 mesh tail, v0.34.6 rollback | the same two files, byte for byte | fp32 | millions (derived) | **passes the limit, no guard: do not run** |
 | TRELLIS.2 texture tail | `uv_unwrap/parameterize.py` 326 to 338, per chart | fp64 | 128 (the code's bound) | safe |
 | TRELLIS.2 and Pixal3D sampling | attention, 12 heads | bf16 | 24 (derived) | safe |
-| | DINOv3 and MoGe encoders, 16 heads | fp32, fp16 | 16 per image (derived) | safe |
+| | DINOv3 and MoGe encoders, 16 heads | fp16 (corrected, WI 3334: `fp32` was DINOv3's file name) | 16 per image (derived) | safe |
 | | int8 rotation, `comfy_kitchen` | the layer's | none: the HIP kernel makes its input contiguous first. On the fallback path, one per token if the input is not: 44,586 for one crate (recorded) | safe |
 | Pixal3D (run once on `ai2`, v0.34.6, WI 1600) and multi-view (not run there) | `naf.py` 111, 120: 128 x 128 x 4 heads | fp16 | **65,536** (recorded) | safe, with nothing to spare |
 | Mattes: 2d sprites and emoji, character art, TRELLIS.2 | BiRefNet window attention at 1024 | fp16 | 2,904 (recorded) | safe |
-| | the same at 2048 (BiRefNet-HR) | fp16 | about 11,100 (derived) | safe |
+| | the same at 2048 (BiRefNet-HR) | fp16 | corrected, WI 3334: 2,904, as ComfyUI resizes to 1024 for every BiRefNet file | safe |
 | MoGe reliefs (`run_moge.py`) | attention, 16 heads | fp16 | 16 (derived) | safe |
 | Z-Image and its Fun ControlNet: 2d, pbr albedo, mechanical-kit part materials, vfx flames, stills, wi2872, wi1607 | attention, 30 heads | bf16 | 240 (derived) | safe |
 | | Qwen3-4B text encoder, 32 heads | bf16 | 64 (derived) | safe |

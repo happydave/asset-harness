@@ -45,6 +45,10 @@ TripoSR weights are not present.
 
 ## Run 2 — weights installed (2026-06-22)
 
+> **2026-12-19, WI 3334: the mesh below is damaged.** `ai2`'s card left the points from pixel 524,288 on unwritten, so the lower half
+> of the picture is off: 382,600 of 563,686 vertices. The normal render comes from an earlier step and is right
+> ([findings](2026-12-19-large-products-in-ai2-lanes.md#the-june-reliefs)).
+
 - **MoGe ✅** — `run_moge.py` succeeded on the crate. Output: a **textured 2.5D relief mesh**
   (`moge_00001_.glb`, ~25 MB, 1 mesh, **563,686 verts / 1,123,370 tris**, 1 image + 1 material).
   The normal render (`samples-2026-06-22/moge_crate_normal.png`) clearly reconstructs the crate's
