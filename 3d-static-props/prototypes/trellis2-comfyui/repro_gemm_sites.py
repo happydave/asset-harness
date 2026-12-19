@@ -4,8 +4,8 @@
     cd /opt/comfyui && python /opt/lane/repro_gemm_sites.py [--site-packages DIR] [--check] [--missing-ok] [--parts A,B]
 
 The parts, all run by default: `control`, the known defect; `chunk`, the lengths rocm_gemm_guard makes; `wide`, TRELLIS.2's
-wider layers, which it does not cover; `sites`, ComfyUI's own functions; `solver`; `conv`, convolutions; and `sweep`, lengths,
-widths and orders with a summary. A "row" is one step along the long side, whichever way round the product is. Each call is made twice. Before each, the
+wider layers, which it does not cover; `sites`, ComfyUI's own functions; `solver`; `conv`, convolutions; `sweep`, lengths,
+widths and orders with a summary; and `long`, the wider layers past 2^21 rows, in fp16 and bf16. A "row" is one step along the long side, whichever way round the product is. Each call is made twice. Before each, the
 memory the allocator will hand out is filled with NaN, so a result that is never written cannot pass as an older right
 one. A row is wrong when a value is not finite, or is off from the fp64 reference by more than the tolerance times the
 reference's largest value. The same call on the CPU in the same precision must have no wrong row, or the run stops.
@@ -171,6 +171,37 @@ def wide_cases(generator):
                     yield "wide layer", f"linear {m} x {k} -> {n}", dtype, F.linear, (a.to(dtype), b.T.contiguous().to(dtype)), want
 
 
+def long_layers(device, fill=fill_free_memory, block=1 << 16):
+    """The wide layers at lengths whose reference would not fit in memory: one block of rows, repeated. Each block of the
+    result must be the first block's CPU product. Prints wrong rows and the first, for two calls."""
+    generator = torch.Generator().manual_seed(3334)
+    B.say("long", "case", "precision", "wrong rows, call 1", "first wrong, call 1", "wrong rows, call 2", "first wrong, call 2")
+    for k, n in ((128, 512), (512, 128), (256, 1024), (1024, 256)):
+        a, b, want = plain(block, k, n, generator)
+        for m in (2 * LIMIT + 1, 3 * LIMIT + 1, 4 * LIMIT + 1):
+            for dtype in (FP16, BF16):
+                if m * max(k, n) * dtype.itemsize > MOST_BYTES:
+                    B.say("long", f"linear {m} x {k} -> {n}", B.name(dtype), "left out: too large")
+                    continue
+                x = a.to(dtype).to(device).repeat(-(-m // block), 1)[:m].clone()
+                w = b.T.contiguous().to(dtype).to(device)
+                found = []
+                for _ in range(2):
+                    if not fill(device, m * n, dtype):
+                        sys.exit("new tensors do not come from the memory filled with NaN")
+                    got, wrong, first = F.linear(x, w), 0, "-"
+                    for start in range(0, m, block):
+                        piece = got[start:start + block]
+                        bad = judge(piece, want[:len(piece)], TOLERANCE[dtype])
+                        if bad[0] and first == "-":
+                            first = start + bad[1]
+                        wrong += bad[0]
+                    found += [wrong, first]
+                    del got, piece
+                B.say("long", f"linear {m} x {k} -> {n}", B.name(dtype), *found)
+                del x, w
+
+
 def sweep_cases(generator):
     for k in INNERS:
         for n in WIDTHS:
@@ -325,7 +356,7 @@ PARTS = {"control": control_cases, "chunk": chunk_cases, "wide": wide_cases, "si
 
 def cases(generator, parts):
     for part in parts:
-        if part != "sweep":
+        if part in PARTS:
             yield from PARTS[part](generator)
 
 
@@ -375,8 +406,8 @@ def start(script=__file__):
 
 def main():
     args, libraries = start()
-    parts = args[args.index("--parts") + 1].split(",") if "--parts" in args else [*PARTS, "sweep"]
-    if unknown := [part for part in parts if part not in PARTS and part != "sweep"]:
+    parts = args[args.index("--parts") + 1].split(",") if "--parts" in args else [*PARTS, "sweep", "long"]
+    if unknown := [part for part in parts if part not in PARTS and part not in ("sweep", "long")]:
         sys.exit(f"no such part: {','.join(unknown)}")
     generator = torch.Generator().manual_seed(3334)
     with torch.inference_mode():
@@ -389,6 +420,8 @@ def main():
                 B.say("loaded by the first product", path) for path in B.loaded() if path not in libraries])
             if "sweep" in parts:
                 sweep(sweep_cases(generator), "cuda")
+            if "long" in parts:
+                long_layers("cuda")
     B.say("finished", f"{len(missing)} not imported")
     sys.exit(1 if missing and "--missing-ok" not in args else 0)
 

@@ -208,6 +208,30 @@ with redirect_stdout(io.StringIO()) as out:
 check("a length wrong in the second call only is wrong in the summary",
       out.getvalue().splitlines()[-1].split("\t") == ["p", "float32", "-", "6", "none", "0"], out.getvalue())
 
+R.MOST_BYTES = 121 * 1024 * 2
+real, fills = R.F, []
+for spoilt_calls, where in (((), ""), ((1, 2), ", a spoilt row found by its place"), ((2,), ", and in the second call only")):
+    count = [0]
+
+    def linear(x, w):
+        out = x @ w.T
+        count[0] += 1
+        if len(x) == 121 and 2 - count[0] % 2 in spoilt_calls:
+            out[83] = float("nan")
+        return out
+    R.F = types.SimpleNamespace(linear=linear)
+    with redirect_stdout(io.StringIO()) as out:
+        R.long_layers("cpu", fill=lambda *given: fills.append(given[1:]) or True, block=16)
+    lines = [line.split("\t") for line in out.getvalue().splitlines()][1:]
+    result = [x for call in (1, 2) for x in (["1", "83"] if call in spoilt_calls else ["0", "-"])]
+    check(f"the long layers, in two precisions and two calls{where}", lines == [
+        ["long", f"linear {m} x {k} -> {n}", d, *(["left out: too large"] if m * max(k, n) > 121 * 1024
+                                                  else result if m == 121 else ["0", "-"] * 2)]
+        for k, n in ((128, 512), (512, 128), (256, 1024), (1024, 256)) for m in (81, 121, 161) for d in ("float16", "bfloat16")],
+          lines)
+check("the memory is filled before each of their calls", fills[:4] == [(81 * 512, d) for d in (R.FP16, R.FP16, R.BF16, R.BF16)], fills[:4])
+R.F = real
+
 solver = list(R.solver_cases(torch.Generator().manual_seed(1), ((2, 3, 4),)))
 check("the solver's product is one row per element by one column", [c[5].shape for c in solver] == [(24, 1)] * 2)
 with R.Products() as products:
