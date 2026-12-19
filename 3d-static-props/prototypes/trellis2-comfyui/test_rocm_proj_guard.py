@@ -26,7 +26,7 @@ def check(name, cond, detail=""):
 
 
 def module(calls):
-    def world(coords, resolution, mesh_scale):
+    def world(coords, resolution, mesh_scale=1.0):
         calls.append(("world", coords.shape[0], resolution, mesh_scale))
         return coords[:, 1:].float() * mesh_scale / resolution, coords[:, 0].long()
 

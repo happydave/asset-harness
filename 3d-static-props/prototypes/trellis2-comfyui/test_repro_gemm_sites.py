@@ -15,6 +15,7 @@ import torch
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import moge_step as M  # noqa: E402
 import repro_gemm_sites as R  # noqa: E402
 
 FAILS = []
@@ -61,6 +62,8 @@ check("a last row never written shows, as not finite", rows == [(1, 6, 1, "0")] 
 rows, same, _ = run(after_the_first(set_row(4, 5.0)))
 check("a wrong finite row shows, and is not called not finite", [r[:3] for r in rows] == [(1, 4, 0)] * 2 and same, rows)
 check("its error is the largest one", rows[0][3] == "25", rows[0])
+rows, same, _ = run(after_the_first(lambda out, _: out[2::3].fill_(0)))
+check("of two wrong rows, the first is named", [r[:2] for r in rows] == [(2, 2)] * 2, rows)
 rows, same, _ = run(after_the_first(lambda out, n: out[2].fill_(n)))
 check("two calls that differ are said to differ", not same and [r[0] for r in rows] == [1, 1], (rows, same))
 rows, same, _ = run(after_the_first(lambda out, n: out[0].fill_(9) if n == 3 else None))
@@ -77,6 +80,8 @@ def stopped(what):
         what()
     except SystemExit as e:
         return str(e)
+    except Exception as e:
+        return f"not stopped: {e!r}"
     return "nothing"
 
 
@@ -198,6 +203,10 @@ check("the sweep's lines", lines[1:3] == [["p", "5", "float32", "0", "-", "0", "
                                           ["p", "6", "float32", "1", "6", "0", "1", "6", "0", "yes"]], lines)
 check("its summary: longest right, shortest wrong, what is right above that, and where",
       lines[-1] == ["p", "float32", "8", "6", "8", "6"], lines[-1])
+with redirect_stdout(io.StringIO()) as out:
+    R.sweep([("p", 6, torch.float32, after_the_first(lambda out, n: out[0].fill_(9) if n == 3 else None), (a, b), want)], "cpu")
+check("a length wrong in the second call only is wrong in the summary",
+      out.getvalue().splitlines()[-1].split("\t") == ["p", "float32", "-", "6", "none", "0"], out.getvalue())
 
 solver = list(R.solver_cases(torch.Generator().manual_seed(1), ((2, 3, 4),)))
 check("the solver's product is one row per element by one column", [c[5].shape for c in solver] == [(24, 1)] * 2)
@@ -235,8 +244,6 @@ check("a torch from outside --site-packages stops the run before any case",
 
 done = subprocess.run([sys.executable, str(HERE / "repro_gemm_sites.py"), "--parts", "control,swep"], capture_output=True, text=True)
 check("a part that does not exist is refused", done.returncode == 1 and "no such part: swep" in done.stderr, done)
-
-import moge_step as M  # noqa: E402
 
 
 def project(depth, k):
