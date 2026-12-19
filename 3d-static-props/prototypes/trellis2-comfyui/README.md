@@ -93,8 +93,9 @@ line prints the settings it ran with.
 
 ## The batched-product guard: required for the mesh tail on `ai2`
 
-On the same card and torch, a single-precision batched matrix product (`torch.bmm`, and `einsum` through it) of more than
-65,536 matrices writes the first 65,536 results and leaves the rest as the memory held them (WI 3278). ComfyUI's
+On the same card, an fp16, bf16 or fp32 batched matrix product (`torch.bmm`, and `einsum` through it) of more than 65,536
+matrices writes the first 65,536 results and leaves the rest as the memory held them (WIs 3278, 3284;
+[every lane checked](../../findings/2026-12-19-batched-products-in-ai2-lanes.md)). ComfyUI's
 `DecimateMesh` prices every edge collapse with one such product over millions of edges, so most costs are wrong, the wrong
 edges collapse, and the surface comes out pitted. Nothing fails and the triangle count is right.
 
@@ -105,6 +106,18 @@ active`. `ROCM_BMM_GUARD=0` switches it off, `=1` forces it on. `test_rocm_bmm_g
 
 **It does not make two options safe on `ai2`**: `RemeshMesh` with `qef` on, and `DecimateMesh` with `placement_mode` `qem`.
 Both also call a batched solve, which raised a HIP error above 65,536 matrices there. The lane's graphs use neither.
+
+**The v0.34.6 rollback in `~/wi1600` has no `rocm_bmm_guard`: do not run a mesh tail from it on `ai2`.** It makes the same
+product and gives the same pitted surface. If the rollback is ever needed, leave `~/wi1600/ComfyUI` as it is and mount a guarded
+copy in its place. The two guarded files are the same in both versions, but the guard has not been run on v0.34.6, so run its live
+check first. On `ai2`, under a claim, from a folder holding this directory's files and `preflight.sh`:
+
+```
+mkdir -p <FOLDER>/{input,output,runs}; date -d '<CLAIM END> -0700' +%s > <FOLDER>/UNTIL
+cp -a ~/wi1600/ComfyUI <FOLDER>/ComfyUI
+rocm_bmm_guard/install.sh <FOLDER>/ComfyUI      # the copy brings rocm_gemm_guard with it
+LANE_ROOT=<FOLDER> LANE_IMAGE=localhost/wi1600-comfyui:0.34.6 ./ai2_lane.sh run <TAG> test_rocm_bmm_guard_live.py guarded
+```
 
 ## On `gtr` (Strix Halo, gfx1151)
 
@@ -269,6 +282,13 @@ WI 3278 added:
   mesh on the GPU or the CPU, scores the result, and tabulates where batched products go wrong.
 - `sampler_probe.py`: runs a graph's sampling with no server, saves the shape latent or the raw mesh, and repeats the
   model's calls on the CPU to compare them.
+
+WI 3284 added:
+
+- `repro_batched.py`: where `torch.bmm` goes wrong, by precision, shape and batch. It needs torch and no other file. With
+  `--site-packages DIR` it runs on the torch in `DIR`, such as `ai2`'s `/opt/comfyui-env`. `test_repro_batched.py` tests it
+  on any host with torch.
+- `batch_sizes.py`: the largest batch that some modules hand to a batched product. Runs in the image, with no GPU.
 
 WI 1749 added:
 

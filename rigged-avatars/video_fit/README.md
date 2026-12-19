@@ -25,6 +25,9 @@ the clean lanes.
 - A venv over `/opt/comfyui-env`'s torch 2.10+rocm7.0, plus `iopath`, `dm-tree` and `einshape`.
 - PyTorch3D at `3d749749`, built in place with HIP (`setup.py build_ext --inplace`).
 - tapnet at `ceedd60b`.
+- **On `ai2`'s card keep frames x tracks at or below 65,536.** `fit.py` projects the tracks with one batched product, and that card
+  leaves the results past the first 65,536 unwritten, with no error
+  ([findings](../../3d-static-props/findings/2026-12-19-batched-products-in-ai2-lanes.md)). The spike's 49 x 400 is 19,600.
 - `body.py` imports `pytorch3d._C` before torch first uses the GPU: imported later, the HIP kernels fault on launch.
 - The working folder on `ai2` was removed without copying back the run records, the input stills, the graphs or the server launch line, so WI 2834 could not replay a run exactly. A spike's close-out on `ai2` copies all of them back to `ai` first, failed runs included (the container runbook's step 7; owner, 2026-11-30).
 

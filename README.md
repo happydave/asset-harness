@@ -69,6 +69,10 @@ Legend: ⚪ not started · 🟡 in progress · 🟢 repeatable harness exists
   recovery steps, when the probe fails. It never kills or force-removes a container: past its time limit it leaves the
   probe and names it, and it refuses to replace an old container that is still running. A launcher sources it, or runs
   behind it as a wrapper.
+- **Before a lane or a new ComfyUI version runs on `ai2`, check its batched matrix products against 65,536.** Past that many
+  matrices the R9700 leaves the results unwritten, with no error, in fp16, bf16 and fp32. ComfyUI's Bernini nodes pass it and are not
+  safe there. The lanes already checked, and how to check one, are in
+  [the findings](3d-static-props/findings/2026-12-19-batched-products-in-ai2-lanes.md).
 - **Prompt a model? Read its skill first.** Per-model prompting/usage guides live in
   [`skills/`](skills/) — one per model we drive (Wan2.2 i2v, Z-Image, ACE-Step 1.5, …), capturing the
   wording, settings, and traps already paid for. Add a skill when a new model is validated in-repo.
