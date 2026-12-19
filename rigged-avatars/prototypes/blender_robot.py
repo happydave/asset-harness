@@ -54,10 +54,10 @@ def assign(o, m):
 
 # ---- primitives (authored at world position; Z-up) -------------------------
 def box(name, sx, sy, sz, loc, m):
-    """A box centred on loc with edges sx/2, sy/2, sz/2: a size-1 cube scaled by half each argument."""
+    """A box centred on loc with edges sx, sy, sz."""
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
     o = bpy.context.active_object; o.name = name
-    o.scale = (sx / 2, sy / 2, sz / 2)
+    o.scale = (sx, sy, sz)
     bpy.ops.object.transform_apply(scale=True)          # apply scale before export
     assign(o, m); return o
 
@@ -122,23 +122,23 @@ def build_parts(arm):
     body, dark, accent = M_body(), M_dark(), M_accent()
     parts = []  # (obj, bone)
     # centre column
-    parts.append((box("pelvis", 0.30, 0.20, 0.16, (0, 0, 0.95), body), "hips"))
-    parts.append((box("torso",  0.36, 0.24, 0.34, (0, 0, 1.28), body), "chest"))
+    parts.append((box("pelvis", 0.15, 0.10, 0.08, (0, 0, 0.95), body), "hips"))
+    parts.append((box("torso",  0.18, 0.12, 0.17, (0, 0, 1.28), body), "chest"))
     parts.append((cyl("neck_m", 0.05, 0.10, (0, 0, 1.50), dark), "neck"))
-    parts.append((box("head_m", 0.26, 0.26, 0.26, (0, 0, 1.66), body), "head"))
-    parts.append((box("eye.L", 0.05, 0.03, 0.05, (0.06, 0.13, 1.69), accent), "head"))
-    parts.append((box("eye.R", 0.05, 0.03, 0.05, (-0.06, 0.13, 1.69), accent), "head"))
+    parts.append((box("head_m", 0.13, 0.13, 0.13, (0, 0, 1.66), body), "head"))
+    parts.append((box("eye.L", 0.025, 0.015, 0.025, (0.06, 0.13, 1.69), accent), "head"))
+    parts.append((box("eye.R", 0.025, 0.015, 0.025, (-0.06, 0.13, 1.69), accent), "head"))
     parts.append((cyl("antenna", 0.012, 0.14, (0, 0, 1.87), dark), "head"))
     parts.append((sphere("antenna_tip", 0.03, (0, 0, 1.95), accent), "head"))
     # limbs (both sides)
     for s, suf in ((1, "L"), (-1, "R")):
-        parts.append((box(f"shoulder_m.{suf}", 0.14, 0.16, 0.16, (0.16 * s, 0, 1.45), dark), f"shoulder.{suf}"))
+        parts.append((box(f"shoulder_m.{suf}", 0.07, 0.08, 0.08, (0.16 * s, 0, 1.45), dark), f"shoulder.{suf}"))
         parts.append((cyl(f"upper_arm_m.{suf}", 0.050, 0.30, (0.22 * s, 0, 1.30), dark), f"upper_arm.{suf}"))
         parts.append((cyl(f"forearm_m.{suf}", 0.042, 0.25, (0.22 * s, 0, 1.025), dark), f"forearm.{suf}"))
-        parts.append((box(f"hand_m.{suf}", 0.08, 0.07, 0.13, (0.22 * s, 0, 0.83), body), f"hand.{suf}"))
+        parts.append((box(f"hand_m.{suf}", 0.04, 0.035, 0.065, (0.22 * s, 0, 0.83), body), f"hand.{suf}"))
         parts.append((cyl(f"thigh_m.{suf}", 0.065, 0.42, (0.11 * s, 0, 0.71), dark), f"thigh.{suf}"))
         parts.append((cyl(f"shin_m.{suf}", 0.055, 0.41, (0.11 * s, 0, 0.295), dark), f"shin.{suf}"))
-        parts.append((box(f"foot_m.{suf}", 0.13, 0.26, 0.09, (0.11 * s, 0.05, 0.05), body), f"foot.{suf}"))
+        parts.append((box(f"foot_m.{suf}", 0.065, 0.13, 0.045, (0.11 * s, 0.05, 0.05), body), f"foot.{suf}"))
     for obj, bone in parts:
         parent_to_bone(obj, arm, bone)
     return [(o.name, b) for o, b in parts]

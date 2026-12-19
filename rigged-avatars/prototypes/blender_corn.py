@@ -55,9 +55,10 @@ def join(objs):
     return bpy.context.active_object
 
 def box(name, sx, sy, sz, loc, m):
+    """A box centred on loc with edges sx, sy, sz."""
     bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
     o = bpy.context.active_object; o.name = name
-    o.scale = (sx / 2, sy / 2, sz / 2); bpy.ops.object.transform_apply(scale=True)
+    o.scale = (sx, sy, sz); bpy.ops.object.transform_apply(scale=True)
     assign(o, m); return o
 
 def cyl(name, r, h, loc, m):
@@ -143,11 +144,11 @@ def build_cob(m_yellow):
     o = join([body] + ker); o.name = "cob"; assign(o, m_yellow); return o
 
 # ---- head variants (all parented to the "head" bone; all carry a face) -----
-def add_face(objs, eye, ez, ey=0.15, r=0.030, sw=0.11):
+def add_face(objs, eye, ez, ey=0.15, r=0.030, sw=0.055):
     def eyeball(x):
         o = lowsphere(r, (x, ey, ez + 0.03)); o.name = "eye"; assign(o, eye); return o
     objs += [eyeball(0.062), eyeball(-0.062),
-             box("smile", sw, 0.02, 0.025, (0, ey + 0.005, ez - 0.07), eye)]
+             box("smile", sw, 0.01, 0.0125, (0, ey + 0.005, ez - 0.07), eye)]
 
 def build_head(variant, yellow, husk, cream, eye):
     """Return a list of head-part objects for `variant`. Head bone spans z 1.00..1.30."""
@@ -162,10 +163,10 @@ def build_head(variant, yellow, husk, cream, eye):
         nose = lowsphere(0.028, (0, 0.155, 1.13)); nose.name = "nose"; assign(nose, cream); objs.append(nose)
         hair = M_hair()
         for x in (-0.09, -0.03, 0.03, 0.09):
-            s = box(f"hair_{x}", 0.035, 0.11, 0.05, (x, -0.05, 1.29), hair)
+            s = box(f"hair_{x}", 0.0175, 0.055, 0.025, (x, -0.05, 1.29), hair)
             s.rotation_euler = (math.radians(-28), 0, 0); bpy.ops.object.transform_apply(rotation=True)
             objs.append(s)
-        add_face(objs, eye, 1.16, ey=0.145, r=0.025, sw=0.085)
+        add_face(objs, eye, 1.16, ey=0.145, r=0.025, sw=0.0425)
     elif variant == "kernel":                       # head IS one big corn kernel (tooth shape)
         body = cone("kernel_body", 0.05, 0.17, 0.20, (0, 0, 1.10), yellow)
         cap = lowsphere(0.17, (0, 0, 1.20)); cap.scale = (1, 1, 0.62)
@@ -187,7 +188,7 @@ def build_head(variant, yellow, husk, cream, eye):
             axis = Vector((-math.sin(a), math.cos(a), 0))
             lf.rotation_euler = Matrix.Rotation(math.radians(20), 4, axis).to_euler()
             bpy.ops.object.transform_apply(rotation=True); objs.append(lf)
-        add_face(objs, eye, 1.14, ey=0.115, r=0.026, sw=0.09)
+        add_face(objs, eye, 1.14, ey=0.115, r=0.026, sw=0.045)
     else:
         raise ValueError(f"unknown head variant: {variant}")
     return objs
@@ -195,7 +196,7 @@ def build_head(variant, yellow, husk, cream, eye):
 def build_corn_parts(arm, head_variant="classic"):
     yellow, husk, cream, eye = M_corn(), M_husk(), M_cream(), M_eye()
     parts = []
-    parts.append((box("pelvis", 0.16, 0.14, 0.10, (0, 0, 0.58), yellow), "hips"))
+    parts.append((box("pelvis", 0.08, 0.07, 0.05, (0, 0, 0.58), yellow), "hips"))
     parts.append((build_cob(yellow), "spine"))
     # husk leaves splaying up around the neck
     for c in range(3):
@@ -214,10 +215,10 @@ def build_corn_parts(arm, head_variant="classic"):
     for s, suf in ((1, "L"), (-1, "R")):
         parts.append((cyl(f"upper_arm_m.{suf}", 0.040, 0.18, (0.16 * s, 0, 0.81), husk), f"upper_arm.{suf}"))
         parts.append((cyl(f"forearm_m.{suf}", 0.035, 0.14, (0.16 * s, 0, 0.65), husk), f"forearm.{suf}"))
-        parts.append((box(f"hand_m.{suf}", 0.06, 0.05, 0.06, (0.16 * s, 0, 0.54), cream), f"hand.{suf}"))
+        parts.append((box(f"hand_m.{suf}", 0.03, 0.025, 0.03, (0.16 * s, 0, 0.54), cream), f"hand.{suf}"))
         parts.append((cyl(f"thigh_m.{suf}", 0.050, 0.21, (0.09 * s, 0, 0.445), husk), f"thigh.{suf}"))
         parts.append((cyl(f"shin_m.{suf}", 0.045, 0.25, (0.09 * s, 0, 0.215), husk), f"shin.{suf}"))
-        parts.append((box(f"foot_m.{suf}", 0.11, 0.20, 0.07, (0.09 * s, 0.04, 0.04), husk), f"foot.{suf}"))
+        parts.append((box(f"foot_m.{suf}", 0.055, 0.10, 0.035, (0.09 * s, 0.04, 0.04), husk), f"foot.{suf}"))
     for obj, bone in parts:
         parent_to_bone(obj, arm, bone)
     return [(o.name, b) for o, b in parts]

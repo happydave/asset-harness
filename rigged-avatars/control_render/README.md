@@ -58,8 +58,7 @@ reeve release ai2 --wi <WI>
   robot faces +Y, so its `.L` bones (at +X) are its anatomical right.
 
 `tables/robot.json` is the robot of WI 882 (`prototypes/out/robot.glb`, clips `walk` and `idle`). Its head mesh is
-0.13 m across, half what `blender_robot.py`'s `box()` arguments suggest, so the nose and ears sit on the faces measured
-on the imported GLB.
+0.13 m across, and the nose and ears sit on the faces measured on the imported GLB.
 
 ## Fun-Control acceptance
 

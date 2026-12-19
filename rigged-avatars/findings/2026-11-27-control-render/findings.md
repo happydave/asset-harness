@@ -62,6 +62,7 @@ normals and a key-colour mannequin, in Clamor's eight dimetric directions (WI 27
 - **What failed or surprised:**
   - The robot's head mesh is half the size `blender_robot.py`'s `box()` arguments suggest (0.13 m), and its eye boxes
     stand 0.06 m proud of the face. The first table floated the nose and ears off the head; the depth check caught it.
+    (Since 2026-12-19 the script's arguments are the sizes built; the mesh is the same.)
   - Cycles' camera space in the vector-transform node runs +Z into the scene. The normal pass sets its sign from the rule
     that seen surfaces face the camera.
 
