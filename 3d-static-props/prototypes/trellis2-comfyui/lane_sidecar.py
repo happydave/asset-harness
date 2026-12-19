@@ -26,7 +26,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DEFAULT_CONTRACTS = HERE.parents[2] / "contracts"
 MODEL_SUFFIXES = (".safetensors", ".pth", ".pt", ".ckpt", ".gguf", ".bin")
-CUSTOM_NODES = ("rocm_gemm_guard", "rocm_unwrap_guard", "mem_probe")
+CUSTOM_NODES = ("rocm_gemm_guard", "rocm_unwrap_guard", "rocm_bmm_guard", "rocm_proj_guard", "mem_probe")
 SALT = "trellis2-comfyui-lane-sidecar/1"
 LANE = "trellis2-comfyui"
 

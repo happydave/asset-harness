@@ -15,6 +15,7 @@ sys.path.insert(0, str(HERE))
 import lane_sidecar as S  # noqa: E402
 
 FAILS = []
+GUARDS = ("rocm_gemm_guard", "rocm_unwrap_guard", "rocm_bmm_guard", "rocm_proj_guard")
 DINO = "clip_vision/dino_v3_L_naf_fp32.safetensors"
 TABLE = json.loads((HERE / "lane_licences.json").read_text())
 
@@ -54,9 +55,10 @@ def tree(root: Path, extra_files=()):
     (checkout / ".git").mkdir(parents=True)
     (checkout / ".git" / "HEAD").write_text("8fed37813848259fbdd2548ae3cd9f14df7fd68b\n")
     (checkout / "comfyui_version.py").write_text('__version__ = "0.34.6"\n')
-    guard = checkout / "custom_nodes" / "rocm_unwrap_guard"
-    guard.mkdir(parents=True)
-    (guard / "__init__.py").write_text("# guard\n")
+    for name in GUARDS:
+        guard = checkout / "custom_nodes" / name
+        guard.mkdir(parents=True)
+        (guard / "__init__.py").write_text("# guard\n")
     glb = root / "asset.glb"
     glb.write_bytes(b"glTF-stand-in")
     return models, checkout, glb
@@ -99,7 +101,8 @@ def main():
               and "background_removal/birefnet.safetensors" in deps, sorted(deps))
         check("a model the graph does not load is not a dependency",
               "geometry_estimation/moge_2_vitl_normal_fp16.safetensors" not in deps, sorted(deps))
-        check("an installed guard is a dependency", "custom_nodes/rocm_unwrap_guard/__init__.py" in deps, sorted(deps))
+        for name in GUARDS:
+            check(f"{name}, installed, is a dependency", f"custom_nodes/{name}/__init__.py" in deps, sorted(deps))
         check("the ComfyUI version and commit are recorded",
               pv["recipe"]["generator_version"] == "ComfyUI v0.34.6 (8fed37813848259fbdd2548ae3cd9f14df7fd68b)",
               pv["recipe"]["generator_version"])
