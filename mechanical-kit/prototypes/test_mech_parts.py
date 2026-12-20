@@ -3,7 +3,8 @@
 
   python3 mechanical-kit/prototypes/test_mech_parts.py [--game DIR]
 
-DIR is a checkout of Dust and Steel, whose content and style the set is tested against; default `dust-and-steel` beside this repository's main clone.
+DIR is a checkout of Dust and Steel, whose content and style the set is tested against; default the one that MK_GAME names, or else
+`dust-and-steel` beside this repository's main clone.
 Needs what test_part_nodes.py needs, and those two files (exit 2 without them). Faults go into copies, never into parts-mech/.
 """
 import copy
