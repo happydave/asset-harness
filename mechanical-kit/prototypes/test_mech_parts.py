@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """The labour-frame parts' checks: check_mech_content.py, check_mech_fit.py, compare_parts.py --mech, and check_parts.py on this set.
 
-  python3 mechanical-kit/prototypes/test_mech_parts.py
+  python3 mechanical-kit/prototypes/test_mech_parts.py [--game DIR]
 
-Needs what test_part_nodes.py needs, and Dust and Steel's content and style (exit 2 without them). Faults go into copies, never into parts-mech/.
+DIR is a checkout of Dust and Steel, whose content and style the set is tested against; default `dust-and-steel` beside this repository's main clone.
+Needs what test_part_nodes.py needs, and those two files (exit 2 without them). Faults go into copies, never into parts-mech/.
 """
 import copy
 import functools
@@ -384,8 +385,8 @@ def test_fit_rows():
     case("2.1 mm inside", ["depth"], "tank-bay", depth=0.0021)
     case("2.1 mm inside a part that is not its neighbour", ["depth"], None, depth=0.0021)
     case("two parts that share no joint may be apart", [], None, gap=0.05)
-    for gap, ok in ((0.0488, False), (0.0492, True), (0.0508, True), (0.0512, False)):
-        case(f"a plate {gap * 1000:.1f} mm off{' passes' if ok else ''}", [] if ok else ["open joint"], "front-plate", gap=gap)
+    for gap, ok in ((0.0019, True), (0.0021, False)):
+        case(f"a plate {gap * 1000:.1f} mm off{' passes' if ok else ''}", [] if ok else ["joint"], "front-plate", gap=gap)
     for side in ("left-arm", "right-arm"):
         case(f"{side} as the content forces it passes", [], side, **shoulder)
         case(f"{side} 2.1 mm off at the nearest", ["open joint"], side, **{**shoulder, "gap": 0.0021})
@@ -399,23 +400,23 @@ def test_fit_rows():
         data = copy.deepcopy(data)
         edit(data)
         return data
-    turn = changed(mounts, lambda m: next(x for x in m["yard_torso"] if x["id"] == "front-plate")["rotation_deg"].__setitem__(0, 1))
+    turn = changed(mounts, lambda m: next(x for x in m["yard_torso"] if x["id"] == "left-arm")["rotation_deg"].__setitem__(1, 1))
     wide = changed(manifest, lambda m: m["parts"]["yard_torso"]["extent_m"]["max_m"].__setitem__(2, 1.35))
-    case("the plate's mount turned is out of date", ["open joint"], "front-plate", mounts=turn, gap=0.05)
-    case("another extent of the torso is out of date", ["open joint"], "front-plate", manifest=wide, gap=0.05)
+    case("an arm's mount turned is out of date", ["open joint"], "left-arm", mounts=turn, **shoulder)
+    case("another extent of the torso is out of date", ["open joint"], "left-arm", manifest=wide, **shoulder)
     check("fit rows: depth is measured at points 20 mm apart", fit_check.SAMPLE_M == 0.02)
 
 
 def test_fit(tmp):
     test_fit_rows()
     raise_by = lambda by: positions(lambda x, y, z: (x, y + by, z))
-    plate_mount = lambda m: next(x for x in m["yard_torso"] if x["id"] == "front-plate")["position_m"].__setitem__(2, 1.30)
+    plate_mount = lambda m: next(x for x in m["yard_torso"] if x["id"] == "front-plate")["position_m"].__setitem__(2, 1.305)
     arm_mount = lambda m: next(x for x in m["yard_torso"] if x["id"] == "left-arm")["position_m"].__setitem__(0, 1.91)
     to = lambda axis, v: lambda n: n["translation"].__setitem__(axis, v)
     both = ("company frame", "torso with bin and plate")
     at = lambda pair, row, where=both: {(f"{a}: {pair}", row) for a in where}
     arms = ("yard_torso and lift_upper_arm at left-arm", "yard_torso and lift_upper_arm at right-arm")
-    plate = at("yard_torso and front_plate", "open joint", both[1:])
+    plate = at("yard_torso and front_plate", "joint", both[1:])
 
     def short_bearing(x, y, z):
         return (math.copysign(abs(x) - 0.005, x) if abs(x) > 1.45 else x, y, z)
@@ -439,14 +440,14 @@ def test_fit(tmp):
         "a plate 5 mm further out": (1, plate, lambda f: rewrite(f / "front_plate.glb", positions(lambda x, y, z: (x, y, z + 0.005)))),
         "a shoulder bearing 5 mm short": (1, {w for a in arms for row in ("open joint", "gap at 1.80 m", "gap at 1.68 m", "gap at 1.50 m") for w in at(a, row)},
                                           lambda f: rewrite(f / "yard_torso.glb", positions(short_bearing, "alloy"))),
-        "the plate's mount moved in the glb alone": (1, {("yard_torso", "mounts")} | plate,
-                                                     lambda f: rewrite(f / "yard_torso.glb", node("mount:front-plate", to(1, 1.30)))),
-        "the plate's mount moved everywhere is an expectation out of date": (1, plate, lambda f: (
-            rewrite(f / "yard_torso.glb", node("mount:front-plate", to(1, 1.30))), set_json(f, "mounts.json", plate_mount))),
+        "the plate's mount moved out in the glb alone": (1, {("yard_torso", "mounts")} | plate,
+                                                         lambda f: rewrite(f / "yard_torso.glb", node("mount:front-plate", to(1, 1.305)))),
+        "the plate's mount moved out everywhere leaves the plate apart": (1, plate, lambda f: (
+            rewrite(f / "yard_torso.glb", node("mount:front-plate", to(1, 1.305))), set_json(f, "mounts.json", plate_mount))),
         "the arm's mount moved everywhere is an expectation out of date": (1, at(arms[0], "open joint"), lambda f: (
             rewrite(f / "yard_torso.glb", node("mount:left-arm", to(0, 1.91))), set_json(f, "mounts.json", arm_mount))),
-        "an extent that moved is an expectation out of date": (1, plate, lambda f: set_json(
-            f, "manifest.json", lambda m: m["parts"]["front_plate"]["extent_m"]["max_m"].__setitem__(2, 0.13))),
+        "an extent that moved is an expectation out of date": (1, at(arms[0], "open joint") | at(arms[1], "open joint"), lambda f: set_json(
+            f, "manifest.json", lambda m: m["parts"]["lift_upper_arm"]["extent_m"]["max_m"].__setitem__(2, 0.36))),
         "a part with a face missing is not run": (2, set(), lambda f: rewrite(f / "fuel_tank.glb", triangles("paint", lambda ts: ts[1:]))),
         "a part missing is not run": (2, set(), lambda f: (f / "ammo_bin.glb").unlink()),
         "no mounts.json is not run": (2, set(), lambda f: (f / "mounts.json").unlink()),
@@ -465,7 +466,7 @@ def test_fit(tmp):
 
     code, failed, log = run("check_mech_fit.py")
     check("fit: the set passes, exit 0", code == 0 and "2 assemblies, 22 pairs, 65 rows, 0 failed" in log, log[-1500:])
-    check("fit: the plate's gap is printed", "yard_torso and front_plate, mount front-plate: 50.00 mm apart" in log, log[-3000:])
+    check("fit: the plate touches the torso", re.search(r"yard_torso and front_plate, mount front-plate: [01]\.\d\d mm apart", log), log[-3000:])
     check("fit: a shoulder's gaps, depth and points are printed", re.search(
         r"yard_torso and lift_upper_arm at left-arm, mount left-arm: \S+ mm apart, \S+ mm at 1.8 m, \S+ mm at 1.68 m, \S+ mm at 1.5 m, \S+ mm inside \(\d+ points\)", log), log[-3000:])
     code, _, log = run("check_mech_fit.py", MK_BLENDER=str(tmp / "no-blender"))
@@ -588,7 +589,12 @@ def test_readers(tmp):
         check(f"readers: GLTFLoader puts the mounts of {name} where the content has them", set(wanted) == set(placed) and not off, str(off or sorted(placed)))
 
 
-def main():
+def main(argv):
+    if argv:
+        if len(argv) != 2 or argv[0] != "--game":
+            print("NOT RUN: takes --game and a folder, or nothing")
+            return 2
+        os.environ["MK_GAME"] = str(Path(argv[1]).resolve())
     game = content_check.game_folder() / "content"
     try:
         content, style = content_check.read_json(game / "core.json"), content_check.read_json(game / "style" / "anchor.json")
@@ -605,4 +611,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

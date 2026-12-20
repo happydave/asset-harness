@@ -4,8 +4,8 @@
   python3 mechanical-kit/prototypes/check_mech_fit.py [DIR]      # DIR holds the glbs, manifest.json and mounts.json; default parts-mech/
 
 Measures the company frame, and the same torso with the bin in the tank's place and the plate on. Parts at a joint are within JOINT_M of each
-other, and no part is more than JOINT_M inside another. Two joints stay open because the game's content gives them no way to close: OPEN holds their gaps,
-with the mount and extents that each was worked out from. Exit 0: every row passes; 1: a row fails; 2: not run. Needs Blender
+other, and no part is more than JOINT_M inside another. The shoulders stay open because the game's content gives them no way to close: OPEN holds their
+gaps, with the mount and extents that each was worked out from. Exit 0: every row passes; 1: a row fails; 2: not run. Needs Blender
 in compare_parts.py's version (MK_BLENDER, default ~/blender-5.2/blender), and no file of the game.
 """
 import json
@@ -19,7 +19,7 @@ from compare_parts import NotRun, check_version
 
 HERE = Path(__file__).resolve().parent
 JOINT_M = 0.002
-GAP_TOL = 0.001     # metres either way, on the plate's gap
+GAP_TOL = 0.001     # metres that a shoulder's gap may fall short
 FAR = 99.0          # what the Blender half gives for two parts with no pieces near each other
 SAMPLE_M = 0.02     # the widest spacing of the points that depth is measured at
 
@@ -34,12 +34,9 @@ ASSEMBLIES = {"company frame": COMPANY_FRAME, "torso with bin and plate": ARMOUR
 
 TORSO = {"min_m": [-1.5, 0, -1.3], "max_m": [1.5, 2.6, 1.3]}
 UPPER_ARM = {"min_m": [-0.4, -1.33, -0.42], "max_m": [0.4, 0, 0.35]}
-# Metres. The plate's mount is 1.35 forward and the torso ends at 1.30. The arm's inner face, 0.4 from its middle, leans 8 degrees away from the
-# torso's side at x 1.5, so the gap along x widens below height 1.97.
+# Metres. The arm's inner face, 0.4 from its middle, leans 8 degrees away from the torso's side at x 1.5, so the gap along x widens below height 1.97.
 SHOULDER = {"gap_at": {1.80: 0.0242, 1.68: 0.0410, 1.50: 0.0663}, "child": ("lift_upper_arm", UPPER_ARM)}
 OPEN = {
-    "front-plate": {"gap": 0.05, "mount": {"position_m": [0, 1.3, 1.35], "rotation_deg": [0, 0, 0]},
-                    "child": ("front_plate", {"min_m": [-1.2, -1.0, 0], "max_m": [1.2, 1.0, 0.12]})},
     "left-arm": {**SHOULDER, "mount": {"position_m": [1.9, 2.0, 0], "rotation_deg": [-25, 0, 8]}},
     "right-arm": {**SHOULDER, "mount": {"position_m": [-1.9, 2.0, 0], "rotation_deg": [-25, 0, -8]}},
 }
@@ -70,9 +67,6 @@ def rows(measured, mounts, manifest):
                 out.append((where, "joint", p["gap"] <= JOINT_M, round(p["gap"], 5), f"{JOINT_M} m apart"))
             elif not expectation(mount, mounts, manifest):
                 out.append((where, "open joint", False, "expectation out of date", "the mount and extents that OPEN states"))
-            elif "gap" in OPEN[mount]:
-                want = OPEN[mount]["gap"]
-                out.append((where, "open joint", abs(p["gap"] - want) <= GAP_TOL, round(p["gap"], 5), f"{want} +/- {GAP_TOL} m"))
             else:
                 out.append((where, "open joint", p["gap"] <= JOINT_M, round(p["gap"], 5), f"{JOINT_M} m at the nearest"))
                 for height, want in OPEN[mount]["gap_at"].items():
@@ -85,7 +79,7 @@ def rows(measured, mounts, manifest):
 def measure(folder, mounts):
     blender = os.environ.get("MK_BLENDER") or str(Path.home() / "blender-5.2" / "blender")
     job = {"folder": str(folder), "assemblies": ASSEMBLIES, "mounts": mounts, "sample_m": SAMPLE_M,
-           "heights": {m: list(w["gap_at"]) for m, w in OPEN.items() if "gap_at" in w}}
+           "heights": {m: list(w["gap_at"]) for m, w in OPEN.items()}}
     with tempfile.TemporaryDirectory(prefix="mk-fit-") as t:
         given, out = Path(t) / "job.json", Path(t) / "measured.json"
         given.write_text(json.dumps(job))

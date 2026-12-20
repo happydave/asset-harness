@@ -3,13 +3,14 @@
 
   python3 mechanical-kit/prototypes/check_mech_content.py [DIR] [--content core.json] [--style anchor.json] [--write-mounts]
 
-DIR holds the glbs, manifest.json and mounts.json; default parts-mech/. The game's files default to the `dust-and-steel` checkout beside this
-repository's main clone. `--write-mounts` writes DIR/mounts.json from the content and checks nothing. Exit 0: every row passes; 1: a row
+DIR holds the glbs, manifest.json and mounts.json; default parts-mech/. The game's files default to the checkout that MK_GAME names, or else to
+`dust-and-steel` beside this repository's main clone. `--write-mounts` writes DIR/mounts.json from the content and checks nothing. Exit 0: every row passes; 1: a row
 fails; 2: not run, because a file of the game or the set cannot be read.
 """
 import collections
 import json
 import math
+import os
 import struct
 import subprocess
 import sys
@@ -37,7 +38,9 @@ class NotRun(Exception):
 
 
 def game_folder():
-    """The game's checkout beside the main clone, from a worktree too."""
+    """The checkout that MK_GAME names, or the one beside the main clone, from a worktree too."""
+    if named := os.environ.get("MK_GAME"):
+        return Path(named)
     git = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True, text=True)
     clone = Path(git.stdout.strip()).parent if git.returncode == 0 else HERE.parents[1]
     return clone.parent / "dust-and-steel"

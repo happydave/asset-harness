@@ -23,7 +23,8 @@ python3 prototypes/test_mech_parts.py            # the tests of all four on this
 
 The build writes every glb and the whole manifest, with no field to set by hand. Copy them here from the temporary folder.
 
-The game's files are read from a `dust-and-steel` checkout beside this repository; `--content` and `--style` name others. Without them
+The game's files are read from a `dust-and-steel` checkout beside this repository, or from the one that `MK_GAME` names; `--content` and `--style`
+name single files, and `test_mech_parts.py --game DIR` a checkout. Without them
 `check_mech_content.py` prints `NOT RUN` and exits 2, and the other three checks still run.
 
 When the game's content moves a mount, run `check_mech_content.py --write-mounts`, which writes `mounts.json` from the content, and rebuild. A part's
@@ -43,16 +44,13 @@ When the game's content moves a mount, run `check_mech_content.py --write-mounts
 - **`strider_leg`, `lift_upper_arm` and `lift_forearm` serve either side,** so their joint faces are the same left and right. The game does
   not mirror them. The company's frame carries no tool on its right forearm, whose jaws are bare.
 
-## Two joints that stay open
+## The joint that stays open
 
-The game's content leaves no way to close these, so `check_mech_fit.py` holds them to the gaps that the content forces. At every other joint
-the two parts come within 2 mm, and no part is more than 2 mm inside another.
+The game's content leaves no way to close the shoulder, left or right, so `check_mech_fit.py` holds it to the gap that the content forces. The arm's mount
+leans it 8 degrees, so the gap between arm and torso grows downward: 24, 41 and 66 mm at 1.80, 1.68 and 1.50 m above the torso's base. They
+come within 1.4 mm at the top. At every other joint the two parts come within 2 mm, and no part is more than 2 mm inside another.
 
-- **Front plate:** its mount is 1.35 m forward and the torso's extent ends at 1.30 m, which leaves 5 cm.
-- **Shoulders:** the arm's mount leans it 8 degrees, so the gap between arm and torso grows downward: 24, 41 and 66 mm at 1.80, 1.68 and
-  1.50 m above the torso's base. They come within 1.4 mm at the top.
-
-When the content moves one of these mounts or extents, the check fails with `expectation out of date`: work the gap out anew in `OPEN`.
+When the content moves an arm's mount or one of the two extents, the check fails with `expectation out of date`: work the gap out anew in `OPEN`.
 
 ## Size
 
