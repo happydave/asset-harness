@@ -74,6 +74,17 @@ for error, wrong in ((0.9e-4, 0), (1.1e-4, 1)):
     got[3, 0] += error * float(want.max())
     check(f"{error} of the largest value: {wrong} wrong rows in fp32", R.judge(got, want, R.TOLERANCE[torch.float32])[0] == wrong)
 
+got = torch.rand(23, 3, generator=torch.Generator().manual_seed(1))
+truth = got.double()
+got[4, 1], got[11, 2], got[12, 0], got[22, 0] = 9, float("nan"), float("-inf"), 2
+for at_once in (1, 3, 12, 15, 33, 36, 69, 1000):
+    check(f"judged {at_once} values at a time, the verdict on the whole is the same",
+          R.judge(got, truth, 1e-4, at_once) == (4, 4, 2, f"{float(9 - truth[4, 1]):.3g}"), R.judge(got, truth, 1e-4, at_once))
+check("the tolerance is a share of the whole reference's largest value, whichever sign and block it is in", all(
+    R.judge(torch.tensor([[1.5], [1.0], [x]]), torch.tensor([[1.0], [1.0], [x]]).double(), 1e-2, n)[0] == (abs(x) < 50)
+    for x in (-100.0, 100.0, 2.0, -2.0) for n in (1, 2, 3)))
+check("nothing finite gives no largest error", R.judge(torch.full((4, 2), float("nan")), torch.ones(4, 2).double(), 1e-4, 2) == (4, 0, 4, "-"))
+
 
 def stopped(what):
     try:

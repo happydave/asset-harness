@@ -35,6 +35,7 @@ MOST_ELEMENTS = 135_000_000
 MOST_BYTES = 5 << 30  # one operand or result of a wide layer; it must fit in FILL_BYTES
 NAN_BITS = 0x7FFF7FFF  # NaN in fp16, bf16, fp32 and fp64
 FILL_BYTES = 6 << 30
+JUDGED_AT_ONCE = 1 << 26
 TOLERANCE = {torch.float16: 1e-2, torch.bfloat16: 1e-2, torch.float32: 1e-4, torch.float64: 1e-10}
 FP16, BF16, FP32, FP64 = torch.float16, torch.bfloat16, torch.float32, torch.float64
 
@@ -91,17 +92,30 @@ def fill_free_memory(device, elements, dtype):
     return bool(torch.empty(elements, dtype=dtype, device=device).cpu().isnan().all())
 
 
-def judge(got, want, tolerance):
-    """Wrong rows, the first wrong row, rows with a value that is not finite, and the largest finite error."""
-    got = got.detach().cpu().double()
+def judge(got, want, tolerance, at_once=JUDGED_AT_ONCE):
+    """Wrong rows, the first wrong row, rows with a value that is not finite, and the largest finite error.
+
+    Works through `at_once` values at a time: the fp64 copies of a whole wide layer would take tens of GiB."""
+    got = got.detach().cpu()
     if got.shape != want.shape:
         sys.exit(f"result is {tuple(got.shape)}, reference is {tuple(want.shape)}")
-    off = (got - want).abs()
-    lost = ~torch.isfinite(got)
-    wrong = (lost | ~(off <= tolerance * want.abs().max())).any(1)
-    finite = off[~lost]
-    return (int(wrong.sum()), int(wrong.nonzero()[0]) if wrong.any() else "-", int(lost.any(1).sum()),
-            f"{float(finite.max()):.3g}" if finite.numel() else "-")
+    low, high = torch.aminmax(want)
+    allowed = tolerance * torch.maximum(-low, high)
+    wrong, first, not_finite, largest = 0, "-", 0, None
+    step = max(1, at_once // want.shape[1])
+    for start in range(0, len(want), step):
+        piece = got[start:start + step].double()
+        off = (piece - want[start:start + step]).abs()
+        lost = ~torch.isfinite(piece)
+        bad = (lost | ~(off <= allowed)).any(1)
+        if first == "-" and bad.any():
+            first = start + int(bad.nonzero()[0])
+        wrong += int(bad.sum())
+        not_finite += int(lost.any(1).sum())
+        if not lost.all():
+            most = float(off[~lost].max())
+            largest = most if largest is None else max(largest, most)
+    return wrong, first, not_finite, "-" if largest is None else f"{largest:.3g}"
 
 
 def measure(call, inputs, want, dtype, device, fill=fill_free_memory):
