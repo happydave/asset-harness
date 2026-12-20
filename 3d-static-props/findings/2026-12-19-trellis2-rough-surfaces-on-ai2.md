@@ -55,7 +55,8 @@ raised a HIP error above 65,536 matrices there (seen once). The guard does not c
 ## What these runs do not show
 
 - **Whether `gtr`'s own remesh and decimation make a smoother mesh** from the same sample. They were not given one of `ai2`'s.
-- **Whether `gtr` has the wrong product too.** It was not tested there (WI 3284).
+- **Whether `gtr` has the wrong product too.** Not tested then. WI 3363 tested it on 2026-12-20: it does not
+  ([the batched-product finding](2026-12-19-batched-products-in-ai2-lanes.md)).
 - **What makes one sample smoother than another.** It does not follow the raw vertex count.
 - **That the sampling on `ai2` is right throughout.** The model calls that were compared with 32-bit ones on the CPU were as close
   as the CPU's own rounding. The steps between them were not compared.

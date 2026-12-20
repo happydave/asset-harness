@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-19 · **Work item:** WI 3284 (tickets) · **Host:** `ai2`, R9700 (gfx1201), kernel 7.0.0-44 ·
 **Builds:** torch 2.10.0+rocm7.2.4 in the images, 2.10.0+rocm7.0 in `/opt/comfyui-env` ·
-**Evidence:** tickets `docs/pending/3284-ah-ai2-batched-products-other-lanes/`
+**Evidence:** tickets `docs/pending/3284-ah-ai2-batched-products-other-lanes/`; for `gtr`, `docs/pending/3363-ah-gtr-matrix-fault-test/evidence/`
 
 ## Verdicts
 
@@ -12,6 +12,8 @@
 - **One lane in use passes the limit, and it is guarded:** the TRELLIS.2 mesh tail on ComfyUI v0.37.2 (`rocm_bmm_guard`, WI 3278).
 - **Two lanes must not run on `ai2` as they are:** the v0.34.6 rollback's mesh tail, which has no such guard, and `video_fit` with
   more than 65,536 frames x tracks. Their READMEs say so.
+- **`gtr` (gfx1151) does not have this fault** (WI 3363, 2026-12-20): each cell that ran was right, on both torch builds there, one of them the same
+  version as `ai2`'s images. Its lanes need no guard for batches.
 - **The other lanes stay below it.** The closest is Pixal3D's feature upsampler, at exactly 65,536, which is right.
 
 ## The limit, measured
@@ -27,7 +29,12 @@ holding 0.5 beforehand: past index 65,535 each result still held it.
 Shapes, as rows x inner x columns: 1x4x1, 1x4x4, 3x3x1, 3x3x3, 4x4x4, 1x16x16, 1x32x32, 1x64x64, 64x64x64, 1x64x81, 1x81x64.
 Cells above 2^29 elements were skipped, and the logs name each one.
 
-**`gtr` (gfx1151) has no row.** A run there needs the owner's permission, which had not been given.
+**On `gtr`** (Radeon 8060S, gfx1151; WI 3363, 2026-12-20) the same script ran twice on each of two builds: torch 2.10.0+rocm7.2.4, in the TRELLIS.2
+lane's image, and 2.13.0+rocm10.0.0, in the ComfyUI service's. The four tables are the same:
+
+| Precision | Right up to a batch of | First wrong batch | Shapes |
+|---|---|---|---|
+| fp16, bf16, fp32, fp64 | the largest that ran: the sizes in the fp64 row above | none | 11 of 11 |
 
 ## The lanes
 
@@ -83,7 +90,7 @@ The Bernini nodes, in v0.34.6 and v0.37.2, reach an fp32 product with one matrix
 
 ## What this does not show
 
-- **`gtr`.**
+- **`gtr` past those sizes**, and its other torch builds.
 - **Which library stops at 65,536.** The logs list what was loaded, not what served the call.
 - **Linear layers, one by one.** A linear layer on a non-contiguous input is also a batch, over the leading dimensions. The sites near
   the limit were recorded at run time; the rest were judged from the code.
