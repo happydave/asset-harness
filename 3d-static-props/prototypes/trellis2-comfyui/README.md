@@ -142,6 +142,8 @@ samplers included. The template's MoGe crops to 1024 x 1024 but uses only the fi
 
 The same image builds and runs on `gtr` (WI 1745); the procedure is the tickets runbook
 `docs/projects/asset-harness/runbooks/gtr-trellis2-container.md`. Differences from `ai2`:
+- Neither of `ai2`'s wrong products happens on `gtr`: long products and batches of more than 65,536 were right on both of its torch builds
+  (WI 3363; the two findings of 2026-12-19). The guards stay installed and change nothing there.
 - no `--disable-mmap`, which doubles resident memory on a unified-memory host;
 - no `ROCR_VISIBLE_DEVICES`, because there is one GPU;
 - memory is read from GTT with `gtt_sample.sh`, not from `rocm-smi`.
