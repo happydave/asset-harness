@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-19 · **Work item:** WI 3334 (tickets) · **Host:** `ai2`, R9700 (gfx1201), kernel 7.0.0-44 ·
 **Builds:** torch 2.10.0+rocm7.2.4 in the images, 2.10.0+rocm7.0 in `/opt/comfyui-env` ·
-**Evidence:** tickets `docs/pending/3334-ah-ai2-gemm-defect-unguarded-sites/evidence/`
+**Evidence:** tickets `docs/pending/3334-ah-ai2-gemm-defect-unguarded-sites/evidence/`; for `gtr`, `docs/pending/3363-ah-gtr-matrix-fault-test/evidence/`
 
 2^19 is 524,288 and 2^20 is 1,048,576. A "row" is one step along a product's long side.
 
@@ -15,6 +15,8 @@
 - **The three sites the work item named are all wrong past 524,288 rows.** One damaged output we had made: the MoGe reliefs of June.
 - **Two guards, two refusals.** `rocm_gemm_guard` now uses chunks of 524,288 rows, and covers the decoder's wide layers too. `rocm_proj_guard` is new, for Pixal3D.
   `run_moge.py` refuses an image above 524,288 pixels, and the clip scripts refuse four samplers.
+- **`gtr` (gfx1151) does not have this fault** (WI 3363, 2026-12-20). Every product, site and convolution below was right there, on both of its torch
+  builds, to the longest length run. Its lanes need no guard for long products; the TRELLIS.2 lane keeps `rocm_gemm_guard`, which changes nothing there.
 - **No lane runs a model in fp32 unless told to**, so no model's own layers pass the fp32 limit by default.
 
 ## The limit, measured
@@ -41,6 +43,25 @@ an fp64 result from the CPU.
 | fp64 | 3 to 3 | 1,048,576 | 1,048,577 | 1,048,576 | 13,205,794 |
 | fp64 | 3 to 3, turned round: few rows by many columns | 13,205,794 | none | none | 13,205,794 |
 <!-- end of limits -->
+
+**On `gtr`** (Radeon 8060S, gfx1151; WI 3363, 2026-12-20) the same probe ran twice on each of two builds: torch 2.10.0+rocm7.2.4, in the TRELLIS.2 lane's
+image with v0.37.2's ComfyUI, and 2.13.0+rocm10.0.0, in the ComfyUI service's image with its v0.46.3. Each run went part by part (`--parts`). No call was
+wrong in any of them, and the two builds reached the same lengths:
+
+| Precision | Inner size to output width | Wrong from | Longest run |
+|---|---|---|---|
+| fp32 | 64 to 6, 7, 9, 12, 16; 128 to 8; 256 to 8; 32 to 1024 | none | 1,048,576 |
+| fp32 | 64 to 8, 17, 24, 32, 48, 64; 128 to 64, 128, 512; 512 to 128 | none | 1,577,827 |
+| fp32 | 256 to 1024; 1024 to 256 | none | 1,048,577 |
+| fp32 | 3, 4 and 64 to 1 through 64, both ways round | none | 2,097,153 to 13,205,794 |
+| fp16 and bf16 | 64 to 6, 7, 9, 12, 16; 128 to 8; 256 to 8; 32 to 1024 | none | 1,048,576 |
+| fp16 and bf16 | 64 to 8, 17, 24, 32, 48, 64; 128 to 64, 128 | none | 1,577,827 |
+| fp16 and bf16 | 256 to 1024; 1024 to 256 | none | 2,097,153 |
+| fp16 and bf16 | 128 to 512; 512 to 128 | none | 4,194,305 |
+| fp64 | 3 to 3, both ways round | none | 13,205,794 |
+
+The sites below and the convolutions were right there too, at every size in their table. The probe now judges a result in blocks of rows, so that it fits
+beside `gtr`'s serving tenants, which share the GPU's memory; the verdicts are the same as before.
 
 **Do not read this as "below 2^20 is safe".** The limit depends on precision and shape, and only the shapes above were tried. Not all of the
 wide layers fit one rule: 256 to 1024 in fp32 left every row from 524,288 unwritten at 1,048,576 rows, and only the last row at 1,048,577.
@@ -149,7 +170,7 @@ Nothing was remade or replaced. That is the owner's decision.
 
 ## What this does not show
 
-- **`gtr`.** Nothing ran there.
+- **`gtr` past the lengths above**, and its other torch builds.
 - **The flow model at its ceiling.** 1,769,472 rows of bf16 is past 1,048,576. The wide layers in the table were right at 2,097,153 rows in bf16, but
   the flow model's own widths were not run, nor the int8 kernel.
 - **The texture decoder in fp32.** No texture latent is saved. It is built from the same two classes.
