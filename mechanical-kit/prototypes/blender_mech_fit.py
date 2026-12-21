@@ -186,6 +186,16 @@ for assembly, tree in job["assemblies"].items():
             wedge = {str(h): gap_along_x(torso, arm, h, side, frame) for h in job["heights"][mount]}
         pairs.append({"a": la, "b": lb, "mount": mount, "gap": gap if gap < math.inf else 99.0, "depth": depth, "samples": samples, "gap_at": wedge})
     result["pairs"][assembly] = pairs
+    if assembly in job.get("grip", {}):
+        # The pads are found in the forearm's own frame, by the x that each piece spans; placed pieces keep the order of the part's.
+        names = [name for _, name, *_ in walk(tree)]
+        tool, arm = placed[names.index(job["grip"][assembly])][1], placed[names.index("lift_forearm")][1]
+        least, most = job["pad_x"]
+        grip = {}
+        for side in (1, -1):
+            pads = [arm[k] for k, (points, _) in enumerate(part("lift_forearm")[0]) if all(least <= p.x * side <= most for p in points)]
+            grip["+x" if side > 0 else "-x"] = {"pads": len(pads), "gap": min((apart(a, b) for a in pads for b in tool), default=99.0)}
+        result.setdefault("grip", {})[assembly] = grip
 
 for name in sorted(loaded):
     held, want, off = loaded[name][1], {m["id"]: m for m in job["mounts"].get(name, [])}, []

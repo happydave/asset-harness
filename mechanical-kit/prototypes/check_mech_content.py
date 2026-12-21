@@ -21,7 +21,8 @@ from name_part_roots import read_glb
 
 HERE = Path(__file__).resolve().parent
 PARTS = ("strider_hips", "strider_leg", "yard_torso", "cell_pack", "lift_upper_arm", "lift_forearm", "cutter_head", "sensor_mast", "front_plate",
-         "fuel_tank", "ammo_bin")
+         "fuel_tank", "ammo_bin", "breaker_saw", "parting_torch", "survey_dish", "strider_hips_left", "strider_hips_right", "yard_torso_left",
+         "yard_torso_middle", "yard_torso_right", "strider_leg_stump")
 POSITION_TOL = 1e-5     # metres: positions are stored in 32 bits
 ANGLE_TOL = 0.001       # degrees
 COLOUR_TOL = 1e-4       # linear
@@ -30,6 +31,24 @@ BYTES = (6_000, 91_000)
 SURFACES = (2, 5)
 FLUSH = 2e-4            # metres: two surfaces nearer than this, facing the same way, flicker
 PAINT = "company-yellow"    # the colour of `paint` on the player's frame
+CUT_MARGIN = 0.008      # metres: a chunk's caps and slabs lie within 5 mm of its cuts
+SECTION_TOL = 1e-4      # metres, of a surface's section's whole length
+# The torso's pieces that span it from side to side, which its middle chunk leaves out, as the game's does: the cross-beam behind the power
+# bay, and the two rails the cells stand on.
+TORSO_SPANS = (((-1.061, 2.269, -1.291), (1.061, 2.411, -1.129)), ((-1.061, 1.049, -1.241), (1.061, 1.101, -1.099)),
+               ((-1.001, 0.959, -0.401), (1.001, 1.101, -0.279)))
+STUMP_SLANT = tuple(v / math.hypot(0, 0.45, 0.89) for v in (0, 0.45, 0.89))
+# Each chunk and the stump: the part it is cut from; its planes, each a unit normal toward what it keeps and the plane's offset along it;
+# the boxes of its parent that it leaves out; and whether all of its own shape is its parent's. The stump's torn plates and hanging lines
+# are its own.
+CUTS = {
+    "strider_hips_left": ("strider_hips", (((1, 0, 0), 0.0),), (), True),
+    "strider_hips_right": ("strider_hips", (((-1, 0, 0), 0.0),), (), True),
+    "yard_torso_left": ("yard_torso", (((1, 0, 0), 0.6),), (), True),
+    "yard_torso_middle": ("yard_torso", (((1, 0, 0), -0.6), ((-1, 0, 0), -0.6)), TORSO_SPANS, True),
+    "yard_torso_right": ("yard_torso", (((-1, 0, 0), 0.6),), (), True),
+    "strider_leg_stump": ("strider_leg", ((STUMP_SLANT, STUMP_SLANT[1] * -0.7 + STUMP_SLANT[2] * -0.45), ((0, 1, 0), -1.6)), (), False),
+}
 UNREADABLE = (OSError, ValueError, LookupError, TypeError, AttributeError, struct.error)
 
 
@@ -244,6 +263,97 @@ def flush_faces(meshes):
     return found
 
 
+def section(meshes, plane, others=(), boxes=()):
+    """({surface: m}, [m]): the length of the lines in which a plane meets each surface's triangles, on the kept side of the other planes
+    by more than the margin, and the length that triangles lying wholly inside each box add. A triangulation of a flat face does not
+    change it, so a chunk and its parent compare."""
+    (n, d), out, held = plane, collections.Counter(), [0.0] * len(boxes)
+    for m in meshes:
+        for t in m["triangles"]:
+            ps = [m["points"][i] for i in t]
+            ds = [dot(n, p) - d for p in ps]
+            ends = [[x + (y - x) * a / (a - b) for x, y in zip(p, q)]
+                    for p, a, q, b in zip(ps, ds, ps[1:] + ps[:1], ds[1:] + ds[:1]) if (a < 0) != (b < 0)]
+            if len(ends) != 2:
+                continue
+            for other, e in others:
+                a, b = (dot(other, p) - e - CUT_MARGIN for p in ends)
+                if a < 0 and b < 0:
+                    break
+                if (a < 0) != (b < 0):
+                    ends[0 if a < 0 else 1] = [x + (y - x) * a / (a - b) for x, y in zip(*ends)]
+            else:
+                box = next((k for k, (low, high) in enumerate(boxes) if all(all(a <= v <= b for a, v, b in zip(low, p, high)) for p in ps)), None)
+                if box is None:
+                    out[m["material"].get("name")] += math.dist(*ends)
+                else:
+                    held[box] += math.dist(*ends)
+    return out, held
+
+
+def cut_row(name, part, parent):
+    """The row `cut`: a chunk, away from its cuts, is its parent there, and holds all of its parent there but the boxes it leaves out."""
+    whole, planes, boxes, own = CUTS[name]
+    clear = lambda p: all(dot(n, p) - d > CUT_MARGIN for n, d in planes)
+    cell = 2 * POSITION_TOL
+
+    def grid(meshes):
+        out = collections.defaultdict(list)
+        for m in meshes:
+            for p in m["points"]:
+                out[m["material"].get("name"), *(math.floor(v / cell) for v in p)].append(p)
+        return out
+
+    def held(at, surface, p):
+        k = [math.floor(v / cell) for v in p]
+        return any(math.dist(p, q) <= POSITION_TOL for dx in (-1, 0, 1) for dy in (-1, 0, 1) for dz in (-1, 0, 1)
+                   for q in at.get((surface, k[0] + dx, k[1] + dy, k[2] + dz), ()))
+
+    mine, theirs = grid(part["meshes"]), grid(parent["meshes"])
+    stray, missing, excused = [], [], [0] * len(boxes)
+    compared = [0, 0]
+    for m in part["meshes"] if own else ():
+        for p in filter(clear, m["points"]):
+            compared[0] += 1
+            if not held(theirs, m["material"].get("name"), p):
+                stray.append(f"{m['material'].get('name')} at {[round(v, 4) for v in p]}")
+    for m in parent["meshes"]:
+        for p in filter(clear, m["points"]):
+            box = next((k for k, (low, high) in enumerate(boxes) if all(a <= v <= b for a, v, b in zip(low, p, high))), None)
+            if box is not None:
+                excused[box] += 1
+            else:
+                compared[1] += 1
+                if not held(mine, m["material"].get("name"), p):
+                    missing.append(f"{m['material'].get('name')} at {[round(v, 4) for v in p]}")
+    # Its sections at each cut, a margin in: a piece of its parent that crosses it with no vertex there shows only in these.
+    off, length, boxed = [], 0.0, [0.0] * len(boxes)
+    for k, plane in enumerate(planes):
+        at = (plane[0], plane[1] + CUT_MARGIN)
+        others = [q for j, q in enumerate(planes) if j != k]
+        theirs_at, held_out = section(parent["meshes"], at, others, boxes)
+        mine_at, _ = section(part["meshes"], at, others)
+        boxed = [a + b for a, b in zip(boxed, held_out)]
+        length += sum(theirs_at.values())
+        for surface in sorted(set(theirs_at) | set(mine_at), key=str):
+            gap = mine_at[surface] - theirs_at[surface]
+            if gap < -SECTION_TOL or (own and gap > SECTION_TOL):
+                off.append(f"{surface} {gap * 1000:+.2f} mm against {whole}'s at cut {k + 1}")
+    value = (f"{compared[0]} of its vertices are {whole}'s, {compared[1]} of {whole}'s are its" if own else
+             f"{compared[1]} of {whole}'s vertices are its") + f"; {length:.3f} m of {whole}'s sections compared"
+    if boxes:
+        value += f"; the boxes excused {excused} vertices and {[round(b, 3) for b in boxed]} m"
+    if stray:
+        value += f"; {len(stray)} not {whole}'s, the first {stray[0]}"
+    if missing:
+        value += f"; {len(missing)} of {whole}'s missing, the first {missing[0]}"
+    if off:
+        value += f"; sections differ: {', '.join(off)}"
+    return ("cut", not stray and not missing and not off and compared[1] > 0 and length > 0 and (compared[0] > 0 or not own), value,
+            f"beyond {CUT_MARGIN * 1000:.0f} mm of its cuts, its parent's, within {POSITION_TOL * 1000} mm and of the same surface, "
+            f"and its sections there its parent's within {SECTION_TOL * 1000} mm" + ("" if own else " or longer"))
+
+
 def part_rows(name, part, entry, want, style):
     """[(row, passes, value, limit)] of a part against the content's part `want` and the style."""
     ident = name.replace("_", "-")
@@ -308,9 +418,18 @@ def check(folder, content, style, frame=COMPANY_FRAME):
             out.append((name, "present", False, "no such file" if ident in by_id else "not in the content", "a glb, and a part of the content"))
             continue
         try:
-            out += [(name, *row) for row in part_rows(name, read_part(path), entries.get(name, {}), by_id[ident], style)]
+            part = read_part(path)
+            out += [(name, *row) for row in part_rows(name, part, entries.get(name, {}), by_id[ident], style)]
         except UNREADABLE as e:
             out.append((name, "present", False, f"cannot be read: {e!r}", "a readable glb"))
+            continue
+        if name in CUTS:
+            try:
+                parent = read_part(folder / f"{CUTS[name][0]}.glb")
+            except UNREADABLE as e:
+                out.append((name, "cut", False, f"its parent {CUTS[name][0]} cannot be read: {e!r}", "a readable parent"))
+            else:
+                out.append((name, *cut_row(name, part, parent)))
     held = read_json(folder / "mounts.json")
     out.append(("set", "mounts.json", held == mount_file(content), "the content's mounts" if held == mount_file(content) else "not the content's mounts",
                 "what --write-mounts writes"))

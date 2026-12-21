@@ -7,6 +7,7 @@ DIR is a checkout of Dust and Steel, whose content and style the set is tested a
 `dust-and-steel` beside this repository's main clone.
 Needs what test_part_nodes.py needs, and those two files (exit 2 without them). Faults go into copies, never into parts-mech/.
 """
+import ast
 import copy
 import functools
 import http.server
@@ -32,7 +33,7 @@ from test_part_nodes import GATE, HERE, browser, check, results
 MECH = HERE.parent / "parts-mech"
 MOUNT = "mount:elbow"
 ROWS = ("files", "root", "nodes", "bounds", "pieces", "texture", "colour", "present", "extent", "fill", "mounts", "surfaces", "solid", "flush", "size", "mounts.json",
-        "assembly", "depth", "open joint", "joint", r"gap at \S+ m")
+        "assembly", "depth", "open joint", "joint", r"gap at \S+ m", "cut", "grip")
 FAILED = re.compile(rf"FAIL (.+?) ({'|'.join(ROWS)}): ")
 
 
@@ -182,7 +183,7 @@ def set_json(folder, name, edit):
 # ---- the content check ----------------------------------------------------------
 def test_content(tmp, content, style):
     code, _, log = run("check_mech_content.py")
-    check("content: the set passes, exit 0", code == 0 and ": 112 rows, 0 failed" in log, log[-1500:])
+    check("content: the set passes, exit 0", code == 0 and f": {112 + 96} rows, 0 failed" in log, log[-1500:])
     named = r"commit [0-9a-f]{7,}( with \S+ changed since)?"
     check("content: it names the content's version and commit", re.search(rf"against content {re.escape(content['version'])}, {named}, and style, {named}:", log), log[-300:])
 
@@ -311,6 +312,123 @@ def test_content(tmp, content, style):
     case("a file of 5,999 bytes", "fuel_tank", ["size"], held=lambda read: read.update(bytes=5_999))
     case("a file of 6,000 bytes passes", "fuel_tank", [], held=lambda read: read.update(bytes=6_000))
 
+    # The tools, the chunks and the stump: the parts' rows on one of them each, and the row `cut`.
+    for name in sorted(content_check.CUTS.keys() | {"breaker_saw", "parting_torch", "survey_dish"}):
+        case(f"{name} as shipped passes", name, [])
+    above = lambda by: positions(lambda x, y, z: (x, y + by if y > -0.001 else y, z), "steel")
+    case("the saw's shank 0.02 mm past the top of its extent", "breaker_saw", ["extent"], above(2e-5))
+    case("the saw's shank 0.005 mm past it passes", "breaker_saw", [], above(5e-6))
+    top = max(p[1] for m in part("survey_dish")["meshes"] for p in m["points"])
+    reach = lambda share: lambda e: e["extent_m"]["max_m"].__setitem__(1, top / share)
+    case("the dish filling 84% of its height", "survey_dish", ["fill"], entry=reach(0.84), against=reach(0.84))
+    case("the dish filling 86% of its height passes", "survey_dish", [], entry=reach(0.86), against=reach(0.86))
+    case("a torso chunk with a triangle missing", "yard_torso_left", ["solid"], triangles("steel", lambda ts: ts[1:]))
+    case("the stump with a sixth surface", "strider_leg_stump", ["surfaces"], sixth_surface)
+    back = lambda by: positions(lambda x, y, z: (x, y, z - by if 0.295 < z < 0.31 else z), "ceramic")
+    case("the torch's gauge faces flush with their rims", "parting_torch", ["flush"], back(0.003))
+    case("the torch's gauge faces 0.3 mm in front of their rims pass", "parting_torch", [], back(0.0027))
+    shutil.copy(MECH / "parting_torch.glb", tmp / "plain_torch.glb")
+    rewrite(tmp / "plain_torch.glb", lambda gltf, data: None)
+
+    def torch_pad(to):
+        def change(gltf, data):
+            data += b"\0" * (to - (tmp / "plain_torch.glb").stat().st_size)
+        return change
+    case("the torch over 91,000 bytes", "parting_torch", ["size"], torch_pad(91_100))
+    case("the torch under 91,000 bytes passes", "parting_torch", [], torch_pad(90_800))
+
+    def cut_case(label, name, passes, mine=None, theirs=None, line=None, words=""):
+        """The row `cut` of a chunk, with a change to what is read of it or of its parent, or to its line of CUTS; a row that fails says
+        `words`, which name the clause."""
+        read, parent, held = part(name), part(content_check.CUTS[name][0]), content_check.CUTS[name]
+        for edit, of in ((mine, read), (theirs, parent)):
+            if edit:
+                edit(of)
+        if line:
+            content_check.CUTS[name] = line(held)
+        try:
+            row, ok, value, _ = content_check.cut_row(name, read, parent)
+        finally:
+            content_check.CUTS[name] = held
+        check(f"content: cut: {label}", row == "cut" and ok == passes and words in value, value[:500])
+
+    def nudge(where, by=0.001):
+        """Moves the first corner that `where` picks along y."""
+        def edit(read):
+            m, k = next((m, k) for m in read["meshes"] for k, p in enumerate(m["points"]) if where(p))
+            m["points"][k] = (m["points"][k][0], m["points"][k][1] + by, m["points"][k][2])
+        return edit
+
+    def sheet_more(read):
+        """A steel triangle from a corner of the chunk that is its parent's back to its cut face, with no new corner beyond the margin."""
+        m = next(m for m in read["meshes"] if m["material"].get("name") == "steel")
+        k = next(k for k, p in enumerate(m["points"]) if p[0] > 0.7)
+        x, y, z = m["points"][k]
+        m["points"] += [(0.602, y, z), (0.602, y + 0.05, z)]
+        m["normals"] += [(0, 0, 1)] * 2
+        m["triangles"].append((k, len(m["points"]) - 2, len(m["points"]) - 1))
+
+    def without(surface, where):
+        """Leaves out the corners of one surface that `where` picks, and every triangle that uses one."""
+        def edit(read):
+            m = next(m for m in read["meshes"] if m["material"].get("name") == surface)
+            kept = [k for k, p in enumerate(m["points"]) if not where(p)]
+            new = {k: i for i, k in enumerate(kept)}
+            m["triangles"] = [tuple(new[i] for i in t) for t in m["triangles"] if all(i in new for i in t)]
+            m["points"], m["normals"] = [m["points"][k] for k in kept], [m["normals"][k] for k in kept]
+        return edit
+
+    def box_more(read, low=(-0.05, 1.2, 0.0), high=(0.05, 1.3, 0.1)):
+        """A steel box, by default in the middle of the chunk, which its parent does not have."""
+        corners = [(x, y, z) for x in (low[0], high[0]) for y in (low[1], high[1]) for z in (low[2], high[2])]
+        faces = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+        read["meshes"].append({"material": {"name": "steel"}, "points": corners, "normals": [(0, 1, 0)] * 8,
+                               "triangles": [t for a, b, c, d in faces for t in ((a, b, c), (a, c, d))]})
+
+    def bolt_on_beam(read):
+        """A bolt on the parent's rear cross-beam, inside the spans' first box."""
+        box_more(read, (-0.05, 2.3, -1.25), (0.05, 2.38, -1.17))
+
+    # The check keeps its own table of the cuts; it must name the planes and boxes the build cuts at.
+    built = {t.id: ast.literal_eval(n.value) for n in ast.parse((HERE / "blender_mech_parts.py").read_text()).body
+             if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name) and t.id in ("TORSO_SPANS", "TORSO_CUT", "STUMP_SLANT", "STUMP_FLOOR")}
+    slant, point = built["STUMP_SLANT"]
+    normal = tuple(v / math.hypot(*slant) for v in slant)
+    at = built["TORSO_CUT"]
+    want = {"strider_hips_left": [((1, 0, 0), 0)], "strider_hips_right": [((-1, 0, 0), 0)], "yard_torso_left": [((1, 0, 0), at)],
+            "yard_torso_right": [((-1, 0, 0), at)], "yard_torso_middle": [((1, 0, 0), -at), ((-1, 0, 0), -at)],
+            "strider_leg_stump": [(normal, sum(a * b for a, b in zip(normal, point))), ((0, 1, 0), built["STUMP_FLOOR"])]}
+    same = lambda a, b: len(a) == len(b) and all(math.dist(n, m) < 1e-12 and abs(d - e) < 1e-12 for (n, d), (m, e) in zip(a, b))
+    check("content: cut: the check's planes are those the build cuts at", all(same(content_check.CUTS[k][1], v) for k, v in want.items())
+          and set(want) == set(content_check.CUTS), str({k: content_check.CUTS[k][1] for k in content_check.CUTS}))
+    check("content: cut: the check's spans' boxes are the build's", content_check.TORSO_SPANS == built["TORSO_SPANS"]
+          and content_check.CUTS["yard_torso_middle"][2] == built["TORSO_SPANS"], str(built["TORSO_SPANS"]))
+    for name in content_check.CUTS:
+        cut_case(f"{name} as shipped passes", name, True)
+    cut_case("a corner of a torso chunk 1 mm off its parent's, beyond the margin", "yard_torso_left", False, mine=nudge(lambda p: p[0] > 0.7),
+             words="not yard_torso's")
+    cut_case("a corner of a torso chunk's cut face moved 1 mm passes", "yard_torso_left", True,
+             mine=nudge(lambda p: abs(p[0] - 0.6) < 1e-6))
+    # The alloy cap's corner at x 0.601: inside the margin, on a piece that the section 8 mm in crosses.
+    within = lambda p: 0.6 + 1e-6 < p[0] < 0.608
+    cut_case("a corner within the margin moved 0.5 mm, its section 0.14 mm short", "yard_torso_left", False, mine=nudge(within, 0.0005),
+             words="sections differ")
+    cut_case("a corner within the margin moved 0.2 mm, its section 0.05 mm short, passes", "yard_torso_left", True, mine=nudge(within, 0.0002))
+    cut_case("a sheet across the section that its parent lacks, a longer section", "yard_torso_left", False, mine=sheet_more, words="sections differ")
+    cut_case("a box in the middle chunk that its parent lacks", "yard_torso_middle", False, mine=box_more, words="not yard_torso's")
+    cut_case("a bolt on the parent's cross-beam, in the spans' box, that the middle chunk leaves out, passes", "yard_torso_middle", True,
+             theirs=bolt_on_beam)
+    cut_case("the same bolt outside the spans' boxes, which the middle chunk lacks", "yard_torso_middle", False,
+             theirs=lambda read: box_more(read, (-0.05, 2.0, -1.25), (0.05, 2.08, -1.17)), words="of yard_torso's missing")
+    cut_case("the left hips without a piece its parent has", "strider_hips_left", False, mine=without("paint", lambda p: p[0] > 0.3),
+             words="of strider_hips's missing")
+    first = lambda held: (held[0], held[1], (((-1.0, 2.269, -1.291), (1.0, 2.411, -1.129)), *held[2][1:]), held[3])
+    cut_case("the spans' first box too short to hold the cross-beam", "yard_torso_middle", False, line=first, words="sections differ")
+    cut_case("the stump without the leg's hub", "strider_leg_stump", False,
+             mine=without("alloy", lambda p: abs(p[0]) < 0.35 and math.hypot(p[1], p[2]) < 0.37), words="of strider_leg's missing")
+    cut_case("a chunk measured against a plane that leaves nothing beyond the margin", "strider_hips_left", False,
+             line=lambda held: (held[0], (((1, 0, 0), 1.0),), held[2], held[3]), words="0 of strider_hips's are its")
+
     folder = tmp / "set"
 
     def whole(label, want, *args, change):
@@ -324,7 +442,14 @@ def test_content(tmp, content, style):
         for a, b in (("fuel-tank", "ammo-bin"), ("ammo-bin", "fuel-tank")):
             rewrite(folder / f"{a.replace('-', '_')}.glb", node(a, lambda n, b=b: n.update(name=b)))
     whole("the tank's and the bin's roots exchanged", {("fuel_tank", "root"), ("ammo_bin", "root")}, change=exchange)
+
+    def exchange_tools():
+        for a, b in (("breaker-saw", "parting-torch"), ("parting-torch", "breaker-saw")):
+            rewrite(folder / f"{a.replace('-', '_')}.glb", node(a, lambda n, b=b: n.update(name=b)))
+    whole("the saw's and the torch's roots exchanged", {("breaker_saw", "root"), ("parting_torch", "root")}, change=exchange_tools)
     whole("a part missing", {("ammo_bin", "present")}, change=lambda: (folder / "ammo_bin.glb").unlink())
+    whole("the hips missing fails their chunks' cut, not their presence", {("strider_hips", "present"), ("strider_hips_left", "cut"),
+          ("strider_hips_right", "cut")}, change=lambda: (folder / "strider_hips.glb").unlink())
     whole("a file that is no glb", {("ammo_bin", "present")}, change=lambda: (folder / "ammo_bin.glb").write_bytes(b"glTF"))
     fewer = copy.deepcopy(content)
     fewer["parts"] = [p for p in fewer["parts"] if p["id"] != "fuel-tank"]
@@ -396,6 +521,11 @@ def test_fit_rows():
             case(f"a shoulder {by * 1000:+.1f} mm at {height} m{' passes' if ok else ''}", [] if ok else [f"gap at {float(height):.2f} m"], "left-arm",
                  gap=0.0, gap_at={**shoulder["gap_at"], height: want + by})
     case("a shoulder with nothing at 1.5 m", ["gap at 1.50 m"], "left-arm", gap=0.0, gap_at={**shoulder["gap_at"], "1.5": None})
+    for label, pads, gap, ok in (("one pad 1.9 mm from the tool", 1, 0.0019, True), ("one pad 2.1 mm from the tool", 1, 0.0021, False),
+                                 ("no pad found", 0, 0.0, False), ("two pads found at one side", 2, 0.0, False)):
+        measured = {"mounts": {}, "pairs": {}, "grip": {"arm with the saw": {"+x": {"pads": pads, "gap": gap}}}}
+        seen = {row for _, row, good, *_ in fit_check.rows(measured, mounts, manifest) if not good}
+        check(f"fit rows: {label}{' passes' if ok else ''}", seen == (set() if ok else {"grip"}), str(seen))
 
     def changed(data, edit):
         data = copy.deepcopy(data)
@@ -408,8 +538,42 @@ def test_fit_rows():
     check("fit rows: depth is measured at points 20 mm apart", fit_check.SAMPLE_M == 0.02)
 
 
+def test_cut(tmp):
+    """The plane cut of blender_mech_parts.py on small pieces that blender_mech_cut_cases.py makes."""
+    blender = os.environ.get("MK_BLENDER") or str(Path.home() / "blender-5.2" / "blender")
+    p = subprocess.run([blender, "--background", "--python-exit-code", "1", "--python", str(HERE / "blender_mech_cut_cases.py"), "--", "--out", str(tmp)],
+                       capture_output=True, text=True, errors="replace", timeout=300, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+    found = json.loads((tmp / "cuts.json").read_text()) if p.returncode == 0 and (tmp / "cuts.json").exists() else {}
+    cube = found.get("a cube cut through its middle", {})
+    # Half the cube, less the millimetre that the first surface is cut in by. Blender's vectors are 32-bit, so 1e-7 m3.
+    check("cut: a cube cut through its middle is one closed piece, facing out, of the volume it keeps",
+          cube.get("pieces") == 1 and cube.get("closed") is True and abs(cube.get("volume", 0) - 0.499) < 1e-7, str(cube) or (p.stdout + p.stderr)[-800:])
+    # Its faces that do not look along the cut are not convex, and are cut as triangles, some on one side only. It keeps x from 0.601
+    # to 1 of the arm 0.3 deep: 0.399 by 0.3 by 1.
+    ell = found.get("an L-shaped prism cut through one arm", {})
+    check("cut: an L-shaped prism cut through one arm is one closed piece of the volume it keeps",
+          ell.get("pieces") == 1 and ell.get("closed") is True and abs(ell.get("volume", 0) - 0.1197) < 1e-7, str(ell) or (p.stdout + p.stderr)[-800:])
+    # Its faces at the axis have no area, and cross the cut: they are passed over.
+    lathe = found.get("a lathe that is not rounded, cut along its axis", {})
+    check("cut: a lathe that is not rounded, cut along its axis, is one closed piece facing out",
+          lathe.get("pieces") == 1 and lathe.get("closed") is True and lathe.get("volume", 0) > 0, str(lathe))
+    slant = found.get("a slanted box cut off centre", {})
+    check("cut: a slanted box cut off centre is one piece, closed to the exact point at every edge, facing out",
+          slant.get("pieces") == 1 and slant.get("closed") is True and slant.get("volume", 0) > 0, str(slant))
+    sliver = found.get("a cube with a corner 3e-5 m from the cut", {})
+    check("cut: a cube with a corner 3e-5 m from the cut, beyond the content check's weld, is cut into one closed piece",
+          sliver.get("pieces") == 1 and sliver.get("closed") is True, str(sliver))
+    for label, words in (("a cube with a corner 1e-8 m from the cut", "lies within"), ("a cube with a corner 1.5e-5 m from the cut", "lies within"),
+                         ("a cube with a face missing", "leaves a piece open"),
+                         ("a bow-tie loft", "crosses itself"), ("a tube cut across its wall", "one loop inside another"),
+                         ("two cubes that share an edge across the cut", "section branches")):
+        check(f"cut: {label} raises that {words}", words in found.get(label, {}).get("raised", ""), str(found.get(label)))
+
+
 def test_fit(tmp):
     test_fit_rows()
+    (tmp / "cut").mkdir()
+    test_cut(tmp / "cut")
     raise_by = lambda by: positions(lambda x, y, z: (x, y + by, z))
     plate_mount = lambda m: next(x for x in m["yard_torso"] if x["id"] == "front-plate")["position_m"].__setitem__(2, 1.305)
     arm_mount = lambda m: next(x for x in m["yard_torso"] if x["id"] == "left-arm")["position_m"].__setitem__(0, 1.91)
@@ -454,6 +618,35 @@ def test_fit(tmp):
         "no mounts.json is not run": (2, set(), lambda f: (f / "mounts.json").unlink()),
     }
 
+    # The tools, the chunks and the stump. A tool's shank is its steel within 0.2 m of the middle and wider than 0.17 m, below its other pieces;
+    # the torch's bolts on it are left where they are.
+    def shank(by, wider=0.0):
+        def edit(x, y, z):
+            bolt = -0.23 < y < -0.09 and -0.01 < z < 0.1
+            return (math.copysign(abs(x) + wider, x) + by if 0.17 < abs(x) <= 0.2005 and z < 0.15 and not bolt else x, y, z)
+        return positions(edit, "steel")
+    saw, torch = "arm with the saw", "arm with the torch"
+    pad = lambda assembly, tool, side: (f"{assembly}: {tool} and the pad at {side}", "grip")
+    gripped = lambda assembly, tool, row: (f"{assembly}: lift_forearm of lift_upper_arm and {tool}", row)
+    for mm, ok in ((5, False), (1.5, True)):
+        cases.update({
+            f"the saw's shank {mm} mm narrower each side{' passes' if ok else ''}":
+                (0 if ok else 1, set() if ok else {pad(saw, "breaker_saw", "+x"), pad(saw, "breaker_saw", "-x"), gripped(saw, "breaker_saw", "joint")},
+                 lambda f, mm=mm: rewrite(f / "breaker_saw.glb", shank(0, -mm / 1000))),
+            f"the saw's shank moved {mm} mm along x{' passes' if ok else ''}":
+                (0 if ok else 1, set() if ok else {pad(saw, "breaker_saw", "-x"), gripped(saw, "breaker_saw", "depth")},
+                 lambda f, mm=mm: rewrite(f / "breaker_saw.glb", shank(mm / 1000))),
+            f"the torch's shank {mm} mm wider each side{' passes' if ok else ''}":
+                (0 if ok else 1, set() if ok else {gripped(torch, "parting_torch", "depth")},
+                 lambda f, mm=mm: rewrite(f / "parting_torch.glb", shank(0, mm / 1000))),
+            f"the dish lifted {mm} mm{' passes' if ok else ''}":
+                (0 if ok else 1, set() if ok else {("torso with the dish: yard_torso and survey_dish", "joint")},
+                 lambda f, mm=mm: rewrite(f / "survey_dish.glb", raise_by(mm / 1000))),
+            f"the stump moved {mm} mm onto the axle's end{' passes' if ok else ''}":
+                (0 if ok else 1, set() if ok else {("hips with a stump and a leg: strider_hips and strider_leg_stump", "depth")},
+                 lambda f, mm=mm: rewrite(f / "strider_leg_stump.glb", positions(lambda x, y, z: (x - mm / 1000, y, z)))),
+        })
+
     def one(item):
         k, (label, (want_code, want, change)) = item
         folder = tmp / f"fit{k}"
@@ -466,7 +659,7 @@ def test_fit(tmp):
         return f"fit: {label}", good, f"{code} {failed}\n{log[-700:]}"
 
     code, failed, log = run("check_mech_fit.py")
-    check("fit: the set passes, exit 0", code == 0 and "2 assemblies, 22 pairs, 65 rows, 0 failed" in log, log[-1500:])
+    check("fit: the set passes, exit 0", code == 0 and f"{2 + 4} assemblies, {22 + 7} pairs, {65 + 22} rows, 0 failed" in log, log[-1500:])
     check("fit: the plate touches the torso", re.search(r"yard_torso and front_plate, mount front-plate: [01]\.\d\d mm apart", log), log[-3000:])
     check("fit: a shoulder's gaps, depth and points are printed", re.search(
         r"yard_torso and lift_upper_arm at left-arm, mount left-arm: \S+ mm apart, \S+ mm at 1.8 m, \S+ mm at 1.68 m, \S+ mm at 1.5 m, \S+ mm inside \(\d+ points\)", log), log[-3000:])
@@ -498,7 +691,7 @@ def test_fit(tmp):
 # ---- the rebuild ----------------------------------------------------------------
 def test_compare(tmp):
     code, _, log = run("compare_parts.py", "--mech", MK_MATERIALS=str(tmp / "no-maps"))
-    check("compare: the set is what the script builds, without maps", code == 0 and "11 parts compared" in log and ", 0 differ" in log and "PINNED" not in log, log[-900:])
+    check("compare: the set is what the script builds, without maps", code == 0 and f"{11 + 9} parts compared" in log and ", 0 differ" in log and "PINNED" not in log, log[-900:])
     code, _, log = run("compare_parts.py", "--mech", tmp / "absent")
     check("compare: --mech takes a folder", code == 2 and f"NOT RUN: no folder at {tmp / 'absent'}" in log, log[-300:])
     (tmp / "built").mkdir()
@@ -533,7 +726,7 @@ def test_compare(tmp):
 # ---- check_parts.py on this set -------------------------------------------------
 def test_parts(tmp):
     code, _, log = run("check_parts.py", MECH)
-    check("parts: the set passes, exit 0", code == 0 and "11 parts, 66 rows, 0 failed" in log, log[-900:])
+    check("parts: the set passes, exit 0", code == 0 and f"{11 + 9} parts, {66 + 54} rows, 0 failed" in log, log[-900:])
     p = subprocess.run([sys.executable, str(HERE.parents[1] / "tools" / "validate_manifests.py")], capture_output=True, text=True, timeout=120)
     check("parts: validate_manifests.py passes the set's manifest", "ok   mechanical-kit/parts-mech/manifest.json" in p.stdout, p.stdout[-600:])
     folder = tmp / "parts"

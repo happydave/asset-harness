@@ -3,8 +3,10 @@
 
   python3 mechanical-kit/prototypes/check_mech_fit.py [DIR]      # DIR holds the glbs, manifest.json and mounts.json; default parts-mech/
 
-Measures the company frame, and the same torso with the bin in the tank's place and the plate on. Parts at a joint are within JOINT_M of each
-other, and no part is more than JOINT_M inside another. The shoulders stay open because the game's content gives them no way to close: OPEN holds their
+Measures the company frame, and the same torso with the bin in the tank's place and the plate on; an arm with the saw at the wrist, and one
+with the torch; the torso with the dish on its sensor mount; and the hips with the stump on one leg mount and a leg on the other. Parts at a
+joint are within JOINT_M of each other, and no part is more than JOINT_M inside another. A tool at the wrist is within JOINT_M of each of the
+forearm's two pads. The shoulders stay open because the game's content gives them no way to close: OPEN holds their
 gaps, with the mount and extents that each was worked out from. Exit 0: every row passes; 1: a row fails; 2: not run. Needs Blender
 in compare_parts.py's version (MK_BLENDER, default ~/blender-5.2/blender), and no file of the game.
 """
@@ -30,7 +32,14 @@ COMPANY_FRAME = ("strider_hips", {
         "right-arm": ARM, "sensor": ("sensor_mast", {}), "tank-bay": ("fuel_tank", {})}),
     "left-leg": ("strider_leg", {}), "right-leg": ("strider_leg", {})})
 ARMOURED_TORSO = ("yard_torso", {**COMPANY_FRAME[1]["hip"][1], "tank-bay": ("ammo_bin", {}), "front-plate": ("front_plate", {})})
-ASSEMBLIES = {"company frame": COMPANY_FRAME, "torso with bin and plate": ARMOURED_TORSO}
+ASSEMBLIES = {"company frame": COMPANY_FRAME, "torso with bin and plate": ARMOURED_TORSO,
+              "arm with the saw": ("lift_upper_arm", {"elbow": ("lift_forearm", {"wrist": ("breaker_saw", {})})}),
+              "arm with the torch": ("lift_upper_arm", {"elbow": ("lift_forearm", {"wrist": ("parting_torch", {})})}),
+              "torso with the dish": ("yard_torso", {"sensor": ("survey_dish", {})}),
+              "hips with a stump and a leg": ("strider_hips", {"left-leg": ("strider_leg_stump", {}), "right-leg": ("strider_leg", {})})}
+# The assemblies whose tool is held at the wrist by the forearm's two pads, which `grip` measures it from, each pad on its own.
+GRIP = {"arm with the saw": "breaker_saw", "arm with the torch": "parting_torch"}
+PAD_X = (0.19, 0.23)    # metres from the forearm's middle: the span that a pad's piece lies within, and no other piece of it does
 
 TORSO = {"min_m": [-1.5, 0, -1.3], "max_m": [1.5, 2.6, 1.3]}
 UPPER_ARM = {"min_m": [-0.4, -1.33, -0.42], "max_m": [0.4, 0, 0.35]}
@@ -73,13 +82,17 @@ def rows(measured, mounts, manifest):
                     got = p["gap_at"].get(str(height))
                     out.append((where, f"gap at {height:.2f} m", got is not None and want - GAP_TOL <= got <= want + JOINT_M,
                                 got if got is None else round(got, 5), f"{want} m, {GAP_TOL} less to {JOINT_M} more"))
+    for assembly, sides in sorted(measured.get("grip", {}).items()):
+        for side, g in sorted(sides.items()):
+            out.append((f"{assembly}: {GRIP[assembly]} and the pad at {side}", "grip", g["pads"] == 1 and g["gap"] <= JOINT_M,
+                        f"{g['pads']} pads, {round(g['gap'], 5)} m apart", f"one pad, {JOINT_M} m apart"))
     return out
 
 
 def measure(folder, mounts):
     blender = os.environ.get("MK_BLENDER") or str(Path.home() / "blender-5.2" / "blender")
     job = {"folder": str(folder), "assemblies": ASSEMBLIES, "mounts": mounts, "sample_m": SAMPLE_M,
-           "heights": {m: list(w["gap_at"]) for m, w in OPEN.items()}}
+           "heights": {m: list(w["gap_at"]) for m, w in OPEN.items()}, "grip": GRIP, "pad_x": PAD_X}
     with tempfile.TemporaryDirectory(prefix="mk-fit-") as t:
         given, out = Path(t) / "job.json", Path(t) / "measured.json"
         given.write_text(json.dumps(job))
@@ -117,6 +130,9 @@ def main(argv):
             wedge = "".join(f", {v * 1000:.1f} mm at {h} m" for h, v in p["gap_at"].items() if v is not None)
             apart = f"{p['gap'] * 1000:.2f} mm apart" if p["gap"] < FAR else "over 100 mm apart"
             print(f"{assembly}: {p['a']} and {p['b']}, {at}: {apart}{wedge}, {p['depth'] * 1000:.2f} mm inside ({p['samples']} points)")
+    for assembly, sides in sorted(measured.get("grip", {}).items()):
+        for side, g in sorted(sides.items()):
+            print(f"{assembly}: {GRIP[assembly]} and the pad at {side}: {g['gap'] * 1000:.2f} mm apart, of {g['pads']} pads found")
     for where, row, _, value, limit in failed:
         print(f"FAIL {where} {row}: {value}, limit {limit}")
     print(f"{len(measured['pairs'])} assemblies, {sum(map(len, measured['pairs'].values()))} pairs, {len(checked)} rows, {len(failed)} failed")

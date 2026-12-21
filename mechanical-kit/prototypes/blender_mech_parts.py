@@ -21,6 +21,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import blender_parts as kit
 
 SIDES = (-1, 1)
+CUT_STEP = 0.001    # metres between the cut planes of two surfaces, and from the first to the extent's face
+CUT_NEAR = 2e-5     # metres from a cut plane within which a vertex is refused: the content check welds corners at 1e-5
 # Colour, metalness and roughness of Dust and Steel's style materials (`content/style/anchor.json`), and of the paint on the player's
 # frame (`src/view/appearance.ts`). The game sets its own by the material's name; these are for any other viewer.
 SURFACES = {
@@ -195,6 +197,173 @@ class Part:
             normals += [along] * sides
         self.add(surface, out_points, normals, faces)
 
+    # ---- cutting ----------------------------------------------------------------
+    def pieces(self, surface):
+        """The faces of one surface, as lists of face numbers, a piece to a list: faces that share an edge, by position, are one piece."""
+        points, _, faces = self.surfaces[surface]
+        key = [tuple(round(v, 9) for v in p) for p in points]
+        parent, owner = list(range(len(faces))), {}
+
+        def find(k):
+            while parent[k] != k:
+                parent[k] = parent[parent[k]]
+                k = parent[k]
+            return k
+        for k, f in enumerate(faces):
+            for a, b in zip(f, f[1:] + f[:1]):
+                edge = min(key[a], key[b]), max(key[a], key[b])
+                if edge in owner:
+                    parent[find(k)] = find(owner[edge])
+                else:
+                    owner[edge] = k
+        groups = {}
+        for k in range(len(faces)):
+            groups.setdefault(find(k), []).append(k)
+        return list(groups.values())
+
+    def keep(self, surface, points, normals, faces):
+        """Stores a surface with only the vertices its faces use, in their order, or drops it when no face is left."""
+        used = sorted({i for f in faces for i in f})
+        if not used:
+            del self.surfaces[surface]
+            return
+        new = {i: k for k, i in enumerate(used)}
+        self.surfaces[surface] = ([points[i] for i in used], [normals[i] for i in used], [[new[i] for i in f] for f in faces])
+
+    def drop(self, low, high):
+        """Leaves out every piece whose vertices all lie inside the box from `low` to `high`."""
+        for surface in sorted(self.surfaces):
+            points, normals, faces = self.surfaces[surface]
+            gone = {k for piece in self.pieces(surface)
+                    if all(all(l <= points[i][a] <= h for a, (l, h) in enumerate(zip(low, high))) for k in piece for i in faces[k])
+                    for k in piece}
+            if gone:
+                self.keep(surface, points, normals, [f for k, f in enumerate(faces) if k not in gone])
+
+    def cut(self, normal, face, slabs=True):
+        """Keeps what lies on the side of the plane normal . p = face that `normal` points to, and closes each cut piece with a cap of
+        its own surface. Each surface, in sorted order, is cut CUT_STEP further in than the one before, so that no two surfaces' caps lie
+        flush. With `slabs`, an alloy rim and a polymer core reach from each cap out to the plane, as the game draws a cut.
+        Raises where a vertex lies within CUT_NEAR of a cut, where a cut piece is left open or its section branches, or where a piece's
+        section crosses itself or holds one loop inside another."""
+        n = Vector(normal).normalized()
+        caps = []
+        for k, surface in enumerate(sorted(self.surfaces)):
+            depth = (k + 1) * CUT_STEP
+            caps += [(depth, loop) for loop in self.cut_surface(surface, n, face + depth)]
+        if slabs:
+            for depth, loop in caps:
+                self.slab(loop, n, depth)
+
+    def cut_surface(self, surface, n, at):
+        """Cuts one surface at the plane n . p = at; returns the caps' outlines, each a list of points running round -n."""
+        points, normals, faces = self.surfaces[surface]
+        side = [n.dot(Vector(p)) - at for p in points]
+        near = [p for p, d in zip(points, side) if abs(d) < CUT_NEAR]
+        if near:
+            raise ValueError(f"{surface}: a vertex at {tuple(round(v, 6) for v in near[0])} lies within {CUT_NEAR} m of a cut")
+        key = [tuple(round(v, 9) for v in p) for p in points]
+        points, normals = list(points), list(normals)
+        made = {}
+
+        def crossing(i, j):
+            """The vertex where the edge from i to j meets the plane, worked out from its lower end so that both faces agree."""
+            edge = min(i, j), max(i, j)
+            if edge not in made:
+                a, b = sorted(edge, key=lambda v: (key[v], v))
+                t = side[a] / (side[a] - side[b])
+                made[edge] = len(points)
+                points.append(tuple(Vector(points[a]).lerp(Vector(points[b]), t)))
+                normals.append(tuple(Vector(normals[a]).lerp(Vector(normals[b]), t).normalized()))
+            return made[edge]
+
+        def edge_key(i, j):
+            return min(key[i], key[j]), max(key[i], key[j])
+
+        kept, loops = [], []
+        for piece in self.pieces(surface):
+            ahead = {}
+            for k in piece:
+                face_ = faces[k]
+                ds = [side[i] for i in face_]
+                if min(ds) > 0:
+                    kept.append(face_)
+                    continue
+                if max(ds) < 0:
+                    continue
+                corners = [Vector(points[i]) for i in face_]
+                if len({key[i] for i in face_}) < 3:
+                    continue        # a face without area, such as the strip at a sharp corner of a lathe that is not rounded
+                flat = plane_of(corners)
+                polygons = [face_] if convex([flat(c) for c in corners]) else [[face_[i] for i in t] for t in ear_clip([flat(c) for c in corners])]
+                for polygon in polygons:
+                    # A face that is not convex is cut as triangles, of which some may lie on one side only.
+                    if min(side[i] for i in polygon) > 0:
+                        kept.append(polygon)
+                        continue
+                    if max(side[i] for i in polygon) < 0:
+                        continue
+                    out, enter, leave = [], None, None
+                    for a, b in zip(polygon, polygon[1:] + polygon[:1]):
+                        if side[a] > 0:
+                            out.append(a)
+                        if (side[a] > 0) != (side[b] > 0):
+                            out.append(crossing(a, b))
+                            if side[a] > 0:
+                                leave = edge_key(a, b), out[-1]
+                            else:
+                                enter = edge_key(a, b), out[-1]
+                    kept.append(out)
+                    if enter[0] in ahead:
+                        raise ValueError(f"{surface}: a cut piece's section branches at {tuple(round(v, 4) for v in points[enter[1]])}")
+                    ahead[enter[0]] = leave[0], enter[1]
+            found = []
+            while ahead:
+                start = k = min(ahead)
+                loop = []
+                while k in ahead:
+                    k, at_ = ahead.pop(k)
+                    loop.append(Vector(points[at_]))
+                if k != start:
+                    raise ValueError(f"{surface}: a cut leaves a piece open near {tuple(round(v, 4) for v in loop[-1])}")
+                found.append(loop)
+            flat = plane_of([], -n)
+            for loop in found:
+                outline = [flat(p) for p in loop]
+                # Within a closed piece, a loop inside another runs the other way round: a hole's edge has no area of its own.
+                if area(outline) <= 0:
+                    raise ValueError(f"{surface}: a section with one loop inside another near {tuple(round(v, 4) for v in loop[0])}")
+                if crosses(outline):
+                    raise ValueError(f"{surface}: a section that crosses itself near {tuple(round(v, 4) for v in loop[0])}")
+            for loop in found:
+                base = len(points)
+                points += [tuple(p) for p in loop]
+                normals += [tuple(-n)] * len(loop)
+                kept += [[base + i for i in t] for t in ear_clip([flat(p) for p in loop])]
+            loops += found
+        self.keep(surface, points, normals, kept)
+        return loops
+
+    def slab(self, loop, n, depth):
+        """The cut face over one cap at `depth` inside the plane: an alloy slab from 0.05 mm beyond the cap to 0.5 mm short of the plane,
+        and a polymer slab, drawn in towards the outline's centre, from 0.5 mm beyond the cap to the plane. The 0.05 mm is more than the
+        0.01 mm at which the content check welds corners, and less than the 0.1 mm at which check_parts.py joins pieces."""
+        out = -n
+        outline = []
+        for p in loop:
+            if not outline or (p - outline[-1]).length > 2e-3:
+                outline.append(p)
+        while len(outline) > 1 and (outline[-1] - outline[0]).length <= 2e-3:
+            outline.pop()
+        outline = [p for i, p in enumerate(outline) if (p - outline[i - 1]).normalized().cross((outline[(i + 1) % len(outline)] - p).normalized()).length > 0.02]
+        if len(outline) < 3:
+            return
+        self.loft("alloy", [p + out * 5e-5 for p in outline], [p + out * (depth - 5e-4) for p in outline], 0)
+        centre = sum(outline, Vector()) / len(outline)
+        if all((a - centre).cross(b - centre).dot(out) > 0 for a, b in zip(outline, outline[1:] + outline[:1])):
+            inner = [centre + (p - centre) * 0.85 for p in outline]
+            self.loft("polymer", [p + out * 5e-4 for p in inner], [p + out * depth for p in inner], 0)
+
 
 def arc(centre, radius, first, last, count):
     """Points of an arc, in degrees, as (a, b) round `centre`."""
@@ -214,6 +383,74 @@ def hull(points):
             side.append(p)
         half += side[:-1]
     return half
+
+
+def plane_of(corners, normal=None):
+    """A map from points of a plane to (a, b) in it, turned so that an outline running round `normal`, or round the normal of
+    `corners` by their order, runs counter-clockwise."""
+    if normal is None:
+        normal = sum((a.cross(b) for a, b in zip(corners, corners[1:] + corners[:1])), Vector())
+    w = Vector(normal).normalized()
+    u = Vector((1, 0, 0)) if abs(w.x) < 0.9 else Vector((0, 1, 0))
+    u = (u - w * u.dot(w)).normalized()
+    v = w.cross(u)
+    return lambda p: (p.dot(u), p.dot(v))
+
+
+def turn(o, a, b):
+    return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+
+def area(outline):
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(outline, outline[1:] + outline[:1])) / 2
+
+
+def convex(outline):
+    return all(turn(a, b, c) >= -1e-12 for a, b, c in zip(outline[-1:] + outline[:-1], outline, outline[1:] + outline[:1]))
+
+
+def meet(a, b, c, d, small=1e-15):
+    """Whether the edges a-b and c-d touch, those in one line included."""
+    t1, t2, t3, t4 = turn(a, b, c), turn(a, b, d), turn(c, d, a), turn(c, d, b)
+    if ((t1 > small and t2 < -small) or (t1 < -small and t2 > small)) and ((t3 > small and t4 < -small) or (t3 < -small and t4 > small)):
+        return True
+    on = lambda p, q, r: min(p[0], q[0]) - 1e-12 <= r[0] <= max(p[0], q[0]) + 1e-12 and min(p[1], q[1]) - 1e-12 <= r[1] <= max(p[1], q[1]) + 1e-12
+    return ((abs(t1) <= small and on(a, b, c)) or (abs(t2) <= small and on(a, b, d))
+            or (abs(t3) <= small and on(c, d, a)) or (abs(t4) <= small and on(c, d, b)))
+
+
+def crosses(outline):
+    """Whether two edges of an outline that do not share a corner meet."""
+    edges = list(zip(outline, outline[1:] + outline[:1]))
+    return any(meet(a, b, c, d) for i, (a, b) in enumerate(edges) for c, d in edges[i + 2:len(edges) - (i == 0)])
+
+
+def ear_clip(outline):
+    """Triangles, as triples of indices, that fill a simple outline running counter-clockwise. An ear is cut off only where its
+    corner turns left and no other corner lies inside it or on it, so that no triangle is without area and no corner is left on an edge.
+    Raises when no ear can be cut, as for an outline that crosses itself."""
+    left = list(range(len(outline)))
+    triangles = []
+
+    def holds(q, a, b, c):
+        return turn(a, b, q) >= -1e-14 and turn(b, c, q) >= -1e-14 and turn(c, a, q) >= -1e-14
+
+    while len(left) > 3:
+        for k in range(len(left)):
+            a, b, c = left[k - 1], left[k], left[(k + 1) % len(left)]
+            if turn(outline[a], outline[b], outline[c]) <= 1e-12:
+                continue
+            if any(holds(outline[q], outline[a], outline[b], outline[c]) for q in left if q not in (a, b, c)):
+                continue
+            triangles.append((a, b, c))
+            left.pop(k)
+            break
+        else:
+            raise ValueError(f"an outline of {len(outline)} corners that cannot be laid flat")
+    if turn(*(outline[i] for i in left)) <= 1e-12:
+        raise ValueError(f"an outline of {len(outline)} corners that cannot be laid flat")
+    triangles.append(tuple(left))
+    return triangles
 
 
 # ---- parts ------------------------------------------------------------------
@@ -511,6 +748,139 @@ def ammo_bin(p):
             p.lathe("steel", (x, 0.73, z), (0, 1, 0), [(0, 0), (0, 0.05), (0.07, 0.046), (0.13, 0.028), (0.17, 0.01), (0.17, 0)], 8, 0.004)
 
 
+# ---- tools, a sensor, and what is left of a wreck ----------------------------
+SHANK = [(0, -0.26), (0, 0.1), (-0.2, 0.1), (-0.4, -0.04), (-0.4, -0.29), (-0.12, -0.3)]      # the cutter head's, which the jaws grip
+# The torso's pieces that span it from side to side, which the middle chunk is lost without: the cross-beam behind the power bay and
+# the two rails that the cells stand on. A millimetre wider than each, so that the box holds every corner.
+TORSO_SPANS = (((-1.061, 2.269, -1.291), (1.061, 2.411, -1.129)), ((-1.061, 1.049, -1.241), (1.061, 1.101, -1.099)),
+               ((-1.001, 0.959, -0.401), (1.001, 1.101, -0.279)))
+TORSO_CUT = 0.6     # where the game cuts the torso into three
+STUMP_SLANT = ((0, 0.45, 0.89), (0, -0.7, -0.45))   # the stump's break: a normal toward the hub, and a point of the plane
+STUMP_FLOOR = -1.6  # y: below it the cut leg keeps nothing but its foot
+
+
+def breaker_saw(p):
+    p.prism("steel", "x", SHANK, -0.2, 0.2, 0.02)
+    # The blade, on edge across the front, its arbor below the shank's front.
+    hub = (-0.5, 0.47)
+    # Coarse raked teeth, few enough to read from the game's camera: each a long back up to its point and a short face down into a
+    # round gullet, so that the outline is a saw's and not a gear's.
+    teeth = []
+    for k in range(18):
+        a = 2 * math.pi * k / 18
+        for r, da in ((0.31, 0.0), (0.4, 0.78), (0.335, 0.86), (0.31, 0.93)):
+            teeth.append((hub[0] + r * math.sin(a + da * 2 * math.pi / 18), hub[1] + r * math.cos(a + da * 2 * math.pi / 18)))
+    p.prism("steel", "x", teeth[::-1], -0.012, 0.012, 0.002)
+    p.lathe("alloy", (-0.03, *hub), (1, 0, 0), [(0, 0), (0, 0.075), (0.06, 0.075), (0.06, 0)], 16, 0.008)
+    # The guard's rim over the top and back of the blade, open at the front and below where it cuts, leaving the blade's faces bare.
+    # Angles run from up (+Y) to forward (+Z).
+    p.prism("paint", "x", arc(hub, 0.445, -150, 25, 16) + arc(hub, 0.41, 25, -150, 16), -0.04, 0.04, 0.008)
+    # The motor sits up by the shank on the blade's -x side, away from the game's camera, and drives the arbor through a belt under a
+    # cover; a bearing cap holds the arbor's +x end.
+    pulley = (-0.2, 0.25)
+    p.prism("paint", "x", hull(arc(hub, 0.1, 0, 345, 16) + arc(pulley, 0.11, 0, 345, 16)), -0.1, -0.028, 0.006)
+    ribs = [q for k in range(4) for q in ((0.03 + k * 0.04, 0.12), (0.03 + k * 0.04, 0.14), (0.05 + k * 0.04, 0.14), (0.05 + k * 0.04, 0.12))]
+    p.lathe("copper", (-0.1, *pulley), (-1, 0, 0), [(0, 0), (0, 0.12), *ribs, (0.175, 0.12), (0.175, 0)], 16, 0.006)
+    p.lathe("alloy", (-0.27, *pulley), (-1, 0, 0), [(0, 0), (0, 0.135), (0.012, 0.135), (0.02, 0.09), (0.02, 0)], 16, 0.005)
+    p.lathe("steel", (0.028, *hub), (1, 0, 0), [(0, 0), (0, 0.11), (0.14, 0.1), (0.212, 0.06), (0.212, 0)], 16, 0.01)
+    p.hose("polymer", [(-0.16, -0.06, 0.04), (-0.2, -0.1, 0.12), (-0.22, -0.16, 0.16), (-0.22, -0.2, 0.2)], 0.025)
+
+
+def parting_torch(p):
+    p.prism("steel", "x", [(0, -0.245), (0, 0.1), (-0.2, 0.1), (-0.4, -0.04), (-0.4, -0.245)], -0.2, 0.2, 0.005)
+    # A manifold on the shank's front, and the lance it feeds, forward and down.
+    p.box("steel", (-0.07, -0.36, 0.08), (0.07, -0.2, 0.2), 0.015)
+    p.rod("copper", (0, -0.3, 0.19), (0, -0.33, 0.6), 0.04, 0.035, 12)
+    p.lathe("ceramic", (0, -0.3285, 0.56), (0, -0.03, 0.4), [(0, 0), (0, 0.06), (0.12, 0.025), (0.14, 0)], 12)
+    # A valve block part way down the lance, and the shank's bolts.
+    p.lathe("alloy", (0, -0.31, 0.36), (0, -0.0075, 0.1), [(0, 0), (0, 0.055), (0.06, 0.055), (0.06, 0)], 10, 0.006)
+    p.bolts("steel", [(0.2, y, z) for y in (-0.12, -0.2) for z in (0.02, 0.07)], (1, 0, 0), 0.02, 0.012)
+    p.bolts("steel", [(-0.2, y, z) for y in (-0.12, -0.2) for z in (0.02, 0.07)], (-1, 0, 0), 0.02, 0.012)
+    # The two gas bottles that stand either side of it, strapped to the shank, each with a regulator and its gauge.
+    for s in SIDES:
+        x = s * 0.15
+        p.lathe("paint", (x, -0.58, 0.22), (0, 1, 0), [(0, 0), (0, 0.09), (0.42, 0.09), (0.47, 0.06), (0.49, 0.03), (0.49, 0)], 18, 0.02)
+        p.lathe("alloy", (x, -0.1, 0.22), (0, 1, 0), [(0, 0), (0, 0.025), (0.07, 0.025), (0.07, 0.04), (0.09, 0.04), (0.09, 0)], 10, 0.005)
+        p.box("alloy", (x - 0.03, -0.075, 0.235), (x + 0.03, -0.035, 0.29), 0.006)
+        p.lathe("alloy", (x, -0.055, 0.285), (0, 0, 1), [(0, 0), (0, 0.03), (0.015, 0.03), (0.015, 0)], 12, 0.004)
+        p.lathe("ceramic", (x, -0.055, 0.299), (0, 0, 1), [(0, 0), (0, 0.024), (0.004, 0.024), (0.004, 0)], 12, 0.001)
+        p.hose("copper", [(x, -0.03, 0.22), (x * 0.6, -0.04, 0.16), (x * 0.3, -0.2, 0.15), (s * 0.06, -0.26, 0.15)], 0.014, 8)
+    for y in (-0.48, -0.2):
+        p.box("steel", (-0.245, y - 0.02, 0.1), (0.245, y + 0.02, 0.135), 0.008)
+
+
+def survey_dish(p):
+    p.lathe("alloy", (0, 0, 0), (0, 1, 0), [(0, 0), (0, 0.24), (0.06, 0.24), (0.06, 0)], 20, 0.01)
+    p.bolts("steel", [(0.2 * math.cos(math.radians(a)), 0.055, 0.2 * math.sin(math.radians(a))) for a in range(0, 360, 60)], (0, 1, 0), 0.02, 0.017)
+    p.lathe("polymer", (0, 0.06, 0), (0, 1, 0), [(0, 0), (0, 0.2), (0.04, 0.2), (0.04, 0)], 20, 0.005)
+    p.lathe("alloy", (0, 0.1, 0), (0, 1, 0), [(0, 0), (0, 0.16), (0.08, 0.15), (0.1, 0.07), (0.82, 0.06), (0.82, 0)], 16, 0.01)
+    # The yoke and the hinge the bowl tips on.
+    for s in SIDES:
+        p.box("paint", (s * 0.13 - 0.025, 0.82, -0.14), (s * 0.13 + 0.025, 1.0, 0.0), 0.01)
+    p.box("paint", (-0.155, 0.8, -0.14), (0.155, 0.85, 0.0), 0.01)
+    p.rod("steel", (-0.17, 0.95, -0.07), (0.17, 0.95, -0.07), 0.03, sides=10)
+    # The bowl, a little over a metre across, looking forward and up.
+    look = Vector((0, math.sin(math.radians(25)), math.cos(math.radians(25))))
+    rim = Vector((0, 1.08, 0.15))
+    vertex = rim - look * 0.15
+    deep = 0.15 / 0.55 ** 2
+    front = [(deep * r * r, r) for r in (0.55, 0.47, 0.39, 0.31, 0.23, 0.15, 0.07)]
+    back = [(deep * r * r - 0.025, r) for r in (0.07, 0.15, 0.23, 0.31, 0.39, 0.47, 0.55)]
+    p.lathe("alloy", vertex, look, [(-0.025, 0), *back, (0.15, 0.555), *front, (0, 0)], 28, 0.004, smooth_deg=20)
+    p.lathe("steel", vertex - look * 0.02, -look, [(0, 0), (0, 0.12), (0.06, 0.08), (0.06, 0)], 12)
+    # The feed, held in front of it on three struts.
+    feed = rim + look * 0.36
+    p.lathe("polymer", feed - look * 0.06, look, [(0, 0), (0, 0.045), (0.1, 0.06), (0.1, 0)], 10)
+    across = Vector((0, look.z, -look.y))
+    for a in (90, 210, 330):
+        foot = rim + (Vector((1, 0, 0)) * math.cos(math.radians(a)) + across * math.sin(math.radians(a))) * 0.5 - look * 0.03
+        p.rod("steel", foot, feed - look * 0.04, 0.012, sides=6)
+    # The electronics behind, on a bracket from the post, and the cable down to the base.
+    p.box("steel", (-0.04, 0.5, -0.3), (0.04, 0.58, 0.0), 0.01)
+    p.box("electronics", (-0.17, 0.4, -0.56), (0.17, 0.72, -0.28), 0.02)
+    p.box("alloy", (-0.12, 0.44, -0.575), (0.12, 0.68, -0.555), 0.005)
+    p.hose("polymer", [(0.12, 0.42, -0.42), (0.14, 0.3, -0.3), (0.12, 0.16, -0.14)], 0.018)
+
+
+def chunk(whole, *cuts, drop=()):
+    """A piece of a part: the whole, less the pieces in the boxes `drop`, cut at each plane (normal, face) as the game cuts it."""
+    def shape(p):
+        whole(p)
+        for box in drop:
+            p.drop(*box)
+        for normal, face in cuts:
+            p.cut(normal, face)
+    return shape
+
+
+def strider_leg_stump(p):
+    strider_leg(p)
+    # Shot through the thigh above the knee. The break looks back more than down, so that a raised camera behind the leg sees it.
+    normal, centre = Vector(STUMP_SLANT[0]).normalized(), Vector(STUMP_SLANT[1])
+    p.cut(normal, normal.dot(centre), slabs=False)
+    p.cut((0, 1, 0), STUMP_FLOOR, slabs=False)      # the foot, whose toes reach forward of the slant; nothing else is left below it
+    # The beam's torn end: shards of uneven length round the rim of the break, splayed a little outward.
+    out, wide = -normal, normal.cross(Vector((1, 0, 0)))
+    for x, w, reach in ((-0.17, -0.24, 0.12), (-0.17, -0.06, 0.2), (-0.17, 0.12, 0.09), (-0.17, 0.24, 0.16), (-0.06, 0.24, 0.07),
+                        (0.06, 0.24, 0.18), (0.17, 0.24, 0.1), (0.17, 0.08, 0.21), (0.17, -0.1, 0.08), (0.17, -0.24, 0.17),
+                        (0.06, -0.24, 0.09), (-0.06, -0.24, 0.2)):
+        at = centre + Vector((x, 0, 0)) + wide * w
+        across = wide if abs(x) > 0.1 else Vector((1, 0, 0))
+        side = (Vector((x, 0, 0)) + wide * w).normalized().cross(out).normalized()
+        if abs(side.dot(across)) < 0.5:
+            across = side
+        flat = across.cross(out).normalized()
+        base = at - out * 0.04
+        tip = at + out * reach + (Vector((x, 0, 0)) + wide * w) * (reach * 0.6)
+        p.loft("steel", [base + across * a * 0.05 + flat * b * 0.015 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))],
+               [tip + across * a * 0.006 + flat * b * 0.004 for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], 0.002)
+    # The side plates peeled outward and down from the break, and the lines that ran down the thigh, torn and hanging.
+    for s in SIDES:
+        p.bar("paint", (s * 0.245, -0.64, -0.4), (s * 0.32, -0.8, -0.58), (0.02, 0.17), (0.016, 0.15), 0.004)
+        p.hose("copper", [(s * 0.15, -0.98, -0.22), (s * 0.15, -1.1, -0.25), (s * 0.13, -1.26, -0.3), (s * 0.11, -1.4, -0.24)], 0.03)
+    p.hose("polymer", [(-0.04, -0.62, -0.4), (-0.06, -0.86, -0.58), (0.0, -1.1, -0.86), (0.06, -1.22, -0.94)], 0.02)
+
+
 # The content's `extent_m` of each part, copied from `content/core.json`; check_mech_content.py compares them.
 EXTENTS = {
     "strider_hips": ([-1.0, 2.5, -0.8], [1.0, 3.4, 0.8]),
@@ -524,6 +894,15 @@ EXTENTS = {
     "front_plate": ([-1.2, -1.0, 0], [1.2, 1.0, 0.12]),
     "fuel_tank": ([-0.5, 0, -0.4], [0.5, 0.9, 0.4]),
     "ammo_bin": ([-0.5, 0, -0.4], [0.5, 0.9, 0.4]),
+    "breaker_saw": ([-0.3, -0.9, -0.4], [0.3, 0, 0.9]),
+    "parting_torch": ([-0.25, -0.6, -0.25], [0.25, 0, 0.7]),
+    "survey_dish": ([-0.6, 0, -0.6], [0.6, 1.6, 0.6]),
+    "strider_hips_left": ([0, 2.5, -0.8], [1.0, 3.4, 0.8]),
+    "strider_hips_right": ([-1.0, 2.5, -0.8], [0, 3.4, 0.8]),
+    "yard_torso_left": ([0.6, 0, -1.3], [1.5, 2.6, 1.3]),
+    "yard_torso_middle": ([-0.6, 0, -1.3], [0.6, 2.6, 1.3]),
+    "yard_torso_right": ([-1.5, 0, -1.3], [-0.6, 2.6, 1.3]),
+    "strider_leg_stump": ([-0.37, -1.45, -1.1], [0.37, 0.36, 0.36]),
 }
 # Each part's origin, how it stands, and its lowest and highest corner, worked out from the dimensions above.
 PARTS = {
@@ -538,6 +917,20 @@ PARTS = {
     "front_plate": ("centre of the back", "ribs +Z, up +Y", [-1.2, -1.0, 0], [1.2, 1.0, 0.12], front_plate),
     "fuel_tank": ("bottom centre", "axis +X, filler up +Y", [-0.5, 0, -0.4], [0.5, 0.9, 0.4], fuel_tank),
     "ammo_bin": ("bottom centre", "open top +Y", [-0.5, 0, -0.4], [0.5, 0.9, 0.4], ammo_bin),
+    "breaker_saw": ("top of the shank", "shank up +Y, blade +Z", [-0.29, -0.8967, -0.2993], [0.24, 0, 0.8672], breaker_saw),
+    "parting_torch": ("top of the shank", "shank up +Y, lance +Z", [-0.245, -0.58, -0.245], [0.245, 0, 0.6997], parting_torch),
+    "survey_dish": ("bottom centre", "post up +Y, dish +Z", [-0.5542, 0, -0.575], [0.5542, 1.5812, 0.5318], survey_dish),
+    "strider_hips_left": ("ground under the pelvis", "the hips' +X half, cut face -X", [0, 2.5, -0.8], [1.0, 3.4, 0.8],
+                          chunk(strider_hips, ((1, 0, 0), 0))),
+    "strider_hips_right": ("ground under the pelvis", "the hips' -X half, cut face +X", [-1.0, 2.5, -0.8], [0, 3.4, 0.8],
+                           chunk(strider_hips, ((-1, 0, 0), 0))),
+    "yard_torso_left": ("bottom centre of the torso", "the torso's +X side, cut face -X", [0.6, 0, -1.3], [1.5, 2.6, 1.3],
+                        chunk(yard_torso, ((1, 0, 0), TORSO_CUT))),
+    "yard_torso_middle": ("bottom centre of the torso", "the torso's middle, cut faces ±X, without what spans it", [-0.6, 0, -1.3], [0.6, 2.59, 1.3],
+                          chunk(yard_torso, ((1, 0, 0), -TORSO_CUT), ((-1, 0, 0), -TORSO_CUT), drop=TORSO_SPANS)),
+    "yard_torso_right": ("bottom centre of the torso", "the torso's -X side, cut face +X", [-1.5, 0, -1.3], [-0.6, 2.6, 1.3],
+                         chunk(yard_torso, ((-1, 0, 0), TORSO_CUT))),
+    "strider_leg_stump": ("hip joint", "the leg's hub and thigh, torn off above the knee", [-0.34, -1.4122, -0.9562], [0.34, 0.36, 0.36], strider_leg_stump),
 }
 
 

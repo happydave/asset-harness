@@ -893,6 +893,742 @@
           0.4
         ]
       }
+    },
+    "breaker_saw": {
+      "file": "breaker_saw.glb",
+      "origin": "top of the shank",
+      "orientation": "shank up +Y, blade +Z",
+      "verts": 1640,
+      "tris": 3220,
+      "embedded_maps": [],
+      "subparts": [
+        {
+          "node": "breaker_saw_alloy",
+          "surface": "alloy",
+          "base_color_factor": [
+            0.323143,
+            0.327778,
+            0.313989,
+            1.0
+          ]
+        },
+        {
+          "node": "breaker_saw_copper",
+          "surface": "copper",
+          "base_color_factor": [
+            0.291771,
+            0.132868,
+            0.068478,
+            1.0
+          ]
+        },
+        {
+          "node": "breaker_saw_paint",
+          "surface": "paint",
+          "base_color_factor": [
+            0.450786,
+            0.323143,
+            0.068478,
+            1.0
+          ]
+        },
+        {
+          "node": "breaker_saw_polymer",
+          "surface": "polymer",
+          "base_color_factor": [
+            0.048172,
+            0.045186,
+            0.040915,
+            1.0
+          ]
+        },
+        {
+          "node": "breaker_saw_steel",
+          "surface": "steel",
+          "base_color_factor": [
+            0.201556,
+            0.219526,
+            0.238398,
+            1.0
+          ]
+        }
+      ],
+      "bounds_m": {
+        "min": [
+          -0.29,
+          -0.8967,
+          -0.2993
+        ],
+        "max": [
+          0.24,
+          0,
+          0.8672
+        ]
+      },
+      "extent_m": {
+        "min_m": [
+          -0.3,
+          -0.9,
+          -0.4
+        ],
+        "max_m": [
+          0.3,
+          0,
+          0.9
+        ]
+      }
+    },
+    "parting_torch": {
+      "file": "parting_torch.glb",
+      "origin": "top of the shank",
+      "orientation": "shank up +Y, lance +Z",
+      "verts": 1203,
+      "tris": 2234,
+      "embedded_maps": [],
+      "subparts": [
+        {
+          "node": "parting_torch_alloy",
+          "surface": "alloy",
+          "base_color_factor": [
+            0.323143,
+            0.327778,
+            0.313989,
+            1.0
+          ]
+        },
+        {
+          "node": "parting_torch_ceramic",
+          "surface": "ceramic",
+          "base_color_factor": [
+            0.584078,
+            0.533276,
+            0.445201,
+            1.0
+          ]
+        },
+        {
+          "node": "parting_torch_copper",
+          "surface": "copper",
+          "base_color_factor": [
+            0.291771,
+            0.132868,
+            0.068478,
+            1.0
+          ]
+        },
+        {
+          "node": "parting_torch_paint",
+          "surface": "paint",
+          "base_color_factor": [
+            0.450786,
+            0.323143,
+            0.068478,
+            1.0
+          ]
+        },
+        {
+          "node": "parting_torch_steel",
+          "surface": "steel",
+          "base_color_factor": [
+            0.201556,
+            0.219526,
+            0.238398,
+            1.0
+          ]
+        }
+      ],
+      "bounds_m": {
+        "min": [
+          -0.245,
+          -0.58,
+          -0.245
+        ],
+        "max": [
+          0.245,
+          0,
+          0.6997
+        ]
+      },
+      "extent_m": {
+        "min_m": [
+          -0.25,
+          -0.6,
+          -0.25
+        ],
+        "max_m": [
+          0.25,
+          0,
+          0.7
+        ]
+      }
+    },
+    "survey_dish": {
+      "file": "survey_dish.glb",
+      "origin": "bottom centre",
+      "orientation": "post up +Y, dish +Z",
+      "verts": 1330,
+      "tris": 2544,
+      "embedded_maps": [],
+      "subparts": [
+        {
+          "node": "survey_dish_alloy",
+          "surface": "alloy",
+          "base_color_factor": [
+            0.323143,
+            0.327778,
+            0.313989,
+            1.0
+          ]
+        },
+        {
+          "node": "survey_dish_electronics",
+          "surface": "electronics",
+          "base_color_factor": [
+            0.042311,
+            0.06301,
+            0.046665,
+            1.0
+          ]
+        },
+        {
+          "node": "survey_dish_paint",
+          "surface": "paint",
+          "base_color_factor": [
+            0.450786,
+            0.323143,
+            0.068478,
+            1.0
+          ]
+        },
+        {
+          "node": "survey_dish_polymer",
+          "surface": "polymer",
+          "base_color_factor": [
+            0.048172,
+            0.045186,
+            0.040915,
+            1.0
+          ]
+        },
+        {
+          "node": "survey_dish_steel",
+          "surface": "steel",
+          "base_color_factor": [
+            0.201556,
+            0.219526,
+            0.238398,
+            1.0
+          ]
+        }
+      ],
+      "bounds_m": {
+        "min": [
+          -0.5542,
+          0,
+          -0.575
+        ],
+        "max": [
+          0.5542,
+          1.5812,
+          0.5318
+        ]
+      },
+      "extent_m": {
+        "min_m": [
+          -0.6,
+          0,
+          -0.6
+        ],
+        "max_m": [
+          0.6,
+          1.6,
+          0.6
+        ]
+      }
+    },
+    "strider_hips_left": {
+      "file": "strider_hips_left.glb",
+      "origin": "ground under the pelvis",
+      "orientation": "the hips' +X half, cut face -X",
+      "verts": 1620,
+      "tris": 2072,
+      "embedded_maps": [],
+      "subparts": [
+        {
+          "node": "strider_hips_left_alloy",
+          "surface": "alloy",
+          "base_color_factor": [
+            0.323143,
+            0.327778,
+            0.313989,
+            1.0
+          ]
+        },
+        {
+          "node": "strider_hips_left_paint",
+          "surface": "paint",
+          "base_color_factor": [
+            0.450786,
+            0.323143,
+            0.068478,
+            1.0
+          ]
+        },
+        {
+          "node": "strider_hips_left_polymer",
+          "surface": "polymer",
+          "base_color_factor": [
+            0.048172,
+            0.045186,
+            0.040915,
+            1.0
+          ]
+        },
+        {
+          "node": "strider_hips_left_steel",
+          "surface": "steel",
+          "base_color_factor": [
+            0.201556,
+            0.219526,
+            0.238398,
+            1.0
+          ]
+        }
+      ],
+      "bounds_m": {
+        "min": [
+          0,
+          2.5,
+          -0.8
+        ],
+        "max": [
+          1.0,
+          3.4,
+          0.8
+        ]
+      },
+      "extent_m": {
+        "min_m": [
+          0,
+          2.5,
+          -0.8
+        ],
+        "max_m": [
+          1.0,
+          3.4,
+          0.8
+        ]
+      }
+    },
+    "strider_hips_right": {
+      "file": "strider_hips_right.glb",
+      "origin": "ground under the pelvis",
+      "orientation": "the hips' -X half, cut face +X",
+      "verts": 1620,
+      "tris": 2072,
+      "embedded_maps": [],
+      "subparts": [
+        {
+          "node": "strider_hips_right_alloy",
+          "surface": "alloy",
+          "base_color_factor": [
+            0.323143,
+            0.327778,
+            0.313989,
+            1.0
+          ]
+        },
+        {
+          "node": "strider_hips_right_paint",
+          "surface": "paint",
+          "base_color_factor": [
+            0.450786,
+            0.323143,
+            0.068478,
+            1.0
+          ]
+        },
+        {
+          "node": "strider_hips_right_polymer",
+          "surface": "polymer",
+          "base_color_factor": [
+            0.048172,
+            0.045186,
+            0.040915,
+            1.0
+          ]
+        },
+        {
+          "node": "strider_hips_right_steel",
+          "surface": "steel",
+          "base_color_factor": [
+            0.201556,
+            0.219526,
+            0.238398,
+            1.0
+          ]
+        }
+      ],
+      "bounds_m": {
+        "min": [
+          -1.0,
+          2.5,
+          -0.8
+        ],
+        "max": [
+          0,
+          3.4,
+          0.8
+        ]
+      },
+      "extent_m": {
+        "min_m": [
+          -1.0,
+          2.5,
+          -0.8
+        ],
+        "max_m": [
+          0,
+          3.4,
+          0.8
+        ]
+      }
+    },
+    "yard_torso_left": {
+      "file": "yard_torso_left.glb",
+      "origin": "bottom centre of the torso",
+      "orientation": "the torso's +X side, cut face -X",
+      "verts": 2300,
+      "tris": 2434,
+      "embedded_maps": [],
+      "subparts": [
+        {
+          "node": "yard_torso_left_alloy",
+          "surface": "alloy",
+          "base_color_factor": [
+            0.323143,
+            0.327778,
+            0.313989,
+            1.0
+          ]
+        },
+        {
+          "node": "yard_torso_left_ceramic",
+          "surface": "ceramic",
+          "base_color_factor": [
+            0.584078,
+            0.533276,
+            0.445201,
+            1.0
+          ]
+        },
+        {
+          "node": "yard_torso_left_paint",
+          "surface": "paint",
+          "base_color_factor": [
+            0.450786,
+            0.323143,
+            0.068478,
+            1.0
+          ]
+        },
+        {
+          "node": "yard_torso_left_polymer",
+          "surface": "polymer",
+          "base_color_factor": [
+            0.048172,
+            0.045186,
+            0.040915,
+            1.0
+          ]
+        },
+        {
+          "node": "yard_torso_left_steel",
+          "surface": "steel",
+          "base_color_factor": [
+            0.201556,
+            0.219526,
+            0.238398,
+            1.0
+          ]
+        }
+      ],
+      "bounds_m": {
+        "min": [
+          0.6,
+          0,
+          -1.3
+        ],
+        "max": [
+          1.5,
+          2.6,
+          1.3
+        ]
+      },
+      "extent_m": {
+        "min_m": [
+          0.6,
+          0,
+          -1.3
+        ],
+        "max_m": [
+          1.5,
+          2.6,
+          1.3
+        ]
+      }
+    },
+    "yard_torso_middle": {
+      "file": "yard_torso_middle.glb",
+      "origin": "bottom centre of the torso",
+      "orientation": "the torso's middle, cut faces \u00b1X, without what spans it",
+      "verts": 2448,
+      "tris": 1928,
+      "embedded_maps": [],
+      "subparts": [
+        {
+          "node": "yard_torso_middle_alloy",
+          "surface": "alloy",
+          "base_color_factor": [
+            0.323143,
+            0.327778,
+            0.313989,
+            1.0
+          ]
+        },
+        {
+          "node": "yard_torso_middle_ceramic",
+          "surface": "ceramic",
+          "base_color_factor": [
+            0.584078,
+            0.533276,
+            0.445201,
+            1.0
+          ]
+        },
+        {
+          "node": "yard_torso_middle_paint",
+          "surface": "paint",
+          "base_color_factor": [
+            0.450786,
+            0.323143,
+            0.068478,
+            1.0
+          ]
+        },
+        {
+          "node": "yard_torso_middle_polymer",
+          "surface": "polymer",
+          "base_color_factor": [
+            0.048172,
+            0.045186,
+            0.040915,
+            1.0
+          ]
+        },
+        {
+          "node": "yard_torso_middle_steel",
+          "surface": "steel",
+          "base_color_factor": [
+            0.201556,
+            0.219526,
+            0.238398,
+            1.0
+          ]
+        }
+      ],
+      "bounds_m": {
+        "min": [
+          -0.6,
+          0,
+          -1.3
+        ],
+        "max": [
+          0.6,
+          2.59,
+          1.3
+        ]
+      },
+      "extent_m": {
+        "min_m": [
+          -0.6,
+          0,
+          -1.3
+        ],
+        "max_m": [
+          0.6,
+          2.6,
+          1.3
+        ]
+      }
+    },
+    "yard_torso_right": {
+      "file": "yard_torso_right.glb",
+      "origin": "bottom centre of the torso",
+      "orientation": "the torso's -X side, cut face +X",
+      "verts": 2348,
+      "tris": 2426,
+      "embedded_maps": [],
+      "subparts": [
+        {
+          "node": "yard_torso_right_alloy",
+          "surface": "alloy",
+          "base_color_factor": [
+            0.323143,
+            0.327778,
+            0.313989,
+            1.0
+          ]
+        },
+        {
+          "node": "yard_torso_right_ceramic",
+          "surface": "ceramic",
+          "base_color_factor": [
+            0.584078,
+            0.533276,
+            0.445201,
+            1.0
+          ]
+        },
+        {
+          "node": "yard_torso_right_paint",
+          "surface": "paint",
+          "base_color_factor": [
+            0.450786,
+            0.323143,
+            0.068478,
+            1.0
+          ]
+        },
+        {
+          "node": "yard_torso_right_polymer",
+          "surface": "polymer",
+          "base_color_factor": [
+            0.048172,
+            0.045186,
+            0.040915,
+            1.0
+          ]
+        },
+        {
+          "node": "yard_torso_right_steel",
+          "surface": "steel",
+          "base_color_factor": [
+            0.201556,
+            0.219526,
+            0.238398,
+            1.0
+          ]
+        }
+      ],
+      "bounds_m": {
+        "min": [
+          -1.5,
+          0,
+          -1.3
+        ],
+        "max": [
+          -0.6,
+          2.6,
+          1.3
+        ]
+      },
+      "extent_m": {
+        "min_m": [
+          -1.5,
+          0,
+          -1.3
+        ],
+        "max_m": [
+          -0.6,
+          2.6,
+          1.3
+        ]
+      }
+    },
+    "strider_leg_stump": {
+      "file": "strider_leg_stump.glb",
+      "origin": "hip joint",
+      "orientation": "the leg's hub and thigh, torn off above the knee",
+      "verts": 1242,
+      "tris": 2176,
+      "embedded_maps": [],
+      "subparts": [
+        {
+          "node": "strider_leg_stump_alloy",
+          "surface": "alloy",
+          "base_color_factor": [
+            0.323143,
+            0.327778,
+            0.313989,
+            1.0
+          ]
+        },
+        {
+          "node": "strider_leg_stump_copper",
+          "surface": "copper",
+          "base_color_factor": [
+            0.291771,
+            0.132868,
+            0.068478,
+            1.0
+          ]
+        },
+        {
+          "node": "strider_leg_stump_paint",
+          "surface": "paint",
+          "base_color_factor": [
+            0.450786,
+            0.323143,
+            0.068478,
+            1.0
+          ]
+        },
+        {
+          "node": "strider_leg_stump_polymer",
+          "surface": "polymer",
+          "base_color_factor": [
+            0.048172,
+            0.045186,
+            0.040915,
+            1.0
+          ]
+        },
+        {
+          "node": "strider_leg_stump_steel",
+          "surface": "steel",
+          "base_color_factor": [
+            0.201556,
+            0.219526,
+            0.238398,
+            1.0
+          ]
+        }
+      ],
+      "bounds_m": {
+        "min": [
+          -0.34,
+          -1.4122,
+          -0.9562
+        ],
+        "max": [
+          0.34,
+          0.36,
+          0.36
+        ]
+      },
+      "extent_m": {
+        "min_m": [
+          -0.37,
+          -1.45,
+          -1.1
+        ],
+        "max_m": [
+          0.37,
+          0.36,
+          0.36
+        ]
+      }
     }
   }
 }
