@@ -27,6 +27,10 @@ governs whether *you* can claim the output, not whether you may *use* the model.
 | <base>   | <...>   | <yes/no>    | <yes/no>      | <url>  |
 
 - **Effective output license:** <most-restrictive result>
+- **Training data:** <what each maker says it trained on>. It rejects a model only where the maker or
+  the data's owner says there is a problem. If the maker does not say, or names restricted data
+  without comment, add the model to the training-data register,
+  `docs/projects/asset-harness/training-data-register.md` in the tickets repository.
 - **Safe for a clean/commercial asset pack?** <yes / no / prototype-only>
 - **Notes:** <revenue caps, "no monetized inference service" clauses, attribution required, ...>
 

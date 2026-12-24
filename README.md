@@ -54,6 +54,9 @@ Legend: ⚪ not started · 🟡 in progress · 🟢 repeatable harness exists
 - **Every generation records its license chain.** Track the license of the base model **and**
   every LoRA/ControlNet used; the output's effective license is the *most restrictive link*.
   This gates which assets can go into a "clean" (commercially redistributable) pack later.
+  Training data that a maker leaves out, or names under a restricted licence without comment, does
+  not reject the model by itself. It goes in the training-data register
+  (`docs/projects/asset-harness/training-data-register.md` in the tickets repository).
 - **Local-first.** Try ComfyUI locally before reaching for hosted APIs; if a hosted service is
   used, note why local fell short.
 - Large generated outputs and model weights are git-ignored (see `.gitignore`); commit
