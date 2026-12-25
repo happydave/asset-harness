@@ -19,8 +19,9 @@ from pathlib import Path
 
 from PIL import Image
 
+import key_ground
 import make_primitives
-from run_zimage_controlnet import (STYLE, build_graph, download, queue,
+from run_zimage_controlnet import (STYLE, build_graph, compose, download, queue,
                                    upload_image, wait)
 
 SERVER = "http://ai2:8188"
@@ -62,6 +63,7 @@ def main() -> None:
     ap.add_argument("--strength", type=float, default=STRENGTH)
     ap.add_argument("--out", default="outputs/spider_miner")
     args = ap.parse_args()
+    key_ground.require_keyer()
 
     server = args.server.rstrip("/")
     here = Path(__file__).parent
@@ -72,7 +74,7 @@ def main() -> None:
 
     make_primitives.spider_miner(in_dir / "spider_miner_primitive.png")
     control = upload_image(server, in_dir / "spider_miner_primitive.png")
-    prompt = f"{STYLE}, {SUBJECT}"
+    prompt = compose(SUBJECT, STYLE)
     seeds = [BASE_SEED + i * 101 for i in range(args.count)]
 
     manifest = []
@@ -86,15 +88,15 @@ def main() -> None:
         print(f"  prompt_id={pid}; waiting ...")
         hist = wait(server, pid)
         saved = download(server, hist, out_dir)
-        rgba = [p for p in saved if "_rgba_" in p.name]
+        rgba = key_ground.cut_sprite(saved, key_ground.DEFAULT_KEY)
         if rgba:
-            rgba_paths.append(rgba[0])
-        print(f"  saved {len(saved)} files; rgba={[p.name for p in rgba]}")
+            rgba_paths.append(rgba)
+        print(f"  saved {len(saved)} files; rgba={rgba and rgba.name}")
         manifest.append({"name": name, "seed": seed,
-                         "rgba": rgba[0].name if rgba else None})
+                         "rgba": rgba.name if rgba else None})
 
     (out_dir / "candidates_manifest.json").write_text(json.dumps(
-        {"subject": SUBJECT, "style": STYLE, "strength": args.strength,
+        {"subject": SUBJECT, "style": key_ground.fill(STYLE), "strength": args.strength,
          "base_seed": BASE_SEED, "candidates": manifest}, indent=2))
 
     if rgba_paths:

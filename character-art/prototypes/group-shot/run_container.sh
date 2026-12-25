@@ -10,7 +10,7 @@ NAME=wi1626
 PORT=7126
 IMAGE=localhost/wi1611-comfyui:0.34.6
 SRC=$HOME/wi1611/ComfyUI          # ComfyUI checkout + custom nodes, shared with WI 1611
-M=$HOME/wi1611/models             # detectors, upscaler, birefnet
+M=$HOME/wi1611/models             # detectors, upscaler
 W=$HOME/wi1626                    # this spike's own input/output/controlnet
 
 # The preflight (tools/comfyui-container/preflight.sh) holds the device flags; copy it beside this script on ai2.
@@ -34,7 +34,6 @@ podman run -d --name "$NAME" \
   -v /opt/comfyui/models/checkpoints:/opt/comfyui/models/checkpoints:ro \
   -v "$M/upscale_models:/opt/comfyui/models/upscale_models" \
   -v "$M/ultralytics:/opt/comfyui/models/ultralytics" \
-  -v "$M/background_removal:/opt/comfyui/models/background_removal" \
   -v "$W/controlnet:/opt/comfyui/models/controlnet" \
   -v "$W/input:/opt/comfyui/input" \
   -v "$W/output:/opt/comfyui/output" \

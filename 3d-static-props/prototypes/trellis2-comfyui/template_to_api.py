@@ -11,6 +11,11 @@ fit its schema stops the conversion: a guessed mapping would run the wrong setti
 
 Primitive and switch nodes are resolved to constants and their sources, preview nodes become
 SaveImage (or are dropped for 3D previews), and everything not upstream of an output is pruned.
+
+Background removal by a model is replaced by the input picture's own alpha, so IMAGE must be a cut-out: a
+RemoveBackground becomes an InvertMask of the LoadImage's mask, through a CropMask where it read an ImageCropV2. Any other
+wiring stops the conversion, naming the node.
+
 `--set` overrides a node's value: `316=true` flips the template's arm switch, `3=57` a sampler's seed.
 """
 from __future__ import annotations
@@ -21,6 +26,8 @@ import json
 import re
 import sys
 
+import input_cutout
+
 WIDGET_TYPES = {"INT", "FLOAT", "STRING", "BOOLEAN", "COMBO", "COLOR", "COMFY_DYNAMICCOMBO_V3", "LOAD_3D",
                 "BOUNDING_BOX"}
 CROP_COMPONENT_VALUES = 4   # the ImageCrop component stores x, y, width, height after its region dict
@@ -28,6 +35,7 @@ DEFAULT_PREFIXES = {"ComfyUI", "3d/ComfyUI"}
 PRIMITIVES = {"PrimitiveInt", "PrimitiveFloat", "PrimitiveBoolean", "PrimitiveString", "PrimitiveStringMultiline"}
 DROP = {"Note", "MarkdownNote", "Preview3DAdvanced", "Preview3D"}
 IMAGE_PREVIEWS = {"PreviewImage", "MaskPreview"}
+CROP_SIDES = ("x", "y", "width", "height")
 
 
 class ConversionError(SystemExit):
@@ -116,6 +124,42 @@ def map_widgets(node, schema, defaults=frozenset(), filled=None):
     return out
 
 
+def _take_alpha(graph, object_info):
+    """Replace each background-removal node by the input picture's own alpha, in place. The InvertMask keeps the removed
+    node's id, so whatever read that node now reads the alpha."""
+    def add(node_id, node):
+        if node["class_type"] not in object_info:
+            raise ConversionError(f"node {node_id}: type {node['class_type']!r}, which replaces a background removal, "
+                                  f"is not on this server")
+        graph[node_id] = node
+
+    def kind(link):
+        return graph[link[0]]["class_type"] if isinstance(link, list) and link[0] in graph else None
+
+    for k in [k for k, v in graph.items() if v["class_type"] == "RemoveBackground"]:
+        src = graph[k]["inputs"].get("image")
+        if kind(src) == "LoadImage":
+            add(k, input_cutout.mask_node(src[0]))
+            continue
+        crop = graph[src[0]]["inputs"] if kind(src) == "ImageCropV2" else {}
+        if kind(crop.get("image")) != "LoadImage":
+            at = f"node {src[0]} {kind(src)}" if kind(src) else repr(src)
+            raise ConversionError(f"node {k} RemoveBackground: reads {at}, and only a LoadImage, or an ImageCropV2 of one, "
+                                  f"has an alpha to take in its place")
+        box = crop.get("crop_region")
+        if not isinstance(box, dict) or set(box) != set(CROP_SIDES):
+            raise ConversionError(f"node {src[0]} ImageCropV2: its crop_region {box!r} is not a literal box, so the mask "
+                                  f"cannot be cropped to match")
+        add(f"{k}c", {"class_type": "CropMask", "inputs": {"mask": [crop["image"][0], input_cutout.LOAD_IMAGE_MASK],
+                                                           **{s: box[s] for s in CROP_SIDES}}})
+        add(k, {"class_type": "InvertMask", "inputs": {"mask": [f"{k}c", 0]}})
+    for k, v in graph.items():
+        mask = v["inputs"].get("masks") if v["class_type"] == "ImageCropToMask" else None
+        if kind(mask) == "LoadImage":
+            raise ConversionError(f"node {k} ImageCropToMask: reads node {mask[0]} LoadImage's mask as it is, which marks "
+                                  f"the ground and not the subject")
+
+
 def convert(template, object_info, image, prefix, overrides, defaults=frozenset(), filled=None):
     template = copy.deepcopy(template)  # overrides are written into the nodes; the caller's copy stays intact
     nodes = {n["id"]: n for n in template["nodes"]}
@@ -183,6 +227,8 @@ def convert(template, object_info, image, prefix, overrides, defaults=frozenset(
             inputs["filename_prefix"] = prefix if own in DEFAULT_PREFIXES else f"{prefix}_{own.rsplit('/', 1)[-1]}"
         graph[str(n["id"])] = {"class_type": cls, "inputs": inputs}
 
+    _take_alpha(graph, object_info)
+
     # Keep only what an output needs.
     outputs = [k for k, v in graph.items()
                if v["class_type"] == "SaveImage" or object_info.get(v["class_type"], {}).get("output_node")]
@@ -199,8 +245,8 @@ def convert(template, object_info, image, prefix, overrides, defaults=frozenset(
 
 
 def diff(converted, reference):
-    """Differences on the reference's nodes: class, literal inputs, then link inputs."""
-    lines = []
+    """Differences, node by node: class, literal inputs, then link inputs; and nodes the reference lacks."""
+    lines = [f"{k} {converted[k]['class_type']}: not in the reference" for k in converted if k not in reference]
     for k, ref in reference.items():
         got = converted.get(k)
         if got is None:

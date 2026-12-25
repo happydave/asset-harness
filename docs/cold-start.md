@@ -64,7 +64,13 @@ be turnkey; expect the findings to tell you where it broke.
 
 The `2d` track is the most mature (🟢) and has the fastest feedback loop — start
 here. It generates a top-down game sprite on a clean-license stack (Z-Image Turbo
-+ Fun ControlNet + BiRefNet matte), all Apache/MIT.
++ Fun ControlNet, then a key-colour cut-out with no model), all Apache/MIT. The cut-out needs a small
+Python environment, made once:
+
+```
+python3 -m venv 2d/cliptools/.venv
+2d/cliptools/.venv/bin/pip install -r 2d/cliptools/requirements.txt
+```
 
 ```
 cd 2d/prototypes
@@ -76,9 +82,10 @@ python run_zimage_controlnet.py \
 ```
 
 What happens: the script Canny-edges a control image, drives Z-Image Turbo through
-ComfyUI, mattes the background to clean alpha, and downloads three files to
-`outputs/` (git-ignored): the **RGBA sprite**, the opaque render, and the Canny
-map. A shared `STYLE` string is prepended to every subject so a whole fleet stays
+ComfyUI on a flat green ground, downloads the opaque render and the Canny map to
+`outputs/` (git-ignored), and cuts the **RGBA sprite** out beside them. For a
+subject that wears green, add `--key magenta`. A shared `STYLE` string is
+prepended to every subject so a whole fleet stays
 visually coherent — that's the track's answer to style drift.
 
 Pack sprites into an engine-ready atlas with the sibling script:

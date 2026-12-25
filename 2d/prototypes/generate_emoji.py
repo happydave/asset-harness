@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
-"""Generate small symbolic RGBA icons (Slack-emoji targets) with Z-Image + BiRefNet.
+"""Generate small symbolic RGBA icons (Slack-emoji targets) with Z-Image, cut out by key colour.
 
-The graph is txt2img joined to the alpha tail: no ControlNet. An emoji has no posed structure to
+The graph is txt2img on a key-colour ground: no ControlNet. An emoji has no posed structure to
 control — the subject is a single centred symbol — so the ControlNet path in
 `run_zimage_controlnet.py` has nothing to steer, and Z-Image `base` cannot use it anyway (WI 924).
 
   CLIPTextEncode -> KSampler (Z-Image base) -> VAEDecode
-                 -> RemoveBackground (BiRefNet) -> InvertMask -> JoinImageWithAlpha -> RGBA PNG
+                 -> opaque PNG on the key -> cliptools `still` -> RGBA PNG
 
 `base`, not `turbo`: this driver's job is VARIETY across seeds, and per `skills/prompting-z-image`
 Turbo ignores negatives and shows almost no seed-to-seed variation.
 
 Emits one RGBA PNG per candidate plus a per-candidate recipe JSON carrying the full prompt, seed,
 sampler settings, model artifacts and the exact submitted graph — everything needed to replay it.
-The opaque render is kept alongside so a bad matte is diagnosable rather than merely observed.
+The opaque render is kept alongside so a bad cut-out is diagnosable rather than merely observed.
 
-Clean-licence stack only (Apache-2.0 / MIT): Z-Image, BiRefNet-HR-matting. No LoRAs, no finetunes.
+Clean-licence stack only (Apache-2.0): Z-Image. No background-removal model, no LoRAs, no finetunes.
 
-Stdlib + requests only.
+Stdlib + requests; the cut-out runs in the cliptools venv.
 """
 from __future__ import annotations
 
@@ -28,12 +28,12 @@ from pathlib import Path
 import requests
 
 import comfy_client
+import key_ground
 
 # --- installed artifact names on the target server (shared with the other 2d/pbr generators) ---
 CLIP = "qwen_3_4b.safetensors"
 CLIP_TYPE = "lumina2"
 VAE = "ae.safetensors"
-BG_MODEL = "BiRefNet-HR-matting.safetensors"
 
 MODELS = {
     "base": {"unet": "z_image_bf16.safetensors", "steps": 20, "cfg": 4.0,
@@ -46,28 +46,21 @@ MODELS = {
               "sampler": "res_multistep", "scheduler": "simple", "shift": 3.0, "zero_negative": True},
 }
 
-# The emoji style anchor. Two of its clauses are load-bearing for the MATTE, not for the look, and
-# both were established by measurement rather than assumed (see
-# ../findings/2026-09-01-world-of-magic-emoji.md):
-#
-#  1. The subject must be SMALL IN A WHITE FRAME. Asking for a "flat vector icon" alone yields
-#     full-bleed artwork with no background at all, and BiRefNet then returns an empty mask —
-#     there is nothing to separate. "a small ... icon, centered on a large plain white background,
-#     generous empty white space around it" is the wording that actually produces a matte.
-#  2. The subject must be SATURATED. A pale or white-filled subject on a white background is
-#     unmattable: the matte keeps only the dark outlines and the fill goes transparent.
+# The emoji style anchor. Its ground clause is load-bearing for the CUT-OUT, not for the look: the subject must be
+# SMALL IN AN EMPTY FRAME. Asking for a "flat vector icon" alone yields full-bleed artwork with no ground at all, and
+# the keyer then refuses it.
 #
 # The remaining clauses serve small-size legibility: one subject, a bold closed silhouette, thick
 # outline, few internal details.
 STYLE = (
-    "a small flat vector icon, centered on a large plain white background, "
-    "generous empty white space around it, thick dark outline, "
+    "a small flat vector icon, centered on a large {ground}, "
+    "generous empty space around it, thick dark outline, "
     "bold saturated colors, strong high contrast, minimal internal detail, one single subject"
 )
 
 # Negatives guard the failure modes that specifically ruin an emoji: incidental lettering (which
-# degrades to noise at display size), fine detail (which disappears entirely), and the pale/white
-# subject fill that defeats the matte.
+# degrades to noise at display size), fine detail (which disappears entirely), and a pale fill
+# that does not read on a light page.
 NEGATIVE = (
     "text, letters, words, caption, title, watermark, signature, logo, "
     "thin delicate lines, fine intricate detail, busy cluttered composition, "
@@ -81,7 +74,7 @@ NEGATIVE = (
 # Prompt hygiene (repo hard gate, music-video/license-lane.md): no franchise, character, or
 # named-work references. The stock cultural images of "magic" are mostly franchise wizards, so these
 # directions deliberately reach for generic objects (hat, wand, hand, screen, circuit) instead.
-# Each subject names its own strong colours: a pale subject cannot be matted (see STYLE note 2).
+# Each subject names its own strong colours, and one that wears the default key is in DIRECTION_KEYS.
 DIRECTIONS = {
     "hat-on-laptop": (
         "a deep blue pointed wizard hat covered in gold stars, resting on top of a dark grey "
@@ -104,17 +97,18 @@ DIRECTIONS = {
         "stars and sparkles"
     ),
 }
+DIRECTION_KEYS = {"circuit-bloom": "magenta", "glowing-object": "magenta"}  # a gold glow fades to lime over green
 
 DEFAULT_SEEDS = (11, 22, 33)
 
 
-def compose(subject: str, style: str = STYLE) -> str:
-    return f"{style}, {subject}"
+def compose(subject: str, style: str = STYLE, key: str = key_ground.DEFAULT_KEY) -> str:
+    return f"{key_ground.fill(style, key)}, {subject}"
 
 
 def build_graph(prompt: str, negative: str, seed: int, size: int, prefix: str,
                 model: str = "base", steps: int | None = None, cfg: float | None = None) -> dict:
-    """Z-Image txt2img + BiRefNet alpha tail. Saves RGBA (node 14) and the opaque render (node 15)."""
+    """Z-Image txt2img. Saves the opaque render (node 15), which `run_one` cuts out."""
     if model not in MODELS:
         raise SystemExit(f"unknown model {model!r}; valid: {', '.join(MODELS)}")
     preset = MODELS[model]
@@ -143,20 +137,12 @@ def build_graph(prompt: str, negative: str, seed: int, size: int, prefix: str,
                          "positive": ["2", 0], "negative": ["3", 0],
                          "latent_image": ["7", 0], "denoise": 1.0}},
         "9": {"class_type": "VAEDecode", "inputs": {"samples": ["8", 0], "vae": ["6", 0]}},
-        # alpha tail — RemoveBackground's mask marks the BACKGROUND, so invert it before joining.
-        "10": {"class_type": "LoadBackgroundRemovalModel", "inputs": {"bg_removal_name": BG_MODEL}},
-        "11": {"class_type": "RemoveBackground",
-               "inputs": {"image": ["9", 0], "bg_removal_model": ["10", 0]}},
-        "12": {"class_type": "InvertMask", "inputs": {"mask": ["11", 0]}},
-        "13": {"class_type": "JoinImageWithAlpha", "inputs": {"image": ["9", 0], "alpha": ["12", 0]}},
-        "14": {"class_type": "SaveImage",
-               "inputs": {"images": ["13", 0], "filename_prefix": f"{prefix}_rgba"}},
         "15": {"class_type": "SaveImage",
                "inputs": {"images": ["9", 0], "filename_prefix": f"{prefix}_opaque"}},
     }
 
 
-def recipe(prompt: str, negative: str, seed: int, size: int, model: str, graph: dict) -> dict:
+def recipe(prompt: str, negative: str, seed: int, size: int, model: str, graph: dict, key: str) -> dict:
     """Everything needed to replay this candidate exactly."""
     preset = MODELS[model]
     ks = graph["8"]["inputs"]
@@ -166,9 +152,10 @@ def recipe(prompt: str, negative: str, seed: int, size: int, model: str, graph: 
         "seed": seed,
         "size": size,
         "model": model,
+        "key": key,
         "sampling": {"steps": ks["steps"], "cfg": ks["cfg"], "sampler": ks["sampler_name"],
                      "scheduler": ks["scheduler"], "shift": preset["shift"]},
-        "models": {"unet": preset["unet"], "clip": CLIP, "vae": VAE, "bg": BG_MODEL},
+        "models": {"unet": preset["unet"], "clip": CLIP, "vae": VAE},
         "graph": graph,
     }
 
@@ -177,8 +164,7 @@ def _download_node(server: str, hist: dict, node_id: str, dest: Path) -> Path:
     """Download one specific node's image to `dest`.
 
     Deliberately NOT comfy_client.download_outputs: that walks the history entry's nodes in server
-    order, so the RGBA and the opaque render come back as `<stem>.png` / `<stem>_1.png` with no
-    guarantee which is which. The node id is the identity, so address it directly."""
+    order, with no guarantee which image is which. The node id is the identity, so address it directly."""
     entry = hist.get("outputs", {}).get(node_id, {})
     images = entry.get("images", [])
     if not images:
@@ -193,41 +179,48 @@ def _download_node(server: str, hist: dict, node_id: str, dest: Path) -> Path:
     return dest
 
 
-def run_one(server: str, graph: dict, out_dir: Path, stem: str, backstop: float | None) -> Path:
-    """Queue one graph, wait for terminal state, save `<stem>.png` (RGBA) + `<stem>_opaque.png`."""
+def run_one(server: str, graph: dict, out_dir: Path, stem: str, backstop: float | None, key: str) -> Path | None:
+    """Queue one graph, wait for terminal state, save `<stem>_opaque.png` and cut it out to `<stem>.png`.
+    None when the keyer refuses the picture; the opaque render is kept."""
     pid = comfy_client.queue(server, graph)
     hist = comfy_client.wait_for_history(server, pid, backstop=backstop, label=stem)
-    rgba = _download_node(server, hist, "14", out_dir / f"{stem}.png")
-    _download_node(server, hist, "15", out_dir / f"{stem}_opaque.png")
-    return rgba
+    opaque = _download_node(server, hist, "15", out_dir / f"{stem}_opaque.png")
+    rgba = out_dir / f"{stem}.png"
+    return rgba if key_ground.cut(opaque, rgba, key) else None
 
 
 def generate(server: str, out_dir: Path, directions: dict[str, str], seeds, size: int,
              model: str, style: str, negative: str, backstop: float | None,
-             steps: int | None = None, cfg: float | None = None) -> list[Path]:
+             steps: int | None = None, cfg: float | None = None, key: str | None = None) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     made: list[Path] = []
     for name, subject in directions.items():
-        prompt = compose(subject, style)
+        ground = key or DIRECTION_KEYS.get(name, key_ground.DEFAULT_KEY)
+        prompt = compose(subject, style, ground)
         for seed in seeds:
             stem = f"{name}_s{seed}"
             graph = build_graph(prompt, negative, seed, size, f"asset_harness/emoji_{stem}",
                                 model=model, steps=steps, cfg=cfg)
             print(f"[{stem}] queueing ...", flush=True)
-            rgba = run_one(server, graph, out_dir, stem, backstop)
+            rgba = run_one(server, graph, out_dir, stem, backstop, ground)
             (out_dir / f"{stem}.recipe.json").write_text(
-                json.dumps(recipe(prompt, negative, seed, size, model, graph), indent=2),
+                json.dumps(recipe(prompt, negative, seed, size, model, graph, ground), indent=2),
                 encoding="utf-8")
-            print(f"[{stem}] -> {rgba.name}", flush=True)
-            made.append(rgba)
+            print(f"[{stem}] -> {rgba.name if rgba else 'not cut out'}", flush=True)
+            if rgba:
+                made.append(rgba)
     return made
 
 
 def replay(server: str, recipe_path: Path, out_dir: Path, stem: str,
-           backstop: float | None) -> Path:
+           backstop: float | None) -> Path | None:
     """Re-run a recorded recipe from its own record. The reproducibility check (plan Scenario 3b)."""
     rec = json.loads(recipe_path.read_text(encoding="utf-8"))
-    return run_one(server, rec["graph"], out_dir, stem, backstop)
+    node = key_ground.removal_node(rec["graph"])
+    if node:
+        raise SystemExit(f"{recipe_path}: this recipe's graph loads a background-removal model, at node {node}; its "
+                         f"licence is not clean, so generate the subject again on a key colour instead")
+    return run_one(server, rec["graph"], out_dir, stem, backstop, rec["key"])
 
 
 def main() -> None:
@@ -249,14 +242,20 @@ def main() -> None:
     ap.add_argument("--backstop", type=float, default=None,
                     help="seconds before giving up on a job (default: no cap — a running job is "
                          "not a timeout; see comfy_client)")
+    ap.add_argument("--key", default=None, choices=key_ground.KEYS,
+                    help=f"ground colour for every subject (default: {key_ground.DEFAULT_KEY}, or the direction's own)")
     ap.add_argument("--replay", default=None, metavar="RECIPE.json",
                     help="re-run a recorded recipe instead of generating")
     args = ap.parse_args()
 
+    key_ground.require_keyer()
     out_dir = Path(args.out)
     if args.replay:
         stem = Path(args.replay).stem.replace(".recipe", "") + "_replay"
-        print("  ", replay(args.server, Path(args.replay), out_dir, stem, args.backstop))
+        made = replay(args.server, Path(args.replay), out_dir, stem, args.backstop)
+        if made is None:
+            raise SystemExit(1)
+        print("  ", made)
         return
 
     if args.subject:
@@ -272,8 +271,11 @@ def main() -> None:
 
     made = generate(args.server, out_dir, directions, args.seeds, args.size,
                     args.model, args.style, args.negative, args.backstop,
-                    steps=args.steps, cfg=args.cfg)
-    print(f"\n{len(made)} file(s) in {out_dir}")
+                    steps=args.steps, cfg=args.cfg, key=args.key)
+    asked = len(directions) * len(args.seeds)
+    print(f"\n{len(made)} of {asked} cut out in {out_dir}")
+    if len(made) < asked:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

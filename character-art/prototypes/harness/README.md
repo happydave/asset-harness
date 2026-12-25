@@ -9,6 +9,9 @@ python3 run_batch.py --roster ../../roster/cast.csv --root out \
                      --input-dir <ComfyUI input dir> --server http://127.0.0.1:7124
 ```
 
+The matte is cut here and not by ComfyUI, so the machine that runs the harness needs `2d/cliptools` at its place in the
+repository, with its environment (its README), or `CLIPTOOLS_PYTHON`.
+
 ## The roster is the point
 
 One CSV row per character. WI 1611 calls it "simultaneously the prompt source, the campaign roster
@@ -25,11 +28,18 @@ The regeneration key is `tags` (the whole positive prompt), `negative` and `seed
 reusing an existing master compares all three. The detail and house-style passes do not take the
 row's negative: they always use `chain.NEG`, the finishing negative, whatever the row says.
 
+**The ground is the harness's.** Each character is painted on a flat key colour and cut out by it. The tags must hold
+"simple background, white background" once, and the harness swaps that phrase for the key's at run time (`ground.py`). An
+optional `key` column names the colour: `green` or `blue` for a character that wears magenta, and magenta when it is empty.
+A row with an unknown key, or without the phrase, stops the run before anything is queued. A master whose ground cannot be
+cut out, an old white one included, is refused before any later stage.
+
 The four cast rows reproduce WI 1599's frozen candidates exactly (WI 1642).
 `../../roster/recorded_recipes.json` holds the recipe each candidate carries in its own embedded
 graph. It is written by `../../roster/extract_recipes.py` from the images and never edited by hand.
 `test_cast_recipes.py` builds each row's master graph and compares it with that recipe field by
-field. It also fails when a row names WI 1599 in `notes` without a recorded recipe.
+field, and checks that the prompt sent differs from it only in the ground. It also fails when a row names WI 1599 in
+`notes` without a recorded recipe.
 
 ## The master rule is enforced, not remembered
 
@@ -76,7 +86,8 @@ python3 test_roster.py       # loading, validation, the not-deliverable rule
 python3 test_cast_recipes.py # the cast rows against WI 1599's recorded recipes
 python3 test_tokens.py       # sizes, formats, the no-baked-border rule, alpha polarity, framing
 python3 test_chain.py        # pixel comparison, mask reading, the four-cell verdict, graph shape, matte polarity
-python3 test_run_batch.py    # the driver against a fake ComfyUI: verdicts, re-run, failure paths
+python3 test_run_batch.py    # the driver against a fake ComfyUI: verdicts, re-run, failure paths, the key ground
+python3 test_reexport_mattes.py  # mattes and tokens made again from an existing run, with no server
 
 python3 compare_stages.py --root <run root>   # re-judge an existing run by pixels, read-only
 python3 probe_detail.py --server … --input-dir … --image … --detector face --prompt … --seed … --out …
@@ -94,9 +105,6 @@ alpha 255 everywhere, and every polarity assertion then passes vacuously.
 - **Never point the detail pass at InsightFace.** Every ArcFace-family method either fails to
   detect a dragonborn or silently erodes its snout toward a human face. The YOLO bbox detectors
   here need no identity embedding.
-- **`RemoveBackground` and `JoinImageWithAlpha` disagree about what a MASK is.** The first emits a
-  *foreground* mask; the second follows ComfyUI's convention that a mask marks what is masked out,
-  and computes `alpha = 1.0 - mask`. Wired directly the negations compose and the figure becomes
-  the hole — which is what shipped, in every matte and every token, until WI 1636. An `InvertMask`
-  between them is the fix, and `chain.figure_is_opaque` refuses the output if it ever returns.
+- **A figure that wears its key colour is cut away with the ground.** `chain.figure_is_opaque` refuses a matte that is
+  mostly hole, but not one that has lost a sleeve: look at the matte.
 - **Impact Pack needs `segment-anything` but not `sam2`** — see the findings.

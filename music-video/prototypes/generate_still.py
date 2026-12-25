@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Music-video track: opaque Z-Image text-to-image stills (i2v seed frames).
 
-The 2D track's `run_zimage_controlnet.py` produces *matted RGBA sprites* via a ControlNet + BiRefNet
-tail — exactly the alpha input that made Wan invent a background and hallucinate title text (WI 1002
-F-5). This is the stripped, opaque-only sibling: plain text-to-image, no ControlNet, no matte, RGB out
+The 2D track's `run_zimage_controlnet.py` produces *matted RGBA sprites* via a ControlNet and a
+key-colour cut-out — exactly the alpha input that made Wan invent a background and hallucinate title
+text (WI 1002 F-5). This is the stripped, opaque-only sibling: plain text-to-image, no ControlNet, no matte, RGB out
 at an arbitrary resolution. Its output is a full-scene still to hand straight to `generate_clip.py`.
 
 Graph (node ids kept small; learned from run_zimage_controlnet.py, verified via /object_info):

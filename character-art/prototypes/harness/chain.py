@@ -6,6 +6,9 @@ run where the face is big enough to repair and small enough to control:
 
     generate -> 2x upscale -> face detail -> hand detail -> house-style -> matte -> tokens
 
+The matte is the one stage with no graph: the driver cuts the styled picture out by its ground colour
+(`ground.py`), on the machine it runs on.
+
 Run as separate jobs rather than one graph on purpose: every stage's output is then an artifact on
 disk that can be inspected and diffed. That is what makes the inert-detailer check (I4) possible at
 all — the check is "did these pixels change", and it needs two files. *Pixels*, not bytes: every
@@ -136,30 +139,6 @@ def house_style(image_name: str, prompt: str, seed: int, prefix: str, denoise: f
                          "sampler_name": "dpmpp_2m", "scheduler": "karras", "denoise": denoise}}
     g["8"] = {"class_type": "VAEDecode", "inputs": {"samples": ["7", 0], "vae": ["1", 2]}}
     g["9"] = {"class_type": "SaveImage", "inputs": {"images": ["8", 0], "filename_prefix": prefix}}
-    return g
-
-
-def matte(image_name: str, prefix: str) -> dict:
-    """Background removal via ComfyUI core rather than a custom node (plan R3).
-
-    Core 0.34.6 ships LoadBackgroundRemovalModel + RemoveBackground and WI 1600 already proved them
-    on this hardware, so the chain carries one fewer custom node than the work item assumed.
-    """
-    # The InvertMask reconciles two nodes that disagree about what a MASK means (WI 1636).
-    # `RemoveBackground` emits a *foreground* mask; `JoinImageWithAlpha` follows ComfyUI's
-    # convention that a mask marks what is masked *out*, and computes `alpha = 1.0 - mask`. Wired
-    # directly the two negations compose rather than cancel, and the figure becomes the hole.
-    g = {
-        "1": {"class_type": "LoadImage", "inputs": {"image": image_name}},
-        "2": {"class_type": "LoadBackgroundRemovalModel",
-              "inputs": {"bg_removal_name": "birefnet.safetensors"}},
-        "3": {"class_type": "RemoveBackground",
-              "inputs": {"bg_removal_model": ["2", 0], "image": ["1", 0]}},
-        "4": {"class_type": "InvertMask", "inputs": {"mask": ["3", 0]}},
-        "5": {"class_type": "JoinImageWithAlpha",
-              "inputs": {"image": ["1", 0], "alpha": ["4", 0]}},
-        "6": {"class_type": "SaveImage", "inputs": {"images": ["5", 0], "filename_prefix": prefix}},
-    }
     return g
 
 

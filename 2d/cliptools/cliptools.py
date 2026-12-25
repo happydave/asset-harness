@@ -10,6 +10,7 @@ Subcommands (each prints a JSON report; `-h` on any for its options):
   palette  OUT.json FOLDER.. one character palette over finished clips
   atlas    OUT NAME FOLDER.. grid sheet and descriptor, one row per finished clip
   qc       MATTED            flicker, colours absent from an anchor, scale wobble, foot slide
+  still    PICTURE OUT.png   soft cut-out of one generated still, with a report beside it
   run      CLIP OUT          matte -> cycle -> register -> finish -> palette -> atlas, with qc
 """
 import argparse
@@ -27,7 +28,8 @@ import finish
 import matte
 import qc
 import register
-from clipio import ClipError, is_matted, load_clip, save_frames
+import still
+from clipio import ClipError, is_matted, load_clip, save_frames, sha256
 from safety import may_write, may_write_file, may_write_under
 from vendor.comfy_sprite_lab import palette as palettes
 
@@ -230,6 +232,34 @@ def cmd_qc(a):
     return rep
 
 
+def _share_arg(text):
+    v = float(text)
+    if not 0 < v <= 1:
+        raise argparse.ArgumentTypeError(f"{text}: must be a share above 0 and up to 1")
+    return v
+
+
+def cmd_still(a):
+    src, out = Path(a.picture), Path(a.out)
+    report = out.with_name(out.stem + ".cutout.json")
+    if out.suffix.lower() != ".png":
+        raise ClipError(f"{out}: the cut-out is a PNG, so name it .png")
+    for path in (out, report):
+        _guard(path, [], reads=[src], file=True)
+    try:
+        with Image.open(src) as im:
+            rgba = np.asarray(im.convert("RGBA"))
+    except OSError as e:
+        raise ClipError(f"{src}: not a picture that can be read ({e})")
+    if (rgba[..., 3] < 255).any():
+        raise ClipError(f"{src}: already has transparency ({(rgba[..., 3] < 255).mean():.1%} of its pixels)")
+    cutout, rep = still.cut(rgba[..., :3], a.key, a.min_ring, str(src), a.strip_lean)
+    rep = {"input": str(src), "input_sha256": sha256(src), "output": str(out), "min_ring": a.min_ring, **rep}
+    Image.fromarray(cutout, "RGBA").save(out)
+    report.write_text(json.dumps(rep, indent=1) + "\n")
+    return rep
+
+
 def cmd_run(a):
     d = _down(a)
     margin = a.margin or 0
@@ -347,6 +377,14 @@ def parser():
     s = sub.add_parser("qc"); s.add_argument("clip"); s.add_argument("--anchor"); _key_args(s)
     s.add_argument("--despill", type=int, default=2); s.add_argument("--one-shot", action="store_true")
     s.add_argument("--period", type=int); _float_arg(s, "--tau", default=0.08); s.set_defaults(func=cmd_qc)
+
+    s = sub.add_parser("still"); s.add_argument("picture"); s.add_argument("out")
+    s.add_argument("--key", required=True, choices=sorted(still.KEYS), help="the ground colour the picture was asked for on")
+    s.add_argument("--min-ring", type=_share_arg, default=still.MIN_RING,
+                   help="share of the outer ring that must be ground; lower it for a subject meant to reach the frame")
+    s.add_argument("--strip-lean", action="store_true",
+                   help="take every lean to the key out of the subject, for one that mirrors its ground")
+    s.set_defaults(func=cmd_still)
 
     s = sub.add_parser("run"); s.add_argument("clip"); s.add_argument("out"); _key_args(s); _down_args(s)
     s.add_argument("--despill", type=int, default=2); s.add_argument("--frames", type=int, default=8)

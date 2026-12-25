@@ -7,7 +7,7 @@ the first run is sandbox-classic-pack WI 2091's spike (tickets).
 
 | Script | Host | What it does |
 |---|---|---|
-| `generate_concepts.py` | any, against a ComfyUI | Z-Image concept stills with a recipe each; the built-in five shapes, or a manifest's (`zone_pool_manifest.json`, WI 2120) |
+| `generate_concepts.py` | any, against a ComfyUI | Z-Image concept stills on a key colour, the cut-out of each (`<shape>_s<seed>_cutout.png`, the lane's input) and a recipe; the built-in five shapes, or a manifest's (`zone_pool_manifest.json`, WI 2120). `--key NAME=KEY` for a prop that wears green; needs `2d/cliptools`' environment. Tests: `test_generate_concepts.py` |
 | `normalise.py` | trimesh venv | upright (`--up stable` or `source`), the footprint's sides on the axes, the foot at z 0, the longest horizontal side at the category's length; writes the matrix |
 | `rebuild.py` | Blender 4.2, headless | the generic rebuild (voxel remesh, collapse to a budget), or `planar` or `box`; unwrap; the colour bake from the dense mesh; the glb; renders in even light and a low sun |
 | `finish.py` | trimesh + meshoptimizer | LOD1 and LOD2, the convex hull, the sidecar's numbers in the world's axes, the budget gate and glTF-Validator |

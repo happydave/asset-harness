@@ -1,7 +1,7 @@
 # Track: 2d
 
 **Status:** 🟢 generate→atlas pipeline working end-to-end on the clean stack (Z-Image + Fun
-ControlNet + BiRefNet, all Apache/MIT, on `ai2` gfx1201). Validated:
+ControlNet, and a key-colour cut-out with no model, on `ai2` gfx1201). Validated:
 [single sprite](findings/2026-06-21-dwa-hauler-zimage-controlnet.md),
 [style-coherent fleet + atlas](findings/2026-06-21-fleet-style-anchor-and-atlas.md), and a
 [grid/slot station-module kit](findings/2026-06-21-station-modules-grid-kit.md) whose ports
@@ -11,7 +11,7 @@ DWA WI 813. The hauler now renders **in-game in DWA**. The generators also expos
 default Turbo, for stylized/anime txt2img and LoRA-training data —
 [findings](findings/2026-07-14-zimage-base.md) (Base is a **txt2img** engine here; the Turbo-trained
 ControlNet does not transfer, so ControlNet-driven sprites stay on Turbo). A second, non-game output shape is now validated as well:
-**small symbolic icons** (Slack emoji) via txt2img + the same matte tail, gated against a
+**small symbolic icons** (Slack emoji) via txt2img + the same cut-out, gated against a
 [delivery-target spec](../docs/delivery-targets/slack-emoji.md) and judged at display size —
 [findings](findings/2026-09-01-world-of-magic-emoji.md). Remaining polish: data-driven
 port/rotation manifest, more module types, and the DWA-side composed-base render.
@@ -55,13 +55,14 @@ anchor approach is an explicit goal of this track, not an afterthought.
 - **Clips to sprites.** [`cliptools/`](cliptools/README.md) turns a clip generated on a key colour into registered,
   palette-locked frames and an atlas, with QC numbers (two-threshold matting, gait-phase picking, one scale per
   character). It is classical code with no models. It has been checked end to end on a synthetic walk
-  ([findings](findings/2026-11-26-cliptools-synthetic/findings.md)); real clips come with WI 2784.
+  ([findings](findings/2026-11-26-cliptools-synthetic/findings.md)); real clips come with WI 2784. Its `still` command
+  cuts one picture out with soft edges, for every generator here, the character lane and the 3D lane's inputs.
 - **Small symbolic icons (Slack emoji).** [`prototypes/generate_emoji.py`](prototypes/generate_emoji.py)
-  (txt2img + alpha tail, no ControlNet) and [`prototypes/emoji_post.py`](prototypes/emoji_post.py)
+  (txt2img + cut-out, no ControlNet) and [`prototypes/emoji_post.py`](prototypes/emoji_post.py)
   (fit → spec gate → display-size contact sheet) target
   [`docs/delivery-targets/slack-emoji.md`](../docs/delivery-targets/slack-emoji.md). Judge these at
-  16–32 px, not at 128 px — see [findings](findings/2026-09-01-world-of-magic-emoji.md), which also
-  records the two prompt clauses the matte depends on.
+  16–32 px, not at 128 px — see [findings](findings/2026-09-01-world-of-magic-emoji.md), which
+  describes the white-ground route used until 2026-12-25.
 - [`discover.md`](discover.md) — generation-stack discovery: installed models on `ai2`,
   **license matrix** (clean engine = Z-Image Turbo; FLUX.2 Klein 9B is non-commercial), and
   remaining gaps. **Read this first.**
@@ -69,4 +70,5 @@ anchor approach is an explicit goal of this track, not an afterthought.
   per experiment.
 - `prototypes/` — workflows, scripts, and representative sample outputs. Run
   `python3 prototypes/test_build_atlas.py` to regression-check the atlas post-processing
-  (trim / alpha-threshold / packing; stdlib + PIL, no pytest, exits non-zero on failure).
+  (trim / alpha-threshold / packing; stdlib + PIL, no pytest, exits non-zero on failure), and
+  `python3 prototypes/test_key_ground.py` to run every generator against a stand-in server.

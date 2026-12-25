@@ -29,6 +29,7 @@ import matte  # noqa: E402
 import qc  # noqa: E402
 import register  # noqa: E402
 import safety  # noqa: E402
+import still  # noqa: E402
 from clipio import ClipError, load_clip, save_frames  # noqa: E402
 from safety import (can_write, distinct, folders_exist, lookup_links, may_write, may_write_file,  # noqa: E402
                     may_write_under, spares_reads)
@@ -1975,6 +1976,236 @@ def test_float_flags_cli(tmp):
             lambda o: ("run", clip, o / "r", "--profile", base / "profile.json", *k8), "--target-height", "0", "1 or more")
 
 
+# --- still pictures ------------------------------------------------------------------------------------------------
+
+LIT, DIM = (230, 110, 220), (150, 90, 145)      # key excess 110 and 55
+GREY = (128, 128, 128)
+
+
+def ground(w, h, a=LIT, b=DIM):
+    """A ground shaded from `a` at the top left to `b` at the bottom right."""
+    y, x = np.mgrid[0:h, 0:w]
+    t = ((x / (w - 1) + y / (h - 1)) / 2)[..., None]
+    return np.array(a, float) * (1 - t) + np.array(b, float) * t
+
+
+def disc(w, h, cx, cy, r):
+    """An antialiased disc's true alpha."""
+    y, x = np.mgrid[0:h, 0:w]
+    return np.clip(r - np.hypot(x - cx, y - cy) + 0.5, 0, 1)
+
+
+def over(alpha, colour, under):
+    return alpha[..., None] * np.array(colour, float) + (1 - alpha[..., None]) * under
+
+
+def picture(alpha, colour, under):
+    return np.round(over(alpha, colour, under)).astype(np.uint8)
+
+
+def test_still():
+    W = 512
+    G = ground(W, W)
+    dots = disc(W, W, 90, 430, 4) + disc(W, W, 440, 80, 4)
+    truth = disc(W, W, 256, 256, 110) + dots
+    src = picture(truth, GREY, G)
+    leans = [int(still.key_excess(np.array([[c]], int), k)[0, 0]) for k, c in
+             (("magenta", (200, 10, 150)), ("magenta", (150, 10, 200)), ("green", (30, 200, 70)), ("green", (70, 200, 30)),
+              ("blue", (30, 70, 200)), ("blue", (70, 30, 200)))]
+    check("still: key excess is measured against the nearer channel", leans == [140, 140, 130, 130, 130, 130], leans)
+    msg = raises(still.cut, src, "magenta")
+    check("still: a ring shaded to half its excess is all ground", msg is None, msg)
+    if msg:
+        return
+    out, rep = still.cut(src, "magenta")
+    A = out[..., 3] / 255
+    rim = (truth > 0.02) & (truth < 0.98)
+    err = np.abs(A - truth)[rim].mean() * 255
+    check("still: a disc's rim keeps its true alpha within 12 of 255", err <= 12, round(err, 1))
+    partial = (out[..., 3] > 8) & (out[..., 3] < 247)
+    check("still: the rim is partial, not hard", (partial & rim).sum() >= 100, int((partial & rim).sum()))
+    far = still.ndimage.distance_transform_edt(truth == 0) > 3
+    check("still: shaded ground is alpha 0 from its lit corner to its dim one", out[..., 3][far].max() == 0,
+          int(out[..., 3][far].max()))
+    check("still: the disc's inside is opaque", out[..., 3][truth == 1].min() == 255, int(out[..., 3][truth == 1].min()))
+    kept = [A[y - 6:y + 7, x - 6:x + 7].sum() / truth[y - 6:y + 7, x - 6:x + 7].sum() for x, y in ((90, 430), (440, 80))]
+    check("still: small separate dots are kept", min(kept) > 0.85, [round(float(k), 2) for k in kept])
+    yellow = np.full((W, W, 3), (235, 200, 60), float)
+    got, want = over(A, (0, 0, 0), yellow) + A[..., None] * out[..., :3], over(truth, GREY, yellow)
+    worst = np.abs(got - want).max()
+    check("still: laid over yellow, no pixel is more than 24 from the true composite", worst <= 24, round(float(worst), 1))
+
+    spill = still.key_excess(out[..., :3].astype(int), "magenta")[out[..., 3] > 0].max()
+    check("still: no kept pixel leans to the key", spill <= 1, int(spill))
+    clear = out[..., 3] == 0
+    near = clear & (still.ndimage.distance_transform_edt(clear) <= 7.5) & (truth == 0)
+    off = np.abs(out[..., :3][near].astype(int) - 128).max()
+    check("still: clear pixels beside the subject carry its colour", near.sum() > 1000 and off <= 16, int(off))
+    im = Image.fromarray(out)
+    half = np.dstack([np.asarray(im.convert("RGB").resize((W // 2, W // 2), Image.BOX)),
+                      np.asarray(im.getchannel("A").resize((W // 2, W // 2), Image.BOX))]).astype(int)
+    fringe = still.key_excess(half, "magenta")[half[..., 3] >= 32].max()
+    check("still: halving colour and alpha apart brings in no key colour", fringe <= 12, int(fringe))
+
+    flat = np.full((W, W, 3), (160, 95, 152), float)            # excess 57
+    ring = disc(W, W, 256, 256, 120) - disc(W, W, 256, 256, 60)
+    r = still.cut(picture(ring, GREY, flat), "magenta")[0][..., 3]
+    hole = disc(W, W, 256, 256, 57) == 1
+    old = matte.matte(picture(ring, GREY, flat), "magenta")[..., 3]
+    check("still: ground a ring encloses is cleared at an excess of 57", r[hole].max() == 0 and old[hole].min() == 255,
+          (int(r[hole].max()), int(old[hole].min())))
+
+    pane = np.zeros((W, W)); pane[156:356, 156:356] = 0.4
+    p, prep = still.cut(picture(pane, (200, 220, 230), G), "magenta")
+    inner = p[170:342, 170:342, 3] / 255
+    check("still: a pale pane at 0.4 stays within 0.08 of it", np.abs(inner - 0.4).max() <= 0.08,
+          (round(float(inner.min()), 3), round(float(inner.max()), 3)))
+    off = np.abs(p[170:342, 170:342, :3].astype(int) - (200, 220, 230)).max()
+    check("still: the pane has its own colour, not the ground's mixed in", off <= 25, int(off))
+    a = p[..., 3].astype(int)
+    solid, cleared = a > 8, a <= 8
+    deep = still.ndimage.distance_transform_edt(solid) > 6
+    part = solid & (a < 247)
+    check("still: the report's shares are the picture's own", abs(prep["clear"] - cleared.mean()) < 1e-4
+          and abs(prep["partial"] - part.mean()) < 1e-4 and abs(prep["opaque"] - (a >= 247).mean()) < 1e-4, prep)
+    check("still: inner_partial is high for a pane and 0 for a solid disc",
+          abs(prep["inner_partial"] - (part & deep).sum() / solid.sum()) < 1e-4 and prep["inner_partial"] > 0.8
+          and rep["inner_partial"] == 0, (prep["inner_partial"], rep["inner_partial"]))
+    check("still: the report names the ground it measured", rep["key"] == "magenta" and rep["ground"]["ring_share"] == 1
+          and 55 <= rep["ground"]["median_excess"] <= 110 and rep["ground"]["spread"] > 20, rep["ground"])
+
+    x = np.arange(W)
+    dip = np.clip(1 - np.abs(x - 256) / 30, 0, 1) * 0.4        # 60 px wide, down to 0.6 of the ground
+    shadow = G * (1 - dip)[:, None, None]
+    block = np.zeros((W, W)); block[60:140, 60:140] = 1
+    s = still.cut(picture(block, GREY, shadow), "magenta")[0][..., 3]
+    check("still: a soft shadow is cleared with the ground", s[200:312].max() == 0, int(s[200:312].max()))
+
+    hard = G.copy(); hard[330:] *= 0.6
+    s = still.cut(picture(block, GREY, hard), "magenta")[0][..., 3]
+    check("still: a shadow with a hard edge is cleared, the edge too", s[200:].max() == 0, int(s[200:].max()))
+    mirror = picture(disc(W, W, 256, 256, 110), (12, 12, 12), G)
+    mirror[216:296, 216:296] = np.round(G[216:296, 216:296] * 0.4)
+    m = still.cut(mirror, "magenta")[0][..., 3]
+    check("still: a dark surface that reflects the ground is not taken for its shadow", m[220:292, 220:292].min() > 100,
+          int(m[220:292, 220:292].min()))
+    core = disc(W, W, 256, 256, 100) == 1
+    skin = still.cut(picture(disc(W, W, 256, 256, 110), (210, 170, 182), flat), "magenta")[0]      # excess 12
+    check("still: a slight lean is opaque and its colour untouched inside", skin[..., 3][core].min() == 255
+          and np.abs(skin[..., :3][core].astype(int) - (210, 170, 182)).max() <= 1, skin[256, 256].tolist())
+    skinned = picture(disc(W, W, 256, 256, 110), (210, 170, 182), flat)
+    bare, brep = still.cut(skinned, "magenta", strip_lean=True)
+    check("still: strip_lean takes that lean out, leaves the alpha, and is in the report",
+          np.abs(bare[..., :3][core].astype(int) - (198, 170, 170)).max() <= 1 and (bare[..., 3] == skin[..., 3]).all()
+          and brep["strip_lean"] is True and rep["strip_lean"] is False, bare[256, 256].tolist())
+
+    lines = np.zeros((W, W))
+    for k, wide in enumerate((2, 3, 2, 3)):
+        at = 100 + 80 * k + 0.5 * (k % 2)
+        lines[60:450] = np.maximum(lines[60:450], np.clip(wide / 2 - np.abs(x - at) + 0.5, 0, 1))
+    ln = still.cut(picture(lines, (0, 0, 0), G), "magenta")[0][..., 3] / 255
+    check("still: black lines 2 and 3 px wide keep 85% of their alpha", ln.sum() >= 0.85 * lines.sum(),
+          round(float(ln.sum() / lines.sum()), 3))
+    dark = np.zeros((W, W)); dark[150:350, 150:350] = 1
+    b = still.cut(picture(dark, (20, 18, 20), G), "magenta")[0][..., 3]
+    check("still: a broad near-black block stays opaque", b[152:348, 152:348].min() == 255, int(b[152:348, 152:348].min()))
+
+    for key, colour, dim in (("green", (80, 200, 100), (60, 150, 80)), ("blue", (70, 100, 210), (55, 80, 150))):
+        u = ground(W, W, colour, dim)
+        got = still.cut(picture(truth, GREY, u), key)[0][..., 3] / 255
+        check(f"still: the same disc is cut from {key}", np.abs(got - truth)[rim].mean() * 255 <= 12 and got[far].max() == 0,
+              round(float(np.abs(got - truth)[rim].mean() * 255), 1))
+    check("still: an unknown key is refused", "unknown key" in (raises(still.cut, src, "cyan") or ""))
+
+
+def test_still_refusals():
+    W = 512
+    none = np.zeros((W, W))
+    small = disc(W, W, 256, 256, 60)
+
+    def on(excess):
+        return np.full((W, W, 3), (120 + excess, 120, 120 + excess), float)
+    msg = raises(still.cut, picture(small, GREY, on(29)), "magenta")
+    check("still refusal: a ground with an excess of 29 is not the key, and is named", msg and "not magenta" in msg
+          and "rgb(149, 120, 149)" in msg, msg)
+    check("still refusal: an excess of 30 is accepted", raises(still.cut, picture(small, GREY, on(30)), "magenta") is None)
+    msg = raises(still.cut, np.full((W, W, 3), 255, np.uint8), "magenta")
+    check("still refusal: a white ground is refused", msg and "rgb(255, 255, 255)" in msg, msg)
+
+    def ports(n, half):
+        p = none.copy(); p[150:362, 150:362] = 1
+        for k, (r, c) in enumerate(((slice(0, 256), slice(256 - half, 256 + half)), (slice(256, W), slice(256 - half, 256 + half)),
+                                    (slice(256 - half, 256 + half), slice(0, 256)), (slice(256 - half, 256 + half), slice(256, W)))):
+            if k < n:
+                p[r, c] = 1
+        return picture(p, GREY, on(90))
+    msg = raises(still.cut, ports(4, 48), "magenta")
+    check("still refusal: a shape with four ports to the frame is refused, with the share", msg and "touches the frame" in msg
+          and "%" in msg, msg)
+    check("still refusal: it is accepted at a ring share of 0.7", raises(still.cut, ports(4, 48), "magenta", 0.7) is None)
+    share = still.cut(ports(1, 48), "magenta")[1]["ground"]["ring_share"]
+    check("still refusal: one port leaves enough ground", 0.9 <= share < 1, share)
+    msg = raises(still.cut, picture(none, GREY, on(90)), "magenta")
+    check("still refusal: a picture of nothing but ground is refused", msg and "nothing is left" in msg, msg)
+    check("still refusal: 15 px a side is too small, 16 is not", "too small" in (raises(still.cut, picture(
+        disc(15, 15, 7, 7, 2), GREY, on(90)[:15, :15]), "magenta") or "") and raises(still.cut, picture(
+            disc(16, 16, 8, 8, 2), GREY, on(90)[:16, :16]), "magenta") is None)
+    for w, h, r in ((90, 60, 14), (1024, 512, 110)):
+        t = disc(w, h, w / 2, h / 2, r)
+        got = still.cut(picture(t, GREY, ground(w, h)), "magenta")[0][..., 3] / 255
+        check(f"still: a {w}x{h} picture is cut", got.shape == (h, w) and np.abs(got - t).mean() < 0.01,
+              round(float(np.abs(got - t).mean()), 4))
+
+
+def test_still_cli(tmp):
+    d = tmp / "still"; d.mkdir()
+    src = d / "in.png"
+    Image.fromarray(picture(disc(200, 200, 100, 100, 50), GREY, ground(200, 200))).save(src)
+    before = hashlib.sha256(src.read_bytes()).hexdigest()
+    r = cli("still", src, d / "out.png", "--key", "magenta")
+    rep = json.loads((d / "out.cutout.json").read_text()) if (d / "out.cutout.json").is_file() else {}
+    with Image.open(d / "out.png") as im:
+        check("still cli: writes an RGBA PNG", r.returncode == 0 and im.mode == "RGBA" and im.getextrema()[3] == (0, 255), r.stderr)
+    check("still cli: the report beside it carries the key and the input's sha256", rep.get("key") == "magenta"
+          and rep.get("input_sha256") == before and json.loads(r.stdout) == rep, rep)
+    check("still cli: the input is unchanged", hashlib.sha256(src.read_bytes()).hexdigest() == before)
+
+    see = d / "see.png"
+    im = Image.open(src).convert("RGBA"); im.putpixel((0, 0), (0, 0, 0, 254)); im.save(see)
+    (d / "words.png").write_text("not a picture")
+    white = d / "white.png"; Image.new("RGB", (200, 200), "white").save(white)
+    os.symlink(src, d / "link.png")
+    (d / "taken.cutout.json").mkdir()
+    cases = [("an input with one see-through pixel", (see, "x.png"), "already has transparency"),
+             ("a white ground", (white, "x.png"), "not magenta"),
+             ("a file that is not a picture", (d / "words.png", "x.png"), "not a picture"),
+             ("an input that is not there", (d / "gone.png", "x.png"), "not a picture"),
+             ("the input as the output", (src, "in.png"), "it reads"),
+             ("a link to the input as the output", (src, "link.png"), "it reads"),
+             ("an output that is not a PNG", (src, "x.webp"), "name it .png"),
+             ("a report path that is a folder", (src, "taken.png"), "is a folder")]
+    names = sorted(p.name for p in d.iterdir())
+    for what, (i, o), say in cases:
+        r = cli("still", i, d / o, "--key", "magenta")
+        check(f"still cli: refuses {what}, writing nothing", r.returncode == 2 and say in r.stderr
+              and sorted(p.name for p in d.iterdir()) == names and hashlib.sha256(src.read_bytes()).hexdigest() == before,
+              r.stderr.strip()[-200:])
+    for v, ok in (("0", False), ("1.01", False), ("nan", False), ("1", True)):
+        r = cli("still", src, d / f"ring{v}.png", "--key", "magenta", "--min-ring", v)
+        check(f"still cli: --min-ring {v} is {'accepted' if ok else 'refused'}", (r.returncode == 0) == ok and ("must be a share" in r.stderr) != ok
+              and (d / f"ring{v}.png").exists() == ok, r.stderr.strip()[-120:])
+    ports = disc(200, 200, 100, 100, 50); ports[80:120] = 1; ports[:, 80:120] = 1
+    Image.fromarray(picture(ports, GREY, ground(200, 200))).save(d / "ports.png")
+    r, r7 = (cli("still", d / "ports.png", d / "p.png", "--key", "magenta", *more) for more in ((), ("--min-ring", "0.7")))
+    check("still cli: --min-ring 0.7 lets a four-port shape through", r.returncode == 2 and "touches the frame" in r.stderr
+          and r7.returncode == 0 and json.loads(r7.stdout)["min_ring"] == 0.7, r7.stderr.strip()[-160:])
+    r = cli("still", src, d / "bare.png", "--key", "magenta", "--strip-lean")
+    check("still cli: --strip-lean reaches the keyer", r.returncode == 0 and json.loads(r.stdout)["strip_lean"] is True
+          and rep["strip_lean"] is False, r.stderr.strip()[-160:])
+    r = cli("matte", d, tmp / "m", "--key", "blue")
+    check("still cli: the clip commands keep their two keys", r.returncode == 2 and "invalid choice" in r.stderr)
+
+
 def main():
     with tempfile.TemporaryDirectory() as d:
         tmp = Path(d)
@@ -2006,6 +2237,9 @@ def main():
         test_period_margin_cli(tmp)
         test_target_paths(tmp)
         test_target_paths_cli(tmp)
+        test_still()
+        test_still_refusals()
+        test_still_cli(tmp)
     failed = _results.count(False)
     print(f"\n{len(_results) - failed}/{len(_results)} checks passed")
     return 1 if failed else 0

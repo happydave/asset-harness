@@ -13,6 +13,7 @@ import json
 import uuid
 from pathlib import Path
 
+import key_ground
 import make_celestial
 from run_zimage_controlnet import (build_graph, compose, download, queue,
                                    upload_image, wait)
@@ -25,7 +26,7 @@ BASE_SEED = 729703840979498   # shared seed family (ties celestial set to the fl
 CELESTIAL_STYLE = (
     "top-down orthographic game sprite, science-fiction celestial body, "
     "soft even lighting, clean readable silhouette, centered, "
-    "isolated on a plain solid white background, crisp detailed concept art"
+    "isolated on a {ground}, crisp detailed concept art"
 )
 
 PLANET = {
@@ -61,7 +62,8 @@ ASTEROIDS = [
 
 def run_one(spec: dict, in_dir: Path, out_dir: Path, seed: int) -> dict:
     name = spec["name"]
-    prompt = compose(spec["subject"], CELESTIAL_STYLE)
+    key = spec.get("key", key_ground.DEFAULT_KEY)
+    prompt = compose(spec["subject"], CELESTIAL_STYLE, key)
     print(f"\n=== {name} (seed={seed}, primitive={spec['primitive']}) ===")
     control = upload_image(SERVER, in_dir / f"{spec['primitive']}_primitive.png")
     graph = build_graph(control, prompt, seed, spec["strength"], prefix=f"asset_harness/{name}")
@@ -69,13 +71,14 @@ def run_one(spec: dict, in_dir: Path, out_dir: Path, seed: int) -> dict:
     print(f"  prompt_id={pid}; waiting ...")
     hist = wait(SERVER, pid)
     saved = download(SERVER, hist, out_dir)
-    rgba = [p for p in saved if "_rgba_" in p.name]
-    print(f"  saved {len(saved)} files; rgba={[p.name for p in rgba]}")
+    rgba = key_ground.cut_sprite(saved, key)
+    print(f"  saved {len(saved)} files; rgba={rgba and rgba.name}")
     return {"name": name, "prompt": prompt, "seed": seed,
-            "rgba": rgba[0].name if rgba else None}
+            "rgba": rgba.name if rgba else None}
 
 
 def main() -> None:
+    key_ground.require_keyer()
     here = Path(__file__).parent
     in_dir = here / "inputs"
     out_dir = here / "outputs" / "celestial"

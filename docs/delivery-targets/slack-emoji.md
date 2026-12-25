@@ -90,11 +90,11 @@ at roughly a fifth of the size it is stored at, so:
 
 The 2d track carries the tooling:
 
-- [`2d/prototypes/generate_emoji.py`](../../2d/prototypes/generate_emoji.py) — Z-Image txt2img joined
-  to the BiRefNet alpha tail, several concept directions × several seeds, one recipe JSON per
-  candidate. Its style anchor documents two clauses that are load-bearing for the *matte*: the
-  subject must be small inside a white frame (or the matting model finds no background and returns an
-  empty mask) and it must be saturated (a pale subject on white mattes down to its outlines).
+- [`2d/prototypes/generate_emoji.py`](../../2d/prototypes/generate_emoji.py) — Z-Image txt2img on a
+  key-colour ground, cut out by the [still keyer](../../2d/cliptools/README.md#stills); several concept
+  directions × several seeds, one recipe JSON per candidate. One clause of its style anchor is
+  load-bearing for the *cut-out*: the subject must be small inside an empty frame, or the keyer refuses
+  the picture. A subject that wears green takes another key (`--key`, or the direction's own).
 - [`2d/prototypes/emoji_post.py`](../../2d/prototypes/emoji_post.py) — `build` fits candidates to the
   target, `check` gates them against this spec and exits non-zero on violation, `sheet` renders the
   display-size contact sheet.

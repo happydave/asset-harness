@@ -29,6 +29,7 @@ import requests
 
 import chain
 import comfy_client as cc
+import ground
 import provenance as P
 import roster as R
 from PIL import Image
@@ -105,10 +106,11 @@ def reuse_or_make_master(ch: R.Character, *, server, root: Path, work: Path, rec
     An existing master is never regenerated (I1 makes it unwritable anyway). Before it is reused,
     the seed, prompt and negative it carries are compared with the roster row's; a master made from
     a different recipe must not front this run. A master with no embedded graph is reused with the
-    absence recorded.
+    absence recorded, and `check_ground` still has to pass it.
     """
     master = P.master_path(root, ch.id)
     negative = master_negative(ch)
+    prompt = ground.prompt_for(ch)
     record["master"] = str(master)
     if master.exists():
         data = master.read_bytes()
@@ -121,8 +123,8 @@ def reuse_or_make_master(ch: R.Character, *, server, root: Path, work: Path, rec
             mismatch = []
             if recipe.get("seed") != ch.seed:
                 mismatch.append(f"seed: master {recipe.get('seed')!r}, roster {ch.seed!r}")
-            if recipe.get("prompt") != ch.tags:
-                mismatch.append(f"prompt: master {recipe.get('prompt')!r}, roster {ch.tags!r}")
+            if recipe.get("prompt") != prompt:
+                mismatch.append(f"prompt: master {recipe.get('prompt')!r}, roster {prompt!r}")
             if recipe.get("negative") != negative:
                 mismatch.append(f"negative: master {recipe.get('negative')!r}, roster {negative!r}")
             if mismatch:
@@ -131,7 +133,7 @@ def reuse_or_make_master(ch: R.Character, *, server, root: Path, work: Path, rec
                                  + ". Move it aside or run into a fresh root.")
         return data
 
-    produced = _one(run(server, chain.generate(ch.tags, ch.seed, f"wi1611/{ch.id}_master",
+    produced = _one(run(server, chain.generate(prompt, ch.seed, f"wi1611/{ch.id}_master",
                                                negative=negative),
                         f"{ch.id}:generate", work / "master"), f"{ch.id}:generate")
     data = produced.read_bytes()
@@ -140,9 +142,18 @@ def reuse_or_make_master(ch: R.Character, *, server, root: Path, work: Path, rec
     return data
 
 
+def check_ground(master: Path, ch: R.Character, work: Path) -> None:
+    """Refuse a master that cannot be cut out by its key colour, before any stage is spent on it."""
+    try:
+        ground.cut(master, work / "master_cutout.png", ground.key_of(ch))
+    except ground.CutoutError as e:
+        raise SystemExit(f"{ch.id}: the master cannot be cut out on {ground.key_of(ch)} -- {e}. "
+                         f"Move it aside or run into a fresh root.")
+
+
 def process(ch: R.Character, *, server, root: Path, input_dir: Path, scratch: Path,
             style_denoise: float, record: dict, run=_run_job) -> dict:
-    prompt = ch.tags
+    prompt = ground.prompt_for(ch)
     work = scratch / ch.id
     work.mkdir(parents=True, exist_ok=True)
 
@@ -151,6 +162,7 @@ def process(ch: R.Character, *, server, root: Path, input_dir: Path, scratch: Pa
     record["stages"] = []
     master_copy = work / "master.png"
     master_copy.write_bytes(cur_bytes)
+    check_ground(master_copy, ch, work)
     cur_name = _stage_into_input(master_copy, input_dir, f"{ch.id}_master.png")
 
     def dest_for(path: Path) -> Path:
@@ -165,17 +177,32 @@ def process(ch: R.Character, *, server, root: Path, input_dir: Path, scratch: Pa
         cur_name = _stage_into_input(out, input_dir, f"{ch.id}_{name}.png")
         cur_bytes = data
 
-    def stage(name, graph, *, cutout_required=False):
+    def stage(name, graph):
         out = _one(run(server, graph, f"{ch.id}:{name}", work / name), f"{ch.id}:{name}")
         data = out.read_bytes()
-        entry = {"stage": name, "pixels_changed": not chain.is_inert(cur_bytes, data),
-                 "sha": chain.digest(data)}
-        if cutout_required and not chain.figure_is_opaque(data):
-            # The matte's polarity is the one stage failure no later check can see (WI 1636).
-            entry["error"] = f"matte is not a figure-opaque cut-out -- {chain.explain_alpha(data)}"
+        write_stage(name, data, {"stage": name, "pixels_changed": not chain.is_inert(cur_bytes, data),
+                                 "sha": chain.digest(data)}, out)
+        return out
+
+    def matte_stage(styled: Path) -> Path:
+        """Cut the styled picture out by its ground colour. Local: nothing is queued."""
+        out = work / "matte" / f"{ch.id}_matte.png"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        entry = {"stage": "matte", "key": ground.key_of(ch)}
+        try:
+            entry["cutout"] = ground.cut(styled, out, entry["key"])
+        except ground.CutoutError as e:
+            entry["error"] = f"matte: {e}"
+        else:
+            data = out.read_bytes()
+            entry.update(pixels_changed=not chain.is_inert(cur_bytes, data), sha=chain.digest(data))
+            if not chain.figure_is_opaque(data):
+                # A figure that wears its key colour is cut away with the ground, and no later check can see it.
+                entry["error"] = f"matte is not a figure-opaque cut-out -- {chain.explain_alpha(data)}"
+        if "error" in entry:
             record["stages"].append(entry)
             raise SystemExit(f"{ch.id}: {entry['error']}")
-        write_stage(name, data, entry, out)
+        write_stage("matte", data, entry, out)
         return out
 
     def detail_stage(name, detector):
@@ -200,10 +227,9 @@ def process(ch: R.Character, *, server, root: Path, input_dir: Path, scratch: Pa
     stage("upscale", chain.upscale(cur_name, f"wi1611/{ch.id}_upscale"))
     detail_stage("face", chain.FACE_DETECTOR)
     detail_stage("hand", chain.HAND_DETECTOR)
-    stage("style", chain.house_style(cur_name, prompt, ch.seed, f"wi1611/{ch.id}_style",
-                                     style_denoise))
-    matted = stage("matte", chain.matte(cur_name, f"wi1611/{ch.id}_matte"),
-                   cutout_required=True)
+    styled = stage("style", chain.house_style(cur_name, prompt, ch.seed, f"wi1611/{ch.id}_style",
+                                              style_denoise))
+    matted = matte_stage(styled)
 
     # --- tokens ------------------------------------------------------------------------------
     if ch.targets:
@@ -242,6 +268,11 @@ def main(argv=None, run=_run_job):
         todo = [c for c in todo if c.id in want]
     if not todo:
         raise SystemExit("nothing deliverable to run")
+    ground.refuse_bad_rows(todo)
+    try:
+        ground.require()
+    except ground.CutoutError as e:
+        raise SystemExit(str(e))
 
     root = Path(args.root); input_dir = Path(args.input_dir); scratch = Path(args.scratch)
     scratch.mkdir(parents=True, exist_ok=True)

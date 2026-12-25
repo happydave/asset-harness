@@ -37,6 +37,8 @@ class Character:
     #: The master's negative prompt. Empty means the harness default (`chain.NEG`); either way the
     #: negative is part of the regeneration key, compared on reuse like the seed and the tags.
     negative: str = ""
+    #: The ground colour the character is painted on. Empty means the harness default (`ground.DEFAULT_KEY`).
+    key: str = ""
     extra: dict = field(default_factory=dict)
 
     @property
@@ -93,7 +95,7 @@ def load(path) -> RosterLoad:
                 rejected.append((lineno, cid, f"seed is not an integer: {row.get('seed')!r}"))
                 continue
 
-            known = set(REQUIRED) | {"seed", "tier", "targets", "negative"}
+            known = set(REQUIRED) | {"seed", "tier", "targets", "negative", "key"}
             characters.append(Character(
                 id=cid,
                 display_name=(row.get("display_name") or cid).strip(),
@@ -103,6 +105,7 @@ def load(path) -> RosterLoad:
                 tier=tier,
                 targets=_split(row.get("targets", "")),
                 negative=(row.get("negative") or "").strip(),
+                key=(row.get("key") or "").strip(),
                 extra={k: v for k, v in row.items() if k not in known and k is not None},
             ))
 

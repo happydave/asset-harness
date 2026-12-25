@@ -2,16 +2,16 @@
 """Asset-harness 2D prototype: Z-Image Turbo + Fun ControlNet (Canny) + alpha cutout.
 
 Clean-license stack only (all Apache/MIT): Z-Image Turbo, Z-Image Fun ControlNet Union,
-core Canny, native BiRefNet matting background removal. No LoRAs, no finetunes.
+core Canny, and a key-colour cut-out with no model. No LoRAs, no finetunes.
 
 Pipeline:
   control image -> scale 1024 -> Canny -> QwenImageDiffsynthControlnet(patch=Z-Image cnet)
   Z-Image Turbo (8 steps, cfg 1, res_multistep/simple, AuraFlow shift 3)
-  -> VAEDecode -> RemoveBackground(BiRefNet-HR-matting) -> JoinImageWithAlpha -> PNG (RGBA)
+  -> VAEDecode -> opaque PNG on a key-colour ground -> cliptools `still` -> PNG (RGBA)
 
 Builds the ComfyUI API graph, uploads the control image, queues it on the server,
-polls history, and downloads the RGBA sprite + the opaque render + the Canny map.
-Stdlib + requests only.
+polls history, downloads the opaque render + the Canny map, and cuts the sprite out here.
+Stdlib + requests; the cut-out runs in the cliptools venv.
 """
 import argparse
 import json
@@ -21,13 +21,14 @@ from pathlib import Path
 
 import requests
 
+import key_ground
+
 # --- installed artifact names on the target server (verified via /object_info) ---
-# Shared across every Z-Image preset (same text encoder / VAE / ControlNet / matte model):
+# Shared across every Z-Image preset (same text encoder / VAE / ControlNet):
 CLIP = "qwen_3_4b.safetensors"
 CLIP_TYPE = "lumina2"
 VAE = "ae.safetensors"
 CNET_PATCH = "Z-Image-Turbo-Fun-Controlnet-Union-2.1-2602-8steps.safetensors"
-BG_MODEL = "BiRefNet-HR-matting.safetensors"
 
 # Model presets. Turbo→Base is a *regime* swap, not just a checkpoint swap: the distilled Turbo
 # runs at cfg 1 with the negative zeroed out, while Base is non-distilled and wants a real cfg, more
@@ -58,7 +59,7 @@ STYLE = (
     "top-down orthographic game sprite, industrial used-future space vessel, "
     "weathered painted steel hull, gunmetal grey with rust-orange hazard accents, "
     "soft even studio lighting, clean readable silhouette, centered, "
-    "isolated on a plain solid white background, crisp detailed concept art"
+    "isolated on a {ground}, crisp detailed concept art"
 )
 DEFAULT_SUBJECT = (
     "a heavy cargo hauler with armored greebled hull, side cargo pods, "
@@ -66,8 +67,8 @@ DEFAULT_SUBJECT = (
 )
 
 
-def compose(subject: str, style: str = STYLE) -> str:
-    return f"{style}, {subject}"
+def compose(subject: str, style: str = STYLE, key: str = key_ground.DEFAULT_KEY) -> str:
+    return f"{key_ground.fill(style, key)}, {subject}"
 
 
 DEFAULT_PROMPT = compose(DEFAULT_SUBJECT)
@@ -136,15 +137,7 @@ def build_graph(control_name: str, prompt: str, seed: int, strength: float,
                           "positive": ["2", 0], "negative": ["3", 0],
                           "latent_image": ["13", 0], "denoise": 1.0}},
         "15": {"class_type": "VAEDecode", "inputs": {"samples": ["14", 0], "vae": ["6", 0]}},
-        # alpha tail
-        "16": {"class_type": "LoadBackgroundRemovalModel", "inputs": {"bg_removal_name": BG_MODEL}},
-        "17": {"class_type": "RemoveBackground", "inputs": {"image": ["15", 0], "bg_removal_model": ["16", 0]}},
-        # RemoveBackground's mask marks background as foreground-of-mask; invert so the
-        # SHIP becomes opaque and the background transparent.
-        "22": {"class_type": "InvertMask", "inputs": {"mask": ["17", 0]}},
-        "18": {"class_type": "JoinImageWithAlpha", "inputs": {"image": ["15", 0], "alpha": ["22", 0]}},
-        # outputs: RGBA sprite, opaque render, canny map (for inspection)
-        "19": {"class_type": "SaveImage", "inputs": {"images": ["18", 0], "filename_prefix": f"{prefix}_rgba"}},
+        # outputs: opaque render (key_ground.cut_sprite cuts it out), canny map (for inspection)
         "20": {"class_type": "SaveImage", "inputs": {"images": ["15", 0], "filename_prefix": f"{prefix}_opaque"}},
         "21": {"class_type": "SaveImage", "inputs": {"images": ["10", 0], "filename_prefix": f"{prefix}_canny"}},
     }
@@ -197,13 +190,18 @@ def main() -> None:
                     help="negative prompt; used only by --model base (turbo zeroes the negative)")
     ap.add_argument("--cfg", type=float, default=None, help="override the preset cfg")
     ap.add_argument("--steps", type=int, default=None, help="override the preset step count")
+    ap.add_argument("--key", default=key_ground.DEFAULT_KEY, choices=key_ground.KEYS,
+                    help="ground colour; take one the subject does not wear")
+    ap.add_argument("--min-ring", type=float, default=None,
+                    help="share of the outer ring that must be ground; lower it for a subject that reaches the frame")
     ap.add_argument("--out", default="outputs")
     args = ap.parse_args()
+    key_ground.require_keyer()
 
     server = args.server.rstrip("/")
     client_id = uuid.uuid4().hex
     out_dir = Path(args.out)
-    prompt = args.prompt or compose(args.subject, args.style)
+    prompt = args.prompt or compose(args.subject, args.style, args.key)
     if args.negative != DEFAULT_NEGATIVE and MODELS[args.model]["zero_negative"]:
         print(f"note: --negative is ignored for --model {args.model} (its negative is zeroed)")
 
@@ -220,13 +218,13 @@ def main() -> None:
     (out_dir / "last_graph.json").write_text(json.dumps(graph, indent=2))
     (out_dir / "last_run.json").write_text(json.dumps({
         "server": server, "control": control_name, "seed": args.seed,
-        "strength": args.strength, "prompt": prompt,
+        "strength": args.strength, "prompt": prompt, "key": args.key,
         "model": args.model,
         "sampling": {"steps": ks["steps"], "cfg": ks["cfg"], "sampler": ks["sampler_name"],
                      "scheduler": ks["scheduler"], "shift": preset["shift"],
                      "negative": None if preset["zero_negative"] else args.negative},
         "models": {"unet": preset["unet"], "clip": CLIP, "vae": VAE,
-                   "controlnet": CNET_PATCH, "bg": BG_MODEL},
+                   "controlnet": CNET_PATCH},
     }, indent=2))
 
     print("queueing ...")
@@ -239,6 +237,10 @@ def main() -> None:
     print(f"downloaded {len(saved)} file(s):")
     for p in saved:
         print("  ", p)
+    sprite = key_ground.cut_sprite(saved, args.key, args.min_ring)
+    if sprite is None:
+        raise SystemExit(1)
+    print("   cut out:", sprite)
 
 
 if __name__ == "__main__":

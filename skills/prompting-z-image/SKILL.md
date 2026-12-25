@@ -76,14 +76,17 @@ shot — it wants richness. Negatives work on `base` (real CFG); Turbo ignores t
 ## Matted icons (RGBA, not a scene)
 
 The "keep it opaque" rule above is for **i2v seed frames**. When the target *is* a cut-out icon
-(Slack emoji, small symbol), Z-Image drives the BiRefNet matte tail instead, and two prompt clauses
-become matte requirements rather than style choices:
+(Slack emoji, small symbol, sprite, a prop for the 3D lane), generate it on a flat key colour and cut that colour out
+with `../../2d/cliptools/cliptools.py still`. No background-removal model takes part.
 
-- **Small subject inside a large white frame.** Ask for "a small icon, centered on a large plain
-  white background, generous empty white space around it". Without it the model fills the canvas,
-  and a salient-object matter given no background returns an **empty mask**.
-- **Saturated subject.** A pale or white-filled subject on white mattes down to its outlines only.
-  Name strong colours in the subject; negate `pale washed out colors, white fill`.
+- **Take the ground's wording from `../../2d/prototypes/key_ground.py`.** Z-Image paints a shade near the key, and the
+  keyer reads that shade from the picture.
+- **Pick a key the subject does not wear.** Green is the default. A green or teal subject takes magenta; one that wears both
+  takes blue. A subject in its key's colour is cut away with the ground, and nothing reports it: look at the result.
+  Cut a glossy dark subject, and any prop for the 3D lane, with `--strip-lean`, since it mirrors its ground.
+  A warm glow takes magenta: over green it fades to lime. Smoky glass fails on green and on magenta.
+- **Leave ground around the whole subject.** For an icon, ask for "a small icon, centered on a large {ground}, generous
+  empty space around it". Without it the model fills the canvas, and the keyer refuses a picture whose edge is not ground.
 
 ## Common mistakes
 
@@ -106,7 +109,7 @@ many candidates to generate — no need to ask.
 ## Source
 
 Preset and traps: `../../music-video/prototypes/generate_still.py` and the music-video Wan-quality
-findings entry. Matted icons: `../../2d/prototypes/generate_emoji.py` and
+findings entry. Cut-outs: `../../2d/cliptools/README.md`, `../../2d/prototypes/generate_emoji.py` and
 `../../2d/findings/2026-09-01-world-of-magic-emoji.md`. Prompt hygiene:
 `../../music-video/license-lane.md`. Steps, seconds per still, the handoff, weighting and ControlNet on Base:
 `../../character-art/findings/wi1607/` (tickets WI 1607 `spike.md`, 2026-12-01; WI 924's finding F1 for ControlNet

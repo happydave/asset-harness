@@ -132,20 +132,10 @@ def main():
               for n in hs.values()))
     check("house-style loads NO LoRA (design D3 defers the house-style LoRA)",
           not any("Lora" in n["class_type"] for n in hs.values()))
-    m = chain.matte("x.png", "pre")
-    check("matte applies the mask as alpha (RemoveBackground returns a MASK)",
-          any(n["class_type"] == "JoinImageWithAlpha" for n in m.values()))
-
-    # WI 1636. A regression guard on the wiring, not evidence of polarity: it would pass unchanged
-    # if ComfyUI's mask convention moved. The evidence is figure_is_opaque on a real matte.
-    rm = next(k for k, n in m.items() if n["class_type"] == "RemoveBackground")
-    inv = [k for k, n in m.items() if n["class_type"] == "InvertMask"]
-    join = next(n for n in m.values() if n["class_type"] == "JoinImageWithAlpha")
-    check("matte inverts the mask before joining it as alpha", len(inv) == 1, inv)
-    check("the inversion reads the background-removal node",
-          bool(inv) and m[inv[0]]["inputs"]["mask"][0] == rm)
-    check("the join's alpha is the inversion, not the raw removal mask",
-          bool(inv) and join["inputs"]["alpha"][0] == inv[0], join["inputs"]["alpha"])
+    graphs = [gen, g, hs, chain.upscale("x.png", "pre")]
+    check("no stage's graph loads or runs a background-removal model",
+          not any("BackgroundRemoval" in n["class_type"] or n["class_type"] == "RemoveBackground"
+                  for q in graphs for n in q.values()))
 
     # --- the polarity predicate -------------------------------------------------------------
     cut = Image.new("RGBA", (400, 700), (0, 0, 0, 0))

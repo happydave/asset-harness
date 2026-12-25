@@ -25,9 +25,9 @@ def trim_and_fit(path: Path, max_dim: int, alpha_threshold: int = 0) -> Image.Im
     im = Image.open(path).convert("RGBA")
     alpha = im.getchannel("A")
     if alpha_threshold > 0:
-        # Ignore sub-threshold matting specks when finding the crop box: BiRefNet sometimes
-        # leaves faint alpha (< a few /255) across otherwise-transparent borders, which makes a
-        # naive getbbox() return the full frame. The retained crop is still taken from the
+        # Ignore sub-threshold specks when finding the crop box: some cut-outs carry faint alpha
+        # (< a few /255) across otherwise-transparent borders, which makes a naive getbbox()
+        # return the full frame. The retained crop is still taken from the
         # original image, so subject pixels and anti-aliased edges are untouched.
         alpha = alpha.point(lambda a: a if a >= alpha_threshold else 0)
     bbox = alpha.getbbox()

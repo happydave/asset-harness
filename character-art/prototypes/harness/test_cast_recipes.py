@@ -3,13 +3,15 @@
 
 `roster/recorded_recipes.json` holds the recipe each frozen WI 1599 candidate carries in its own
 embedded graph (written by `roster/extract_recipes.py`, never by hand). For every entry, the master
-graph the harness builds from the roster row with that id must carry exactly that recipe.
+graph built from the roster row with that id must carry exactly that recipe. The harness itself then
+changes one thing in it: the white ground becomes the row's key colour (`ground.prompt_for`).
 """
 import json
 import sys
 from pathlib import Path
 
 import chain
+import ground
 import roster as R
 import run_batch as RB
 
@@ -33,7 +35,7 @@ def one(graph: dict, cls: str) -> dict:
 
 
 def built(ch: R.Character) -> dict:
-    """The recipe fields of the master graph the harness would queue for this row."""
+    """The recipe fields of the master graph for this row's own tags."""
     g = chain.generate(ch.tags, ch.seed, "x", negative=RB.master_negative(ch))
     ks = one(g, "KSampler")
     latent = one(g, "EmptyLatentImage")
@@ -63,6 +65,9 @@ def main():
         for key, value in got.items():
             check(f"{cid}: {key} equals the recorded {key}", value == want[key],
                   f"built {value!r}, recorded {want[key]!r}")
+        check(f"{cid}: the harness asks for that prompt with only its white ground changed, to magenta",
+              ground.prompt_for(ch).split(ground.TAGS["magenta"]) == want["positive"].split(ground.WHITE),
+              ground.prompt_for(ch)[-200:])
 
     # A row that claims WI 1599 without a recipe to hold it to is the drift this test exists for.
     for c in load.characters:
