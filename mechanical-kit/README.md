@@ -38,6 +38,39 @@ A whole vehicle takes its running gear from scripts like these and can take its 
 [The vehicle findings](findings/2026-12-24-vehicle-from-parts.md) give the steps, what they were shown to do on one truck, and why its
 generated parts are not cleared to ship.
 
+## Curving a flat panel
+
+A panel made of boxes is dead flat, which sheet metal hardly ever is.
+[`prototypes/curve_panels.py`](prototypes/curve_panels.py) gives a panel a slight curve: it slices the panel into strips and
+moves them along a smooth curve. Bolts and hinges on the panel move and lean with it, longer trim curves too, and brackets outside the
+box you name stay put. Its `curve` function describes the settings. [The findings](findings/2026-12-25-curved-panels.md) say how strong
+a curve to use and what it costs.
+
+In a Blender script, before the part is unwrapped and baked. Saved as `tmp/plate.py`:
+
+```python
+import sys
+sys.path.insert(0, "mechanical-kit/prototypes")
+import bpy
+import curve_panels
+
+bpy.ops.mesh.primitive_cube_add(size=1, scale=(0.03, 1.0, 1.2))     # a door-sized plate facing +X
+curve_panels.curve(bpy.context.object, along=[(0, 0, 1)], out=(1, 0, 0), rise=0.04)
+```
+
+On a finished `.glb`, whose textures stay in place. Directions are in the file's own axes:
+
+```sh
+B="$HOME/blender-5.2/blender -b --factory-startup --python-exit-code 1 --python"
+mkdir -p tmp
+$B tmp/plate.py
+echo '{"along": [[1, 0, 0], [0, 0, 1]], "out": [0, 1, 0], "rise": 0.04, "strips": 4}' > tmp/hatch.json
+$B mechanical-kit/prototypes/curve_panels.py -- mechanical-kit/parts/hatch_rect.glb tmp/hatch.glb tmp/hatch.json
+```
+
+Curve a part before it is baked where you can. A finished file keeps the cuts of its texture layout, which cost extra triangles, and
+solids that only butt against each other stay separate. `python3 mechanical-kit/prototypes/test_curve_panels.py` checks both ways.
+
 ## Licensing
 
 This kit is fully clean: Blender (GPL — outputs are yours) + our geometry + Z-Image surfaces (Apache). The clean

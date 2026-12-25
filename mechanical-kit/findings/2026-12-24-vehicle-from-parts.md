@@ -152,6 +152,6 @@ The fused mesh is the one reduced to 22,296 triangles. The truck is shown before
 - WI 3570: the mesh-to-part step as a tool in this repository.
 - WI 3480: how to ask Z-Image for a single object by itself, with no vehicle to match.
 - WI 3621: the cab, front end and bed scripted too, to compare the two sets.
-- WI 3622: a way to add a little curve to a flat body panel.
+- WI 3622, done: [a slight curve for flat body panels](2026-12-25-curved-panels.md).
 
 The full records are WI 3477 (pictures and fused meshes) and WI 3569 (the truck) in the tickets repository.
