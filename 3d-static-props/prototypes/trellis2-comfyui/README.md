@@ -191,7 +191,7 @@ The points below are from `gtr`:
 ## Models
 
 About 16 GiB for the int8 path, into the bind-mounted `models/` at the paths the repos already use
-(`diffusion_models/`, `vae/`, `clip_vision/`, `background_removal/`, `geometry_estimation/`). Every
+(`diffusion_models/`, `vae/`, `clip_vision/`, `geometry_estimation/`). Every
 repo is tagged MIT, but the conditioner is not MIT underneath: it is DINOv3 (Meta's DINOv3 License)
 with NAF (Apache-2.0) bundled. Each file's licence is recorded in `lane_licences.json`, and the reading
 is in [the licence findings](../../findings/2026-09-23-trellis2-lane-licence.md) (WI 1749).
@@ -203,9 +203,19 @@ is in [the licence findings](../../findings/2026-09-23-trellis2-lane-licence.md)
 | `vae/trellis_2_shape_vae_bf16.safetensors` | `Comfy-Org/TRELLIS.2` |
 | `vae/trellis_2_texture_vae_bf16.safetensors` | `Comfy-Org/TRELLIS.2` |
 | `clip_vision/dino_v3_L_naf_fp32.safetensors` | `Comfy-Org/Pixal3D` — **not** the TRELLIS.2 repo |
-| `background_removal/birefnet.safetensors` | `Comfy-Org/BiRefNet` |
 | `geometry_estimation/moge_2_vitl_normal_fp16.safetensors` | `Comfy-Org/MoGe` |
 | `diffusion_models/pixal3d_int8_convrot.safetensors` (second arm) | `Comfy-Org/Pixal3D` |
+
+## The input is a cut-out
+
+IMAGE is an 8-bit PNG whose background is transparent, made with `2d/cliptools/cliptools.py still --strip-lean` from a
+picture on a key colour (`../shape_set/generate_concepts.py` writes one beside each concept). Without `--strip-lean`, a tint
+of the ground on one glossy part [spreads over the whole texture](../../../2d/findings/2026-12-25-key-colour-cutouts.md#3d-inputs).
+The graphs take the subject from its alpha,
+where the shipped templates run BiRefNet, which does not meet the licence rule of 2026-12-24 (WI 3626). Every script here
+that queues an image asks the server for it first, and refuses one with no alpha channel or no transparent pixel, since
+ComfyUI would take the whole frame as the subject and say nothing. `input_cutout.py` holds that check and must lie beside
+the scripts on the host that queues. Tests: `test_input_cutout.py`.
 
 ## Scripts
 
@@ -249,11 +259,14 @@ WI 1615 added:
   converts the shipped UI template to an API graph from the server's `/object_info` (dump it with
   `curl …/object_info`). Primitives and switches resolve statically. `--set 316=true` picks the
   TRELLIS.2 arm, and the default is Pixal3D. Previews become `SaveImage`. It stops, naming the node,
-  on anything it would otherwise guess. `--default Type.input` lets a widget a newer server added
+  on anything it would otherwise guess. Each `RemoveBackground` becomes an `InvertMask` of the
+  `LoadImage`'s mask, through a `CropMask` where the template crops a sheet into views.
+  `--default Type.input` lets a widget a newer server added
   take its schema default (WI 1751). `test_template_to_api.py` pins the conversions against
   `fixtures/template_to_api/`.
 - `run_api_graph.py GRAPH.json [BASE] [TIMEOUT]`: queue and wait. Exit 0 success, 1 execution error
-  (the failing node printed), 2 validation refusal, 3 timeout.
+  (the failing node printed), 2 validation refusal, 3 timeout. A graph with a background-removal
+  node, or with an input that is not a cut-out, is refused with 2 and not queued.
 - `side_by_side.py OUT.png "LABEL=img.png" …`: a labelled row of renders.
 
 WI 1766 added:

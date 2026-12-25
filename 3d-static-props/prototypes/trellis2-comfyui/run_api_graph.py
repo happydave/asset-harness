@@ -4,14 +4,18 @@
     run_api_graph.py GRAPH.json [BASE=http://127.0.0.1:7121] [TIMEOUT_S=7200]
 
 Exit 0 on success, 1 on an execution error (the failing node and its message are printed), 2 on a
-validation refusal, 3 on timeout.
+validation refusal, 3 on timeout. A graph that holds a background-removal node, or that reads the
+alpha of an input picture that is not a cut-out, is refused with 2 before it is queued.
 """
 import json, sys, time, urllib.error, urllib.request
+
+import input_cutout
 
 graph = json.load(open(sys.argv[1]))
 base = sys.argv[2] if len(sys.argv) > 2 else "http://127.0.0.1:7121"
 timeout = float(sys.argv[3]) if len(sys.argv) > 3 else 7200
 
+input_cutout.require_clean_graph(base, graph)
 req = urllib.request.Request(f"{base}/prompt", method="POST",
                              data=json.dumps({"prompt": graph, "client_id": "run_api_graph"}).encode(),
                              headers={"Content-Type": "application/json"})

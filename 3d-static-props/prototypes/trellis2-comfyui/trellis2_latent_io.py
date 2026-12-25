@@ -5,8 +5,8 @@
 
 `save` runs run_trellis2_decode.py's graph up to the latent the decode would consume (the shape
 latent for 512, the upsample-stage KSampler's output otherwise) and writes it whole with the
-SaveTrellisLatent node (wi1613_latent_io). `decode` loads that file and runs only
-VaeDecodeShapeTrellis → mesh → GLB, so the same latent bytes can be decoded on two vendors and the
+SaveTrellisLatent node (wi1613_latent_io); its IMAGE is a cut-out (input_cutout.py). `decode` loads
+that file and runs only VaeDecodeShapeTrellis → mesh → GLB, so the same latent bytes can be decoded on two vendors and the
 decode's memory is measured without the diffusion model resident (WI 1613). LATENT_PATH is the path
 as the container sees it (/opt/comfyui/output/...). The GLB census is run_trellis2_decode.py's.
 """
@@ -16,6 +16,8 @@ try:
 except ImportError:
     np = None
 
+import input_cutout
+
 mode = sys.argv[1]
 OUTDIR = os.environ.get("COMFY_OUTPUT", os.path.expanduser("~/wi1600/output"))
 
@@ -24,8 +26,7 @@ def graph_to_latent(image, decode, seed_ss, seed_shape):
     unet = "trellis_2_int8_convrot.safetensors"
     G = {
       "122": {"class_type": "LoadImage", "inputs": {"image": image}},
-      "193": {"class_type": "LoadBackgroundRemovalModel", "inputs": {"bg_removal_name": "birefnet.safetensors"}},
-      "192": {"class_type": "RemoveBackground", "inputs": {"bg_removal_model": ["193", 0], "image": ["122", 0]}},
+      "192": input_cutout.mask_node("122"),
       "312": {"class_type": "ImageCropToMask", "inputs": {
           "images": ["122", 0], "masks": ["192", 0],
           "width": 1024, "height": 1024, "pad_factor": 1.1, "grow_mask": 0, "background": "#000000"}},
@@ -146,6 +147,7 @@ if mode == "save":
     BASE = sys.argv[5] if len(sys.argv) > 5 else "http://127.0.0.1:7121"
     seed_ss = int(sys.argv[6]) if len(sys.argv) > 6 else 56
     seed_shape = int(sys.argv[7]) if len(sys.argv) > 7 else 42
+    input_cutout.require_cutout(BASE, image)
     G, src = graph_to_latent(image, decode, seed_ss, seed_shape)
     G["900"] = {"class_type": "SaveTrellisLatent", "inputs": {"samples": src, "filename_prefix": prefix}}
     outs = submit_and_wait(BASE, G, "wi1613-save")

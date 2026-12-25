@@ -10,6 +10,7 @@ import json
 import uuid
 from pathlib import Path
 
+import key_ground
 import make_modules
 from run_zimage_controlnet import (build_graph, compose, download, queue,
                                    upload_image, wait)
@@ -17,12 +18,13 @@ from run_zimage_controlnet import (build_graph, compose, download, queue,
 SERVER = "http://ai2:8188"
 SEED = 729703840979498        # shared with the fleet for cross-coherence
 STRENGTH = 0.9                # strong structure adherence to keep ports in place
+MIN_RING = 0.7                # ports reach the cell edge on purpose, so less of the frame is ground
 
 MODULE_STYLE = (
     "top-down orthographic game sprite of a modular space station component, square form factor, "
     "mechanical docking ports centered on the connecting edges, industrial used-future, "
     "weathered painted steel hull, gunmetal grey with rust-orange hazard accents, "
-    "soft even studio lighting, clean readable, isolated on a plain solid white background, "
+    "soft even studio lighting, clean readable, isolated on a {ground}, "
     "crisp detailed concept art"
 )
 
@@ -36,6 +38,7 @@ MODULES = [
 
 
 def main() -> None:
+    key_ground.require_keyer()
     here = Path(__file__).parent
     in_dir = here / "inputs"
     out_dir = here / "outputs" / "modules"
@@ -48,7 +51,8 @@ def main() -> None:
     manifest = []
     for m in MODULES:
         name = m["name"]
-        prompt = compose(m["subject"], MODULE_STYLE)
+        key = m.get("key", key_ground.DEFAULT_KEY)
+        prompt = compose(m["subject"], MODULE_STYLE, key)
         print(f"\n=== {name} ===")
         control = upload_image(SERVER, in_dir / f"module_{name}_primitive.png")
         graph = build_graph(control, prompt, SEED, STRENGTH, prefix=f"asset_harness/module_{name}")
@@ -56,10 +60,10 @@ def main() -> None:
         print(f"  prompt_id={pid}; waiting ...")
         hist = wait(SERVER, pid)
         saved = download(SERVER, hist, out_dir)
-        rgba = [p for p in saved if "_rgba_" in p.name]
-        print(f"  rgba={[p.name for p in rgba]}")
+        rgba = key_ground.cut_sprite(saved, key, MIN_RING)
+        print(f"  rgba={rgba and rgba.name}")
         manifest.append({"name": name, "prompt": prompt, "seed": SEED,
-                         "rgba": rgba[0].name if rgba else None})
+                         "rgba": rgba.name if rgba else None})
 
     (out_dir / "fleet_manifest.json").write_text(json.dumps(
         {"style": MODULE_STYLE, "strength": STRENGTH, "ships": manifest}, indent=2))

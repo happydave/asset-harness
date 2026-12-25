@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import sys
 import tempfile
 from pathlib import Path
@@ -18,6 +19,7 @@ from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 
 import chain
+import ground
 import provenance as P
 import run_batch as RB
 
@@ -39,14 +41,34 @@ def png(im: Image.Image, text: str | None = None) -> bytes:
     return b.getvalue()
 
 
+PAINTED = {"magenta": (200, 105, 190), "green": (75, 190, 105), "blue": (70, 100, 205), "white": (255, 255, 255)}
+
+
+def ground_in(prompt: str) -> str:
+    """The ground a prompt asks for."""
+    return next((k for k, tags in ground.TAGS.items() if tags in prompt), "white")
+
+
+def positive_of(graph) -> str | None:
+    """The positive prompt of a graph that has one."""
+    for n in graph.values():
+        if isinstance(n["inputs"].get("positive"), list):
+            return graph[str(n["inputs"]["positive"][0])]["inputs"]["text"]
+    return None
+
+
 class FakeComfy:
-    """Writes what each stage's graph would have saved. `face` and `hand` take
-    ("changed"|"inert", detected: bool); `master_seed` overrides the seed the master claims."""
+    """Writes what each stage's graph would have saved, on the ground its prompt asks for. `face` and `hand` take
+    ("changed"|"inert", detected: bool); `master_seed` overrides the seed the master claims; `paint` and `restyle` map a
+    character to the ground its master, or its styled picture, comes out on instead; `hollow` names one whose styled
+    figure is only an outline."""
 
     def __init__(self, *, face=("changed", True), hand=("changed", True), master_seed=None,
-                 master_negative=None):
+                 master_negative=None, paint=None, restyle=None, hollow=None):
         self.face, self.hand, self.master_seed = face, hand, master_seed
         self.master_negative = master_negative
+        self.paint, self.restyle, self.hollow = paint or {}, restyle or {}, hollow
+        self.graphs: list[tuple[str, dict]] = []
         self.calls: list[str] = []
         self.generated_negative = None
 
@@ -55,7 +77,10 @@ class FakeComfy:
         kinds = {n["class_type"] for n in graph.values()}
         saves = [n for n in graph.values() if n["class_type"] == "SaveImage"]
         prefix = Path(saves[0]["inputs"]["filename_prefix"]).name
-        base = Image.new("RGB", (64, 112), (90, 60, 40))
+        cid = label.split(":")[0]
+        self.graphs.append((label, graph))
+        ground_name = self.paint.get(cid) or ground_in(positive_of(graph) or "")
+        base = Image.new("RGB", (64, 112), PAINTED[ground_name])
         base.paste((200, 40, 40), (16, 20, 48, 100))
         out: list[Path] = []
 
@@ -79,7 +104,7 @@ class FakeComfy:
             save(f"{prefix}_00001_.png", png(base, json.dumps(emb)))
         elif "UpscaleModelLoader" in kinds:
             self.calls.append("upscale")
-            save(f"{prefix}_00001_.png", png(base.resize((128, 224)), "{}"))
+            save(f"{prefix}_00001_.png", png(self._current_input(graph).resize((128, 224), Image.NEAREST), "{}"))
         elif "FaceDetailer" in kinds:
             det = next(n for n in graph.values() if n["class_type"] == "UltralyticsDetectorProvider")
             which = "face" if det["inputs"]["model_name"] == chain.FACE_DETECTOR else "hand"
@@ -101,13 +126,12 @@ class FakeComfy:
         elif "VAEEncode" in kinds:
             self.calls.append("style")
             img = self._current_input(graph).copy(); img.putpixel((5, 5), (7, 7, 7))
+            if cid in self.restyle:
+                old, new = img.getpixel((0, 0)), PAINTED[self.restyle[cid]]
+                img.putdata([new if p == old else p for p in img.getdata()])
+            if cid == self.hollow:
+                img.paste(img.getpixel((0, 0)), (36, 44, 92, 196))
             save(f"{prefix}_00001_.png", png(img, "{}"))
-        elif "RemoveBackground" in kinds:
-            self.calls.append("matte")
-            cur = self._current_input(graph).convert("RGBA")
-            cut = Image.new("RGBA", cur.size, (0, 0, 0, 0))
-            cut.paste(cur.crop((32, 40, 96, 200)), (32, 40))
-            save(f"{prefix}_00001_.png", png(cut, "{}"))
         else:
             raise AssertionError(f"fake runner does not know this graph: {sorted(kinds)}")
         return out
@@ -120,8 +144,8 @@ class FakeComfy:
 def roster_csv(path: Path):
     path.write_text(
         "id,display_name,identity_features,tags,seed,tier,targets\n"
-        "orc,Grum,tusk pair;green skin,\"1boy, half-orc, tusks\",202,repose,roll20;foundry_rings\n"
-        "elf,Lira,pointed ears,\"1girl, elf, pointed ears\",303,repose,roll20\n",
+        "orc,Grum,tusk pair;green skin,\"1boy, half-orc, tusks, simple background, white background, even lighting\",202,repose,roll20;foundry_rings\n"
+        "elf,Lira,pointed ears,\"1girl, elf, pointed ears, simple background, white background\",303,repose,roll20\n",
         encoding="utf-8")
 
 
@@ -132,12 +156,18 @@ def run(td: Path, fake: FakeComfy, only=None):
             "--scratch", str(scratch), "--server", "http://fake"]
     if only:
         argv += ["--only", only]
-    code = RB.main(argv, run=fake)
+    fake.said = ""
+    try:
+        code = RB.main(argv, run=fake)
+    except (SystemExit, Exception) as e:  # noqa: BLE001 - how a run ends is a result here, not the suite's end
+        code, fake.said = f"{type(e).__name__}", str(e)
     return code, root
 
 
 def records(root: Path, n=None):
     p = root / ("records.json" if n is None else f"records.{n}.json")
+    if not p.exists():
+        return {c: {"stages": [{}], "tokens": {}} for c in ("orc", "elf")}, p
     return json.loads(p.read_text(encoding="utf-8")), p
 
 
@@ -262,7 +292,7 @@ def main():
         td = Path(t)
         (td / "cast.csv").write_text(
             "id,display_name,identity_features,tags,negative,seed,tier,targets\n"
-            "orc,Grum,tusk pair,\"1boy, half-orc, tusks\",\"cape, cloak\",202,repose,roll20\n",
+            "orc,Grum,tusk pair,\"1boy, half-orc, tusks, simple background, white background\",\"cape, cloak\",202,repose,roll20\n",
             encoding="utf-8")
         fake = FakeComfy()
         run(td, fake)
@@ -305,6 +335,122 @@ def main():
               "refused" in rec["orc"].get("failed", ""), rec["orc"].get("failed"))
         check("C15: records.json exists", path.exists())
         check("C15: exit 1", code == 1, code)
+
+    # --- the key-colour ground and the local cut-out ---------------------------------------------
+    with tempfile.TemporaryDirectory() as t:
+        td = Path(t); roster_csv(td / "cast.csv")
+        fake = FakeComfy()
+        code, root = run(td, fake)
+        rec, _ = records(root)
+        kinds = {n["class_type"] for _, g in fake.graphs for n in g.values()}
+        check("3626 C1: the batch reaches tokens and no graph it sent removes a background",
+              code == 0 and rec["orc"]["tokens"] and rec["elf"]["tokens"]
+              and not any("Background" in k for k in kinds), sorted(kinds))
+        asked = {label: positive_of(g) for label, g in fake.graphs if positive_of(g)}
+        want = {"orc": f"1boy, half-orc, tusks, {ground.TAGS['magenta']}, even lighting",
+                "elf": f"1girl, elf, pointed ears, {ground.TAGS['magenta']}"}
+        check("3626 C2, C7: the master, detail and style prompts all ask for magenta when the row names no key",
+              len(asked) == 8 and all(p == want[label.split(":")[0]] for label, p in asked.items()), asked)
+        matte = rec["orc"]["stages"][-1]
+        cut = Image.open(matte["path"])
+        a = cut.getchannel("A")
+        check("3626: the matte is the styled picture cut out: clear ground, opaque figure, its size kept",
+              cut.mode == "RGBA" and cut.size == (128, 224) and a.getpixel((20, 200)) == 0
+              and a.getpixel((64, 120)) == 255 and cut.getpixel((64, 120))[:3] == (200, 40, 40),
+              (cut.mode, cut.size, a.getpixel((20, 200)), cut.getpixel((64, 120))))
+        with Image.open(rec["orc"]["tokens"]["roll20"]) as im:
+            left = sum(1 for *c, a in im.convert("RGBA").getdata() if a > 127 and tuple(c) == PAINTED["magenta"])
+            check("3626: a token is made from the matte: no ground is left in it", left == 0, left)
+        check("3626: the matte's record names its key and what the keyer measured",
+              matte["stage"] == "matte" and matte["key"] == "magenta" and matte.get("cutout", {}).get("key") == "magenta"
+              and matte["pixels_changed"] is True and matte["sha"] == chain.digest(Path(matte["path"]).read_bytes()), matte)
+
+    keyed = ("id,display_name,identity_features,tags,seed,tier,targets,key\n"
+             "orc,Grum,tusk pair,\"half-orc, simple background, white background\",202,repose,roll20,{orc}\n"
+             "elf,Lira,ears,\"{elf}\",303,repose,roll20,\n")
+    fine = "elf, simple background, white background"
+    with tempfile.TemporaryDirectory() as t:
+        td = Path(t); (td / "cast.csv").write_text(keyed.format(orc="green", elf=fine), encoding="utf-8")
+        fake = FakeComfy()
+        code, root = run(td, fake)
+        rec, _ = records(root)
+        check("3626 C7: a row's key is its ground and its cut, and an empty one is magenta", code == 0
+              and [rec[c]["stages"][-1].get("key") for c in ("orc", "elf")] == ["green", "magenta"]
+              and all((ground.TAGS["green"] in positive_of(g)) == label.startswith("orc")
+                      for label, g in fake.graphs if positive_of(g)), code)
+    for what, text, needle in (
+            ("an unknown key", keyed.format(orc="mauve", elf=fine), "orc: unknown key 'mauve'"),
+            ("tags without the white ground", keyed.format(orc="", elf="elf, in a forest"), "elf: its tags must hold"),
+            ("tags that hold it twice", keyed.format(orc="", elf=f"{fine}, {ground.WHITE}"), "2 times")):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); (td / "cast.csv").write_text(text, encoding="utf-8")
+            fake = FakeComfy()
+            code, _ = run(td, fake)
+            check(f"3626 C7: {what} is refused by the row's name with nothing queued", code == "SystemExit"
+                  and needle in fake.said and not fake.graphs, (code, fake.said, len(fake.graphs)))
+    with tempfile.TemporaryDirectory() as t:
+        td = Path(t)
+        (td / "cast.csv").write_text(keyed.format(orc="mauve", elf=fine), encoding="utf-8")
+        code, _ = run(td, FakeComfy(), only="elf")
+        check("3626 C7: a bad row outside --only does not stop the run", code == 0, code)
+
+    # An existing master on a white ground, with and without its recipe.
+    with tempfile.TemporaryDirectory() as t:
+        td = Path(t); roster_csv(td / "cast.csv")
+        white = Image.new("RGB", (64, 112), (255, 255, 255)); white.paste((200, 40, 40), (16, 20, 48, 100))
+        row = "1boy, half-orc, tusks, simple background, white background, even lighting"
+        emb = {"3": {"class_type": "CLIPTextEncode", "inputs": {"text": row}},
+               "4": {"class_type": "CLIPTextEncode", "inputs": {"text": chain.NEG}},
+               "6": {"class_type": "KSampler", "inputs": {"seed": 202, "positive": ["3", 0], "negative": ["4", 0]}}}
+        for what, text, needle in (("with its recipe is refused naming the prompt", json.dumps(emb), "prompt: master"),
+                                   ("without one is refused naming its ground", None, "the ground is not magenta")):
+            root = td / "out"
+            master = P.master_path(root, "orc"); master.parent.mkdir(parents=True, exist_ok=True)
+            if master.exists():
+                master.unlink()
+            master.write_bytes(png(white, text)); before = master.read_bytes()
+            for old in root.glob("records*"):
+                old.unlink()
+            fake = FakeComfy()
+            code, _ = run(td, fake, only="orc")
+            failed = records(root)[0]["orc"].get("failed", "")
+            check(f"3626 C3: a white-ground master {what}, before any stage", code == 1 and needle in failed
+                  and not fake.graphs and master.read_bytes() == before, (failed, fake.calls))
+
+    with tempfile.TemporaryDirectory() as t:
+        td = Path(t); roster_csv(td / "cast.csv")
+        fake = FakeComfy(paint={"orc": "white"})
+        code, root = run(td, fake)
+        rec, _ = records(root)
+        check("3626 C4: a master painted off its key stops that character before the next stage, and the next one runs",
+              code == 1 and "the ground is not magenta" in rec["orc"].get("failed", "")
+              and [label for label, _ in fake.graphs if label.startswith("orc")] == ["orc:generate"]
+              and rec["elf"]["tokens"], (rec["orc"].get("failed"), fake.calls))
+        check("3626 C4: the refused master is kept to be looked at", P.master_path(root, "orc").exists())
+    for what, kw, needle in (("whose styled picture lost its key", {"restyle": {"orc": "white"}}, "the ground is not magenta"),
+                             ("whose figure was cut away with the ground", {"hollow": "orc"}, "not a figure-opaque cut-out")):
+        with tempfile.TemporaryDirectory() as t:
+            td = Path(t); roster_csv(td / "cast.csv")
+            code, root = run(td, FakeComfy(**kw))
+            rec, _ = records(root)
+            last = rec["orc"]["stages"][-1]
+            check(f"3626 C4: a character {what} fails at its matte, and the next one runs", code == 1
+                  and needle in rec["orc"].get("failed", "") and last.get("stage") == "matte" and needle in last.get("error", "")
+                  and "path" not in last and not P.derivative_path(root, "orc", "matte").exists()
+                  and "tokens" not in rec["orc"] and rec["elf"]["tokens"], rec["orc"].get("failed"))
+
+    with tempfile.TemporaryDirectory() as t:
+        td = Path(t); roster_csv(td / "cast.csv")
+        fake, kept = FakeComfy(), os.environ.get("CLIPTOOLS_PYTHON")
+        os.environ["CLIPTOOLS_PYTHON"] = str(td / "nowhere")
+        try:
+            run(td, fake)
+        finally:
+            os.environ.pop("CLIPTOOLS_PYTHON")
+            if kept is not None:
+                os.environ["CLIPTOOLS_PYTHON"] = kept
+        check("3626 S4: without the keyer the run stops before anything is queued, naming the setup",
+              "pip install -r" in fake.said and not fake.graphs, fake.said)
 
     print()
     if FAILS:

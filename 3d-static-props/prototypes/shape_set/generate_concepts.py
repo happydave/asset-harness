@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
-"""Concept stills for the shape test set (WI 2112): one opaque prop image per shape, the
-image-to-3D lane's input.
+"""Concept stills for the shape test set (WI 2112): one prop picture per shape on a key-colour ground, and its cut-out,
+the image-to-3D lane's input.
 
-Z-Image txt2img, opaque RGB (the lane's own BiRefNet node cuts the prop out). Turbo, because the
+Z-Image txt2img, cut out here by the cliptools still keyer. Turbo, because the
 target server (`gtr`'s comfyui.service) has Turbo and not Base installed; Turbo ignores the negative
 and varies little with the seed, so two seeds a shape are made and one is picked by looking.
 
-Writes <out>/<shape>_s<seed>.png and a recipe JSON beside each (prompt, seed, settings, models and
-the submitted graph). Stdlib + requests; uses the 2d lane's ComfyUI client.
+Writes <out>/<shape>_s<seed>.png, its cut-out <shape>_s<seed>_cutout.png with the keyer's report, and a recipe JSON
+(prompt, seed, key, settings, models and the submitted graph). A picture the keyer refuses keeps its opaque file, has
+"cutout": null in its recipe, and makes the exit status 1. Stdlib + requests; uses the 2d lane's ComfyUI client and key
+grounds, and the cliptools venv.
 
   generate_concepts.py --server http://gtr:8188 --out OUTDIR [--seeds 11 12] [--manifest M.json [--only NAME ...]]
+                       [--key NAME=KEY ...]
+
+The ground is green unless the manifest's item has a "key", or --key names one. Name another for a prop that wears green:
+the manifest's wine bottle takes `--key bottle=magenta`.
 
 With --manifest, the shapes, frame and provisional marks come from the manifest (WI 2120's
 zone_pool_manifest.json) instead of the built-in five, and each recipe carries the marks.
@@ -23,15 +29,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "2d" / "prototypes"))
 import comfy_client  # noqa: E402
+import key_ground  # noqa: E402
 
 UNET, CLIP, CLIP_TYPE, VAE = "z_image_turbo_bf16.safetensors", "qwen_3_4b.safetensors", "lumina2", "ae.safetensors"
 STEPS, CFG, SAMPLER, SCHEDULER, SHIFT = 8, 1.0, "res_multistep", "simple", 3.0
 SIZE = 1024
 
-# The lane wants one whole object, centred, on a plain background it can cut away, seen from a
-# three-quarter view so its depth reads. The style clause is Look 1's: painted, game-prop.
+# The lane wants one whole object, centred, on a ground that can be cut away, seen from a
+# three-quarter view so its depth reads. PLAIN is swapped for the key's ground when a prompt is made.
+# The style clause is Look 1's: painted, game-prop.
 FRAME = ("Three-quarter view from slightly above, the whole object in frame and centred, on a plain light grey "
          "background, soft even studio light, a stylised hand-painted fantasy game prop, clean readable shapes.")
+PLAIN = "plain light grey background"
 SHAPES = {
     "barrel": "A single upright wooden barrel bound with three dark iron hoops, its staves bulging at the middle.",
     "stump": "A single old tree stump with a flat sawn top showing growth rings, rough bark, and thick roots spreading into the ground at its base.",
@@ -58,6 +67,24 @@ def graph(prompt: str, seed: int, prefix: str) -> dict:
     }
 
 
+def on_key(frame: str, key: str) -> str:
+    """`frame` with its plain ground swapped for the key's."""
+    if frame.count(PLAIN) != 1:
+        raise SystemExit(f"the frame must say {PLAIN!r} once, to be swapped for the key's ground: {frame!r}")
+    return frame.replace(PLAIN, key_ground.fill(key_ground.GROUND, key))
+
+
+def named_keys(pairs, shapes) -> dict:
+    """{shape: key} from --key NAME=KEY pairs."""
+    keys = {}
+    for pair in pairs:
+        name, _, key = pair.partition("=")
+        if name not in shapes or key not in key_ground.KEYS:
+            raise SystemExit(f"--key {pair}: wants NAME=KEY, a shape of this run and one of {', '.join(key_ground.KEYS)}")
+        keys[name] = key
+    return keys
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--server", required=True)
@@ -66,28 +93,39 @@ def main() -> int:
     ap.add_argument("--shapes", nargs="+", default=list(SHAPES))
     ap.add_argument("--manifest", type=Path)
     ap.add_argument("--only", nargs="+")
+    ap.add_argument("--key", nargs="+", default=[], metavar="NAME=KEY")
     a = ap.parse_args()
-    a.out.mkdir(parents=True, exist_ok=True)
-    subjects, frame, marks, wi = SHAPES, FRAME, {}, 2112
+    subjects, frame, marks, wi, keys = SHAPES, FRAME, {}, 2112, {}
     if a.manifest:
         m = json.loads(a.manifest.read_text())
         subjects = {i["name"]: i["subject"] for i in m["items"]}
         frame, marks, wi = m["frame"], {"provisional": m["provisional"]}, m["work_item"]
+        keys = {i["name"]: i["key"] for i in m["items"] if "key" in i}
         a.shapes = a.only or list(subjects)
-    for shape in a.shapes:
-        prompt = f"{subjects[shape]} {frame}"
+    keys.update(named_keys(a.key, a.shapes))
+    prompts = {s: f"{subjects[s]} {on_key(frame, keys.get(s, key_ground.DEFAULT_KEY))}" for s in a.shapes}
+    key_ground.require_keyer()
+    a.out.mkdir(parents=True, exist_ok=True)
+    refused = 0
+    for shape, prompt in prompts.items():
+        key = keys.get(shape, key_ground.DEFAULT_KEY)
         for seed in a.seeds:
             stem = a.out / f"{shape}_s{seed}"
             g = graph(prompt, seed, f"wi{wi}/{shape}_s{seed}")
             files = comfy_client.run_job(a.server, g, stem)
-            recipe = {"work_item": wi, **marks, "shape": shape, "prompt": prompt, "seed": seed,
+            cutout = Path(f"{stem}_cutout.png")
+            # The lane spreads a tint of the ground on part of a glossy prop over the whole texture.
+            if not key_ground.cut(files[0], cutout, key, strip_lean=True):
+                cutout, refused = None, refused + 1
+            recipe = {"work_item": wi, **marks, "shape": shape, "prompt": prompt, "seed": seed, "key": key,
                       "model": {"unet": UNET, "clip": CLIP, "clip_type": CLIP_TYPE, "vae": VAE},
                       "settings": {"steps": STEPS, "cfg": CFG, "sampler": SAMPLER, "scheduler": SCHEDULER,
                                    "shift": SHIFT, "size": SIZE, "negative": "zeroed (Turbo)"},
-                      "server": a.server, "outputs": [str(f) for f in files], "graph": g}
+                      "server": a.server, "outputs": [str(f) for f in files],
+                      "cutout": cutout and str(cutout), "graph": g}
             Path(f"{stem}.recipe.json").write_text(json.dumps(recipe, indent=1))
-            print(shape, seed, files, flush=True)
-    return 0
+            print(shape, seed, files, cutout, flush=True)
+    return 1 if refused else 0
 
 
 if __name__ == "__main__":

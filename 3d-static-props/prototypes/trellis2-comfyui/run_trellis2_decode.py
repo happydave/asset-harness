@@ -4,8 +4,8 @@
 
 DECODE is 512 (decode the shape-stage latent directly, no upsample stage) or an upsample target
 (1024 … 2048, step 128). The graph is run_trellis2.py's with the decode wired to the chosen
-latent; node ids still mirror the shipped template. BASE defaults to the WI 1600 container's
-loopback port. On completion the saved GLB's position buffers are counted for non-finite floats.
+latent; node ids still mirror the shipped template. IMAGE is a cut-out (input_cutout.py). BASE
+defaults to the WI 1600 container's loopback port. On completion the saved GLB's position buffers are counted for non-finite floats.
 
 Built for WI 1613: the NaN in VaeDecodeShapeTrellis has only been measured at 1536, which a 12 GiB
 card cannot hold, so the ROCm and CUDA arms need a resolution both cards can run.
@@ -15,6 +15,8 @@ try:
     import numpy as np
 except ImportError:  # the host python on ai2 has no numpy; the pure-Python walk is slower but exact
     np = None
+
+import input_cutout
 
 image = sys.argv[1]
 decode = int(sys.argv[2])
@@ -26,8 +28,7 @@ unet = "trellis_2_int8_convrot.safetensors"
 
 G = {
   "122": {"class_type": "LoadImage", "inputs": {"image": image}},
-  "193": {"class_type": "LoadBackgroundRemovalModel", "inputs": {"bg_removal_name": "birefnet.safetensors"}},
-  "192": {"class_type": "RemoveBackground", "inputs": {"bg_removal_model": ["193", 0], "image": ["122", 0]}},
+  "192": input_cutout.mask_node("122"),
   "312": {"class_type": "ImageCropToMask", "inputs": {
       "images": ["122", 0], "masks": ["192", 0],
       "width": 1024, "height": 1024, "pad_factor": 1.1, "grow_mask": 0, "background": "#000000"}},
@@ -65,6 +66,7 @@ G["285"] = {"class_type": "MeshToFile3D", "inputs": {"mesh": ["202", 0]}}
 G["322"] = {"class_type": "Save3DAdvanced", "inputs": {"model_3d": ["285", 0], "filename_prefix": prefix,
             "viewport_state": "", "width": 1024, "height": 1024}}
 
+input_cutout.require_cutout(BASE, image)
 req = urllib.request.Request(f"{BASE}/prompt", method="POST",
         data=json.dumps({"prompt": G, "client_id": "wi1613"}).encode(),
         headers={"Content-Type": "application/json"})

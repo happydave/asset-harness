@@ -1,7 +1,8 @@
 # cliptools
 
-Turns a clip generated on a key colour into sprite frames and an atlas, and measures how good the clip was. It is classical
-code with no models, built for the video-to-sprite lane (WI 2784) and for clips that our own renders put on a key colour.
+Turns a clip generated on a key colour into sprite frames and an atlas, and measures how good the clip was. It also cuts a
+single picture out with soft edges ([Stills](#stills)). It is classical code with no models, built for the video-to-sprite
+lane (WI 2784) and for clips that our own renders put on a key colour.
 
 ```
 clip folder (PNG frames on magenta or green)
@@ -92,6 +93,40 @@ Each step is also a subcommand: `matte`, `cycle`, `profile`, `register`, `finish
 - **Despill:** figure pixels within `--despill` px (default 2) of the background lose their key excess.
 - **A figure that wears the key colour** is cleared with the background. The tool refuses a frame it clears completely.
   Render that character on the other key.
+
+## Stills
+
+```
+2d/cliptools/.venv/bin/python 2d/cliptools/cliptools.py still PICTURE OUT.png --key green
+```
+
+`still` cuts out one picture painted on a green, magenta or blue ground (WI 3626). It writes an RGBA PNG with partial
+transparency where the ground shows through, and `OUT.cutout.json` beside it. The clip steps above keep their own two-threshold
+keyer, whose alpha is all or nothing.
+
+- **The ground is read from the picture.** Our generators paint a shade near the key and often shade it across the frame, so
+  the keyer fits the ground at every pixel. Alpha is one minus the share of that ground's key excess a pixel still has, and
+  the ground's share is taken out of the colour. A shadow on the ground is cleared with it.
+- **Clear pixels near the subject carry its colour,** so a resize brings in no key colour.
+- **`--strip-lean`** takes every lean to the key out of the subject too, for one that mirrors its ground, such as black metal.
+  It greys any colour of the subject's own that leans to the key. The 3D lane's inputs are cut with it.
+- **Refusals,** with nothing written: a ground whose key excess is under 30, so it is not the key named; less than 90 % of a
+  16 px outer ring is ground (`--min-ring` lowers that for a subject that reaches the frame on purpose); a result that is all
+  clear; an input that already has transparency.
+- **The report** holds the key, whether the lean was stripped, the input's sha256, the ground measured, and the shares
+  clear, partial and opaque.
+  `inner_partial` is the partial share well inside the subject. It is high for glass and for a subject that wears its key,
+  so read it beside the picture.
+- **What it cannot tell apart,** and does not report, so look at each cut-out over a light and a dark ground
+  ([pictures](../findings/2026-12-25-key-colour-cutouts.md)):
+  - A subject that wears the key colour is cut away with the ground, or left see-through.
+  - Dark see-through glass measures the same as a shadow, and is lost.
+  - Pale hair beside a deep cast shadow, tinted by the ground's light, comes out partly see-through at its edge.
+  - A black cast shadow with no key colour left in it, as inked styles draw, is kept as part of the subject.
+
+A script without NumPy calls it through `still_client.py`, which uses the interpreter in `CLIPTOOLS_PYTHON`, else this
+folder's `.venv`. The generators' ground wording is in `../prototypes/key_ground.py`; when a picture is refused, they delete
+the cut-out an earlier run left under the same name.
 
 ## Reading the QC report
 

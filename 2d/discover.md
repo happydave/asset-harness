@@ -119,6 +119,8 @@ jurisdictions (e.g. US) — that affects whether you can *claim* the output, not
   folder, or (b) the actively-maintained **ComfyUI-RMBG** pack (1038lab, v3.0.0 Jan 2026, pack
   code MIT) selecting BiRefNet. **Avoid the BRIA RMBG-2.0 model (CC BY-NC, non-commercial)**
   despite the pack name. Do **not** build our own — solved commodity. `Confirmed`.
+  **Superseded 2026-12-25 (WI 3626):** BiRefNet does not meet the licence rule of 2026-12-24, and pictures we generate
+  are cut out by key colour with no model ([cliptools](cliptools/README.md#stills)).
 - **IPAdapter / style-reference — skip** (as decided): immature for Z-Image; use prompt preamble
   + fixed sampler/seed + img2img reference instead.
 - **Seamless tiling** (textures) — still to confirm; lower priority than sprites.

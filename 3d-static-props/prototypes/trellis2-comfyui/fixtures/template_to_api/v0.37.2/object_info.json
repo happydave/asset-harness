@@ -514,6 +514,93 @@ null
 "branch"
 ]
 },
+"CropMask": {
+"api_node": false,
+"category": "image/mask",
+"deprecated": false,
+"description": "",
+"dev_only": false,
+"display_name": "Crop Mask",
+"essentials_category": null,
+"experimental": false,
+"has_intermediate_output": false,
+"input": {
+"required": {
+"mask": [
+"MASK",
+{}
+],
+"x": [
+"INT",
+{
+"default": 0,
+"min": 0,
+"max": 16384,
+"step": 1
+}
+],
+"y": [
+"INT",
+{
+"default": 0,
+"min": 0,
+"max": 16384,
+"step": 1
+}
+],
+"width": [
+"INT",
+{
+"default": 512,
+"min": 1,
+"max": 16384,
+"step": 1
+}
+],
+"height": [
+"INT",
+{
+"default": 512,
+"min": 1,
+"max": 16384,
+"step": 1
+}
+]
+}
+},
+"input_order": {
+"required": [
+"mask",
+"x",
+"y",
+"width",
+"height"
+]
+},
+"is_input_list": false,
+"name": "CropMask",
+"output": [
+"MASK"
+],
+"output_is_list": [
+false
+],
+"output_matchtypes": null,
+"output_name": [
+"MASK"
+],
+"output_node": false,
+"output_tooltips": [
+null
+],
+"price_badge": null,
+"python_module": "comfy_extras.nodes_mask",
+"search_aliases": [
+"cut mask",
+"extract mask region",
+"mask slice"
+]
+},
 "DecimateMesh": {
 "api_node": false,
 "category": "3d/mesh",
@@ -906,6 +993,52 @@ null
 "crop",
 "cut",
 "trim"
+]
+},
+"InvertMask": {
+"api_node": false,
+"category": "image/mask",
+"deprecated": false,
+"description": "",
+"dev_only": false,
+"display_name": "Invert Mask",
+"essentials_category": null,
+"experimental": false,
+"has_intermediate_output": false,
+"input": {
+"required": {
+"mask": [
+"MASK",
+{}
+]
+}
+},
+"input_order": {
+"required": [
+"mask"
+]
+},
+"is_input_list": false,
+"name": "InvertMask",
+"output": [
+"MASK"
+],
+"output_is_list": [
+false
+],
+"output_matchtypes": null,
+"output_name": [
+"MASK"
+],
+"output_node": false,
+"output_tooltips": [
+null
+],
+"price_badge": null,
+"python_module": "comfy_extras.nodes_mask",
+"search_aliases": [
+"reverse mask",
+"flip mask"
 ]
 },
 "KSampler": {

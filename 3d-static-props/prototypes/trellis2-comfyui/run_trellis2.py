@@ -2,9 +2,12 @@
 
 Node ids mirror the template's (3d_pixal3d_trellis2_image_to_model.json) so the wiring can be
 diffed against it. The Trellis2 arm is taken directly (ComfySwitchNode switch=True), with the
-frontend-only pass-throughs (Preview/MaskPreview/switch nodes) resolved to their sources.
+frontend-only pass-throughs (Preview/MaskPreview/switch nodes) resolved to their sources. IMAGE is a cut-out: node 192
+takes the subject from its alpha, where the template runs a background-removal model (input_cutout.py).
 """
 import json, sys, time, urllib.request, urllib.error
+
+import input_cutout
 
 BASE = "http://127.0.0.1:7121"
 image = sys.argv[1] if len(sys.argv) > 1 else "prop_crate.png"
@@ -14,8 +17,7 @@ unet  = sys.argv[4] if len(sys.argv) > 4 else "trellis_2_int8_convrot.safetensor
 
 G = {
   "122": {"class_type": "LoadImage", "inputs": {"image": image}},
-  "193": {"class_type": "LoadBackgroundRemovalModel", "inputs": {"bg_removal_name": "birefnet.safetensors"}},
-  "192": {"class_type": "RemoveBackground", "inputs": {"bg_removal_model": ["193", 0], "image": ["122", 0]}},
+  "192": input_cutout.mask_node("122"),
   "312": {"class_type": "ImageCropToMask", "inputs": {
       "images": ["122", 0], "masks": ["192", 0],
       "width": 1024, "height": 1024, "pad_factor": 1.1, "grow_mask": 0, "background": "#000000"}},
@@ -52,6 +54,7 @@ G = {
           "viewport_state": "", "width": 1024, "height": 1024}},
 }
 
+input_cutout.require_cutout(BASE, image)
 req = urllib.request.Request(f"{BASE}/prompt", method="POST",
         data=json.dumps({"prompt": G, "client_id": "wi1600"}).encode(),
         headers={"Content-Type": "application/json"})

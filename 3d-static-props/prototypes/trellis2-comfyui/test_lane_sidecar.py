@@ -113,6 +113,14 @@ def main():
               [p["licence"] for c in lr["components"] if c["file"] == DINO for p in c["parts"]] == ["dinov3", "apache-2.0"])
         check("stand-in sizes are reported as mismatches, not refused", len(lr["size_mismatches"]) == 4, lr["size_mismatches"])
 
+        keyed = graph(extra={"192": {"class_type": "InvertMask", "inputs": {"mask": ["122", 1]}}})
+        del keyed["193"]
+        rc, rec_keyed = run(root, keyed, models, checkout, glb)
+        text = json.dumps(rec_keyed).lower()
+        check("a graph that takes the subject from its input's alpha lists no background-removal model",
+              rc == 0 and "birefnet" not in text and "background_removal" not in text
+              and "vae/trellis_2_shape_vae_bf16.safetensors" in text, (rc, text[:200]))
+
         # schema validation, and a record that fails it
         check("the written record validates", S.schema_errors(rec, S.DEFAULT_CONTRACTS) == [])
         bad = json.loads(json.dumps(rec))

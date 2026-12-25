@@ -1,6 +1,6 @@
 import json, sys, urllib.request
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:7121"
-want = ["LoadImage","LoadBackgroundRemovalModel","RemoveBackground","ImageCropToMask",
+want = ["LoadImage","InvertMask","ImageCropToMask",
         "CLIPVisionLoader","UNETLoader","ModelSamplingSD3","RescaleCFG","CFGOverride",
         "KSampler","VAELoader","VoxelToMesh","MeshToFile3D","GetMeshInfo",
         "Trellis2Conditioning","Pixal3DConditioning","Trellis2ShapeStage",
