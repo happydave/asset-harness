@@ -32,9 +32,15 @@ metal/glossy skins read evenly. (See [motor/battery + solar findings](findings/2
 - Check the labour-frame parts against the game's content, and put together
   ([`parts-mech/README.md`](parts-mech/README.md#build-and-check)).
 
+## Vehicles
+
+A whole vehicle takes its running gear from scripts like these and can take its body parts from pictures and generated meshes.
+[The vehicle findings](findings/2026-12-24-vehicle-from-parts.md) give the steps, what they were shown to do on one truck, and why its
+generated parts are not cleared to ship.
+
 ## Licensing
 
-Fully clean: Blender (GPL — outputs are yours) + our geometry + Z-Image surfaces (Apache). The clean
+This kit is fully clean: Blender (GPL — outputs are yours) + our geometry + Z-Image surfaces (Apache). The clean
 3D lane, with none of the Hunyuan community-license baggage the `3d-static-props` hero path hit.
 
 ## Contents

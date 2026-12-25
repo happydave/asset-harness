@@ -60,6 +60,10 @@ what MoGe can do on either ([findings](findings/2026-12-19-large-products-in-ai2
 heightmap source (luminance now; pluggable for a dedicated heightmap / MoGe-depth). Remaining:
 swap this into the Sounding `-- terrainmesh` import (branch holds the bad MoGe mesh), texture downscale.
 
+**Parts of a larger object (2026-12-24, [findings](../mechanical-kit/findings/2026-12-24-vehicle-from-parts.md)):** a truck's cab, front end and
+cargo bed, each from its own picture and TRELLIS.2 mesh, reduced to between 2,924 and 4,362 triangles and joined to a scripted chassis. Faces that
+cannot be seen from outside must go before the final reduction.
+
 ## Purpose
 
 Image-to-3D for static, organic/greeble props (Sounding: computers, debris, rocks, trees).

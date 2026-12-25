@@ -39,6 +39,12 @@ podman run -d --name wi1599 \
 quantised options are `int8_convrot` and `fp8mixed`. `int8_convrot` is the one with a measured
 native `comfy-kitchen` HIP kernel on gfx1201 (WI 1600).
 
+## Another use: one part of a pictured object
+
+Shown a picture of a whole truck and asked for one part of it, 2511 drew the cab, front end and cargo bed as one design at both
+seeds tried (WI 3569). That run used the bf16 model and lightx2v's 4-step LoRA on `gtr`, not the files above. The settings,
+prompts and pictures are in [the vehicle findings](../../../mechanical-kit/findings/2026-12-24-vehicle-from-parts.md).
+
 ## Scripts
 
 - `fetch.sh` — the four weights, resumable.

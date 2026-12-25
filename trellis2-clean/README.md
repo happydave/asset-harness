@@ -37,8 +37,9 @@ which makes a clean fork realistic.
 
 - **Must replace (NC):** nvdiffrast, nvdiffrec/renderutils (both NVIDIA Source Code License),
   `briaai/RMBG-2.0` background remover (CC BY-NC 4.0).
-- **Obligation, not blocker:** DINOv3 image conditioner — commercial-permitted, needs "Built with
-  DINOv3" attribution + gated download; cannot be swapped (flow models trained on its features).
+- **Obligation, not blocker:** DINOv3 image conditioner — commercial-permitted, gated download; cannot be
+  swapped (flow models trained on its features). The "Built with DINOv3" credit is recommended, not required
+  ([WI 1749's findings](../3d-static-props/findings/2026-09-23-trellis2-lane-licence.md)).
 - **Clean (MIT/CC0):** TRELLIS.2-4B weights, CuMesh, FlexGEMM, utils3d, o-voxel, bundled HDRIs, and
   all stock deps.
 - **GPL but isolated:** Blender `data_toolkit/blender_script/` (training-data prep, out-of-process) —

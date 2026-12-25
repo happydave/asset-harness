@@ -36,7 +36,7 @@ API-JSON).
 | [2d](2d/) | Sprites w/ clean alpha, tiling textures, backdrops/skyboxes | 🟢 ships + station kit + spider-miner body; in-game. Also drives small symbolic icons ([Slack emoji](docs/delivery-targets/slack-emoji.md)), and [cliptools](2d/cliptools/README.md) turns key-colour clips into sprite frames, an atlas and QC numbers |
 | [pbr-materials](pbr-materials/) | Base color → normal / roughness / AO maps | 🟢 hull + structural + biome terrain libraries; Bevy-ready, in-game |
 | [3d-static-props](3d-static-props/) | Image-to-3D meshes + heightmap terrain → cleanup → glTF | 🟡 heightmap-displacement terrain (clean); MoGe=props; TripoSR env-blocked |
-| [mechanical-kit](mechanical-kit/) | Parametric Blender kit + AI surface/decals | 🟡 22 AI-textured parts in `parts/` (rover + rocket-domain + fittings), mount-at-origin, for Sounding WI 608 |
+| [mechanical-kit](mechanical-kit/) | Parametric Blender kit + AI surface/decals | 🟡 22 AI-textured parts in `parts/` (rover + rocket-domain + fittings), mount-at-origin, for Sounding WI 608. Also [how to build a vehicle from separate parts](mechanical-kit/findings/2026-12-24-vehicle-from-parts.md): scripted running gear, generated bodies |
 | [vfx](vfx/) | AI base particle textures + engine particle systems | 🟡 thruster flame sprites (plume/puff/spark) |
 | [audio](audio/) | Generated SFX + music/ambient → ffmpeg post → engine | 🟢 SFX (Stable Audio 3) + ambient music (ACE-Step) → ffmpeg loop post; thruster set in DWA |
 | [music-video](music-video/) | *(composite, not an asset class)* Lyric-driven music video: vocal song + stills + clips → assembled cut | 🟡 [license lane](music-video/license-lane.md) written; lyric timing solved (Demucs→WhisperX, 16/16 lines, 39s CPU) |
