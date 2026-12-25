@@ -40,6 +40,7 @@ one character at a time.
 | `ilustmix_v9` | third-party merge, unestablished | no | no | design D2 — personal lane only |
 | `controlnet-union-sdxl-1.0` promax | Apache-2.0 | yes | yes | `xinsir/controlnet-union-sdxl-1.0` |
 | `RealESRGAN_x4plus_anime_6B` | BSD-3-Clause | yes | yes | xinntao/Real-ESRGAN |
+| BiRefNet, which cut WI 1611's mattes (route 2) | MIT tag, **conditional** | not cleared | not cleared | added 2026-12-25, WI 3625: fails our licence rule ([issue #306](https://github.com/ZhengPeng7/BiRefNet/issues/306)) |
 
 - **Effective output license:** personal lane only, on the checkpoint. Unchanged by this spike.
 - The ControlNet is a **tool rather than a style** and its Apache-2.0 licence adds no constraint —

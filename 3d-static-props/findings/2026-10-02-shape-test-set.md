@@ -101,4 +101,5 @@ was taken for every shape, by rule rather than by look; all ten were usable (`co
 - The TRELLIS.2 upsample target at 1,024 for game props.
 
 The licence status of every prop is the lane's: `conditional` until WI 1749's O1 and O2, recorded in
-each `.lane.json`.
+each `.lane.json`. *Corrected 2026-12-25 (WI 3625): BiRefNet cut out the inputs and fails our licence rule, so deciding O1 and O2
+does not clear these props ([licence record](2026-09-23-trellis2-lane-licence.md)).*

@@ -7,6 +7,8 @@
 **Provisional, twice, as WI 2092's run was.** The style is unanchored until WI 2093, and the licence is
 the lane's `conditional` until WI 1749's O1 and O2. The sidecars carry the lane and provisional records
 unchanged. Nothing here ships.
+*Corrected 2026-12-25 (WI 3625): BiRefNet cut out the inputs and fails our licence rule, so deciding O1 and O2
+does not clear these props ([licence record](2026-09-23-trellis2-lane-licence.md)).*
 
 WI 2092's stage disagreed with the eye on 6 of WI 2120's 27 props. This pass looked at each wrong verdict
 on the prop before changing a rule. Two of WI 2092's readings turned out wrong, and one planned arm was

@@ -2,7 +2,14 @@
  "work_item": 2120,
  "provisional": {
   "style": "unanchored: no style guide, anchor set or style LoRA exists until asset-harness WI 2093; the prompts here are re-run once it lands",
-  "licence": "conditional: the 3D lane is conditional until WI 1749's O1 (the DINOv3 conditioner's source) and O2 (the credit line); nothing from this batch ships before both are decided"
+  "licence": "conditional: the 3D lane is conditional until WI 1749's O1 (the DINOv3 conditioner's source) and O2 (the credit line); and BiRefNet, which cut out the batch of 2026-10-02, fails the estate's licence rule (WI 2232), so that batch is not cleared to ship even once both are decided",
+  "corrected": {
+   "date": "2026-12-25",
+   "by": "asset-harness WI 3625",
+   "was": {
+    "licence": "conditional: the 3D lane is conditional until WI 1749's O1 (the DINOv3 conditioner's source) and O2 (the credit line); nothing from this batch ships before both are decided"
+   }
+  }
  },
  "shape": "weapon_rack",
  "prompt": "A single wooden weapon rack standing upright, holding a sword, an axe and a spear. Three-quarter view from slightly above, the whole object in frame and centred, on a plain light grey background, soft even studio light, a stylised hand-painted fantasy game prop, clean readable shapes.",

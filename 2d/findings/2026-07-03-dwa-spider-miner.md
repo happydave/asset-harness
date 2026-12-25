@@ -31,10 +31,13 @@ sourced here. Several candidates were generated for Dave to choose from.
 |----------|---------|-------------|---------------|--------|
 | Z-Image Turbo | Apache 2.0 | yes | yes | huggingface.co/Tongyi-MAI |
 | Z-Image Fun ControlNet Union 2.1 | Apache 2.0 | yes | yes | (Z-Image Fun ControlNet) |
-| BiRefNet-HR-matting | MIT | yes | yes | BiRefNet (MIT) |
+| BiRefNet-HR-matting | MIT tag, **conditional** | not cleared | not cleared | BiRefNet |
 
-- **Effective output license:** Apache 2.0 (most-restrictive link across an all-Apache/MIT chain).
-- **Safe for a clean/commercial asset pack?** Yes — clean by construction (no LoRAs/finetunes).
+- **Effective output license:** `conditional`: Apache 2.0 for the picture, not cleared for the cut-out.
+- **Safe for a clean/commercial asset pack?** No, not until it is cut out again without BiRefNet.
+- **Corrected 2026-12-25 (WI 3625).** BiRefNet's weights are tagged MIT, but its author says its training data is under other terms
+  ([issue #306](https://github.com/ZhengPeng7/BiRefNet/issues/306)), so it fails our licence rule. This section
+  said "MIT, yes, yes", an Apache 2.0 output "across an all-Apache/MIT chain", and "clean by construction".
 - **Notes:** AI-generated images may not be copyrightable in some jurisdictions (US); affects
   whether the output can be *claimed*, not whether the model may be *used*.
 

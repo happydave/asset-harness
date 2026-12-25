@@ -23,7 +23,8 @@ the gate agreeing with the eye on 26
   DINOv3 (Meta's licence) with a NAF upsampler (Apache-2.0), served under an MIT tag by a mirror.
   Each GLB gets a licence sidecar (`lane_sidecar.py`), marked `conditional` until the owner decides
   the conditioner's provenance and the "Built with DINOv3" credit
-  ([findings](findings/2026-09-23-trellis2-lane-licence.md), WI 1749).
+  ([findings](findings/2026-09-23-trellis2-lane-licence.md), WI 1749). Assets whose sidecar lists BiRefNet were cut out by
+  it, and it fails our licence rule: those are not cleared to ship, whatever the owner decides on the other two.
 - **TripoSR: abandoned.** The Flowty node was last pushed 2024-06-16 and is GPL-3.0, and TRELLIS.2
   outclasses it.
 - **Hunyuan3D: no longer tracked.** Its licence excludes the EU, UK and South Korea, the repo has

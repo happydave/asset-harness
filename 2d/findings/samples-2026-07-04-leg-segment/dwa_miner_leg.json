@@ -35,12 +35,22 @@
   "id": "dwa-miner-leg",
   "class": "sprite-atlas",
   "license_record": {
-    "status": "clean",
-    "commercial_in_game": true,
-    "standalone_redistributable": true,
+    "status": "conditional",
+    "commercial_in_game": false,
+    "standalone_redistributable": false,
     "source": {
       "kind": "local-generation",
       "note": "Z-Image Turbo (Apache 2.0) engine, no LoRAs/finetunes; local deterministic post"
+    },
+    "text": "Not cleared to ship: BiRefNet cut out these sprites, and it fails the estate's licence rule of 2026-12-24, because its author says its training data is under other terms (https://github.com/ZhengPeng7/BiRefNet/issues/306, read 2026-10-06; WI 2232). The pictures themselves are from Z-Image Turbo and its Fun ControlNet, Apache 2.0.",
+    "corrected": {
+      "date": "2026-12-25",
+      "by": "asset-harness WI 3625",
+      "was": {
+        "status": "clean",
+        "commercial_in_game": true,
+        "standalone_redistributable": true
+      }
     }
   },
   "provenance": {

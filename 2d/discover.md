@@ -155,7 +155,7 @@ asset generation.)
 1. **Lock the stack: Z-Image Turbo only, no LoRAs/finetunes** — fully Apache 2.0 by construction.
 2. **Control/post stack (status):** ✅ Z-Image ControlNet Union (2602 build) + core Canny ready;
    ⚠️ restart ComfyUI to load `comfyui_controlnet_aux` (for Depth/Pose); ❌ install a permissive
-   bg-removal model (BiRefNet MIT / U2Net).
+   bg-removal model (BiRefNet MIT / U2Net). **Superseded 2026-12-25:** no model; see the note above.
 3. **Style coherence without adapters:** canonical style preamble + fixed sampler/seed + img2img
    from an approved reference; maintain a "style bible" of approved outputs.
 4. **First prototype (new work item):** one DWA hauler sprite end-to-end — crude primitive →
@@ -166,6 +166,7 @@ asset generation.)
 
 - Why is `comfyui_controlnet_aux` not registering — restart ComfyUI, then check console import errors.
 - *(Resolved:)* bg-removal model = **BiRefNet (MIT)**, via native node or ComfyUI-RMBG; avoid BRIA RMBG-2.0.
+  **Superseded 2026-12-25 (WI 3626):** BiRefNet fails the licence rule; pictures we generate are cut out by key colour.
 - Does the Z-Image ControlNet run cleanly on `ai2` (gfx1201) — confirm during the first prototype.
 - Candle support status for Z-Image + its ControlNet (foundry relevance).
 - *(Resolved/moot:)* `StylizedTexture_ZIT` / `zimageTurboBadmilk` licenses — not used (Z-Image-only).

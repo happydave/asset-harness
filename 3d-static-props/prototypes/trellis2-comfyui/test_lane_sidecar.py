@@ -2,10 +2,12 @@
 """Tests for lane_sidecar.py, plain `python3 test_lane_sidecar.py`, host python3, no pytest.
 
 Fixture graphs and small stand-in model files under a temporary models tree, named like the lane's
-real files so the real lane_licences.json applies. Nothing reads a GPU or the network.
+real files so the real lane_licences.json applies, then the records this repository tracks. Nothing
+reads a GPU or the network.
 """
 import hashlib
 import json
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -17,7 +19,9 @@ import lane_sidecar as S  # noqa: E402
 FAILS = []
 GUARDS = ("rocm_gemm_guard", "rocm_unwrap_guard", "rocm_bmm_guard", "rocm_proj_guard")
 DINO = "clip_vision/dino_v3_L_naf_fp32.safetensors"
+BIREFNET = "background_removal/birefnet.safetensors"
 TABLE = json.loads((HERE / "lane_licences.json").read_text())
+UNCLEARED = {c["file"]: c for c in TABLE["components"] if not c.get("cleared", True)}
 
 
 def check(name, cond, detail=""):
@@ -77,6 +81,39 @@ def sha(data: bytes) -> str:
     return "sha256:" + hashlib.sha256(data).hexdigest()
 
 
+def licence_records(node):
+    """Every license_record at any depth of a parsed JSON document."""
+    if isinstance(node, dict):
+        if isinstance(node.get("license_record"), dict):
+            yield node["license_record"]
+        for value in node.values():
+            yield from licence_records(value)
+    elif isinstance(node, list):
+        for value in node:
+            yield from licence_records(value)
+
+
+def committed_records():
+    """Each tracked record listing a file that is not cleared says so, whenever it was written."""
+    repo = HERE.parents[2]
+    names = subprocess.run(["git", "-C", str(repo), "ls-files", "-z", "*.json"], capture_output=True, text=True,
+                           check=True).stdout.split("\0")
+    seen, wrong = 0, []
+    for name in filter(None, names):
+        for lr in licence_records(json.loads((repo / name).read_text())):
+            for c in lr.get("components", []):
+                row = UNCLEARED.get(c.get("file"))
+                if row is None:
+                    continue
+                seen += 1
+                if (not all(x in lr["text"] for x in row["conditions"]) or c["parts"] != row["parts"]
+                        or lr["commercial_in_game"] is not False or lr["standalone_redistributable"] is not False):
+                    wrong.append(name)
+    check("committed records list files that are not cleared", seen >= 98, seen)
+    check("each of those records holds the row's condition and note, with both booleans false", not wrong,
+          f"{len(wrong)} of {seen}: {wrong[:3]}")
+
+
 def main():
     print("lane_sidecar")
     with tempfile.TemporaryDirectory() as d:
@@ -89,8 +126,9 @@ def main():
         lr, pv = rec["license_record"], rec["provenance"]
         check("asset hash is the GLB's", rec["asset"]["content_hash"] == sha(b"glTF-stand-in"), rec["asset"])
         check("the arm is the generator's", rec["arm"] == "trellis2" and pv["recipe"]["generator"] == "trellis2", rec["arm"])
-        check("status conditional, both booleans true",
-              (lr["status"], lr["commercial_in_game"], lr["standalone_redistributable"]) == ("conditional", True, True), lr)
+        check("a graph that loads BiRefNet: status conditional, both booleans false",
+              (lr["status"], lr["commercial_in_game"], lr["standalone_redistributable"]) == ("conditional", False, False), lr)
+        check("and the text says why", UNCLEARED[BIREFNET]["conditions"][0] in lr["text"], lr["text"])
         check("source kind is local-generation", lr["source"]["kind"] == "local-generation", lr["source"])
         check("the note carries the rows' read date", TABLE["read"] in lr["source"]["note"], lr["source"]["note"])
         check("provenance is provider-nondeterministic", pv["source_of_truth"] == "provider-nondeterministic", pv)
@@ -120,6 +158,10 @@ def main():
         check("a graph that takes the subject from its input's alpha lists no background-removal model",
               rc == 0 and "birefnet" not in text and "background_removal" not in text
               and "vae/trellis_2_shape_vae_bf16.safetensors" in text, (rc, text[:200]))
+
+        klr = rec_keyed["license_record"]
+        check("and it is conditional with both booleans true",
+              (klr["status"], klr["commercial_in_game"], klr["standalone_redistributable"]) == ("conditional", True, True), klr)
 
         # schema validation, and a record that fails it
         check("the written record validates", S.schema_errors(rec, S.DEFAULT_CONTRACTS) == [])
@@ -179,6 +221,8 @@ def main():
         check("and its text has no credit line", credit not in nodino["license_record"]["text"])
         check("and no DINOv3 licence among its parts",
               all(p["licence"] != "dinov3" for c in nodino["license_record"]["components"] for p in c["parts"]))
+
+    committed_records()
 
     print(f"{'FAILED: ' + ', '.join(FAILS) if FAILS else 'all ok'}")
     return 1 if FAILS else 0

@@ -7,8 +7,9 @@
 Writes `<GLB>.lane.json`: the asset's name, size and sha256, the lane and arm, and a
 `license_record` and `provenance` that validate against the contracts schema's own `licenseRecord`
 and `provenance` definitions. Every model file the API graph loads must have a row in
-lane_licences.json. A graph loading an unrecorded file, or more than one generator, is refused
-(exit 2) and nothing is written; a record that fails the schema exits 1 and nothing is written.
+lane_licences.json; a row marked `"cleared": false` sets both of the record's flags to false. A
+graph loading an unrecorded file, or more than one generator, is refused (exit 2) and nothing is
+written; a record that fails the schema exits 1 and nothing is written.
 The custom nodes recorded are those named by --custom-nodes, or by default every one of
 CUSTOM_NODES present in the checkout, which is right only when the sidecar is written straight
 after the run.
@@ -125,6 +126,7 @@ def licence_text(found: list, table: dict) -> str:
 def build(glb: Path, graph: dict, models: Path, checkout: Path, table: dict, custom_nodes=None) -> dict:
     found = components_for(graph, models, table)
     arm = next(r["generator"] for r, _ in found if "generator" in r)
+    cleared = all(row.get("cleared", True) for row, _ in found)
     deps = [{"name": row["file"], "content_hash": sha256_file(path), "bytes": path.stat().st_size,
              "source": row["source"]} for row, path in found]
     for name in (custom_nodes if custom_nodes is not None else CUSTOM_NODES):
@@ -141,8 +143,8 @@ def build(glb: Path, graph: dict, models: Path, checkout: Path, table: dict, cus
         "arm": arm,
         "license_record": {
             "status": "conditional",
-            "commercial_in_game": True,
-            "standalone_redistributable": True,
+            "commercial_in_game": cleared,
+            "standalone_redistributable": cleared,
             "source": {"kind": "local-generation",
                        "note": f"ComfyUI TRELLIS.2 lane, {arm} arm; licence rows read {table['read']}"},
             "text": licence_text(found, table),

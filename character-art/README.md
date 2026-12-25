@@ -43,6 +43,9 @@ Per the owner decision of 2026-09-19 (see tickets WI 1594):
 - **No Onoma repository has ever contained a `LICENSE` file.** Archive the **model-card revision
   hash** plus the linked upstream licence text. Current pins: `8d966ec` (v1.1), `69459c1` (v2.0),
   `89d6254` (v1.0), all 2025-04-19.
+- **The harness's mattes and tokens from before 2026-12-25 were cut out by BiRefNet, and are `conditional` whatever their checkpoint.** Its
+  author says its training data is under other terms ([issue #306](https://github.com/ZhengPeng7/BiRefNet/issues/306)), so it fails
+  our licence rule. The harness now cuts out by key colour (WI 3626).
 - **Illustrious v3.x is not an open-weights line** — no v3.x repository exists in the Onoma org.
 
 ## Standing traps

@@ -6,7 +6,9 @@ ControlNet, and a key-colour cut-out with no model, on `ai2` gfx1201). Validated
 [style-coherent fleet + atlas](findings/2026-06-21-fleet-style-anchor-and-atlas.md), and a
 [grid/slot station-module kit](findings/2026-06-21-station-modules-grid-kit.md) whose ports
 tile, and a [radially-symmetric spider-miner body](findings/2026-07-03-dwa-spider-miner.md) for
-DWA WI 813. The hauler now renders **in-game in DWA**. The generators also expose a selectable
+DWA WI 813. The hauler now renders **in-game in DWA**. Those sprites, and the emoji below, were cut
+out by BiRefNet, which fails our licence rule: they are `conditional`, not cleared to ship. The
+generators also expose a selectable
 **Z-Image Base** engine (`--model base`, full CFG + working negative prompts, Apache 2.0) alongside the
 default Turbo, for stylized/anime txt2img and LoRA-training data —
 [findings](findings/2026-07-14-zimage-base.md) (Base is a **txt2img** engine here; the Turbo-trained

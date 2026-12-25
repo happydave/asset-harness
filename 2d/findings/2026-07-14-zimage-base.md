@@ -34,12 +34,16 @@ byte-for-byte unchanged. (asset-harness WI 924; feeds the VTuber-avatar art lane
 |----------|---------|-------------|---------------|--------|
 | Z-Image Base (`z_image_bf16`) | **Apache 2.0** | yes | yes | Tongyi-MAI HF org (Z-Image family) |
 | Z-Image Turbo (`z_image_turbo_bf16`) | **Apache 2.0** | yes | yes | (prior findings; unchanged) |
-| CLIP / VAE / ControlNet / BiRefNet | Apache/MIT | yes | yes | (prior 2d findings; unchanged) |
+| CLIP / VAE / ControlNet | Apache/MIT | yes | yes | (prior 2d findings; unchanged) |
+| BiRefNet-HR-matting (the ControlNet sprites only) | MIT tag, **conditional** | not cleared | not cleared | [hauler finding](2026-06-21-dwa-hauler-zimage-controlnet.md#licensing-commercial--redistribution) |
 
 - **Effective output license:** **Apache 2.0** — identical posture to Turbo. Adding Base introduces **no**
   new licence link. (Corpus-provenance caveat, per WI 923 research: every image model of this class trains
   on scraped art — a residual exposure no licence label removes; not a licence term.)
-- **Safe for a clean/commercial asset pack?** Yes.
+- **Safe for a clean/commercial asset pack?** The text-to-image outputs, yes. The ControlNet sprites
+  (`cnet_*_hauler*.png`), no: BiRefNet cut them out, so they are `conditional`.
+- **Corrected 2026-12-25 (WI 3625).** BiRefNet was listed with the Apache/MIT parts, and the answer to a clean pack was "Yes"
+  for all of it.
 - **Notes:** Base is the correct **LoRA-training** base (train on Base, never the distilled Turbo).
 
 ## Hardware

@@ -13,8 +13,8 @@ work items 584 (planet sprite + rotation) and 585 (asteroid sprites); 586 (scan-
 
 ## Tooling
 
-- Same clean stack as the fleet (Z-Image Turbo + Z-Image Fun ControlNet Canny + BiRefNet
-  matting; all Apache/MIT).
+- Same stack as the fleet (Z-Image Turbo + Z-Image Fun ControlNet Canny, both Apache 2.0, + BiRefNet
+  matting, which is `conditional`).
 - `make_celestial.py` — PIL control primitives: a **planet** disc with concentric band arcs and
   a deliberately **off-centre** storm (rotation only reads on an asymmetric feature), and three
   distinct angular **rock** silhouettes with internal facet edges.
@@ -28,7 +28,9 @@ work items 584 (planet sprite + rotation) and 585 (asteroid sprites); 586 (scan-
 
 ## Licensing
 
-Unchanged — entire chain Apache/MIT. **Effective output license: Apache 2.0.** Clean-pack safe.
+As in [the hauler finding](2026-06-21-dwa-hauler-zimage-controlnet.md#licensing-commercial--redistribution): the output is
+**`conditional`** and not safe for a clean pack, because BiRefNet cut it out.
+*Corrected 2026-12-25 (WI 3625): this said "entire chain Apache/MIT", an Apache 2.0 output, "clean-pack safe".*
 
 ## Hardware
 

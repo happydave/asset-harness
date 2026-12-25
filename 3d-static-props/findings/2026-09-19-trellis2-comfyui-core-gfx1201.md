@@ -12,9 +12,13 @@ digest-pinned rootless-podman container, without touching the shared `comfyui.se
 against a 0 % idle baseline — not a CPU fallback. The `int8_convrot` quantisation runs as a **native**
 kernel: `comfy-kitchen` ships a working HIP backend (`convrot_w4a4_linear`, `int8_linear`, `na3d`).
 
-Licence surface is clean end to end. The implementation is pure PyTorch — `flexgemm.py`, the sparse 3D
-convolution, imports only `torch`; no nvdiffrast, no NVIDIA-licensed component, no NATTEN anywhere.
-All four model repos are MIT: `Comfy-Org/{TRELLIS.2, Pixal3D, BiRefNet, MoGe}`.
+The licence surface is clean but for BiRefNet and the image conditioner (correction below). The
+implementation is pure PyTorch — `flexgemm.py`, the sparse 3D convolution, imports only `torch`; no nvdiffrast, no NVIDIA-licensed component, no NATTEN anywhere.
+All four model repos are tagged MIT: `Comfy-Org/{TRELLIS.2, Pixal3D, BiRefNet, MoGe}`.
+
+> **Correction, 2026-12-25 (WI 3625).** This said "clean end to end". The tags do not settle it: BiRefNet's author says its
+> training data is under other terms, and the conditioner is DINOv3. What this lane made with BiRefNet is `conditional` and not
+> cleared to ship ([licence record](2026-09-23-trellis2-lane-licence.md)).
 
 Both template arms work. Pixal3D runs alongside TRELLIS.2, sharing the VAEs and ClipVision.
 

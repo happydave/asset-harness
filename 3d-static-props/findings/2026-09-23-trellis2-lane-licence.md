@@ -9,6 +9,10 @@ it: Meta's licence lets Meta change it "effective immediately" (§8).
 
 ## Verdicts
 
+- **BiRefNet fails our licence rule, so nothing it cut out is cleared to ship** (added 2026-12-25, WI 3625). The rule is of
+  2026-12-24: training data rejects a model when its maker says there is a problem, and BiRefNet's author has
+  ([issue #306](https://github.com/ZhengPeng7/BiRefNet/issues/306)). Settling O1 and O2 does not clear those assets; their
+  sidecars list the file. Since 2026-12-25 the lane takes a key-colour cut-out and loads no such model.
 - **Every model the lane loads is MIT by its source's declared licence, except the image
   conditioner.** The conditioner is DINOv3
   (Meta's DINOv3 License) with a NAF upsampler (valeo.ai, Apache-2.0) in the same file. Both arms load
@@ -45,7 +49,7 @@ it: Meta's licence lets Meta change it "effective immediately" (§8).
 | `vae/trellis_2_shape_vae_bf16`, `vae/trellis_2_texture_vae_bf16` | `Comfy-Org/TRELLIS.2` (`430a9d09`) | `microsoft/TRELLIS.2-4B`, MIT |
 | `diffusion_models/pixal3d_int8_convrot` (Pixal3D arm) | `Comfy-Org/Pixal3D` (`f37641be`) | `TencentARC/Pixal3D`, MIT ("Copyright (c) 2026 Tencent") |
 | `geometry_estimation/moge_2_vitl_normal_fp16` (Pixal3D arm) | `Comfy-Org/MoGe` (`14849852`) | `Ruicheng/moge-2-vitl-normal`, MIT (base DINOv2-large, Apache-2.0) |
-| `background_removal/birefnet` | `Comfy-Org/BiRefNet` (`25511f87`) | `ZhengPeng7/BiRefNet`, MIT |
+| `background_removal/birefnet` | `Comfy-Org/BiRefNet` (`25511f87`) | `ZhengPeng7/BiRefNet`, MIT tag; **fails our rule**, see Verdicts. Not loaded since 2026-12-25 |
 | tooling: ComfyUI | v0.34.6 (`8fed378`) | GPL-3.0. On the common reading (WI 1601) the GPL does not reach outputs, and distributing the tool would |
 
 How the conditioner file was identified:
@@ -79,8 +83,9 @@ A research sweep on 2026-09-23 (not re-opened here; Supported) found:
 `<GLB>.lane.json`:
 
 - `asset`: the file name, bytes and sha256.
-- `license_record`: status `conditional`, `commercial_in_game` and `standalone_redistributable`
-  both true, `source.kind` `local-generation`.
+- `license_record`: status `conditional`, `source.kind` `local-generation`. `commercial_in_game` and
+  `standalone_redistributable` are true, or both false when the graph loads a file whose row says `"cleared": false`
+  (BiRefNet's). A record corrected later holds its earlier values under `corrected`.
   - `text` names the licences, the GPL reading, the credit line "Built with DINOv3" whenever the
     conditioner is loaded, and the O1 condition.
   - `components` gives each file's source and parts.
@@ -109,4 +114,4 @@ match `sha256sum` of the files on `gtr`, and each model's size matches its HF li
     stricter text on the stricter reading.
   - Alternative: omit it, on the reading that assets are outputs.
 
-Until O1 is decided, sidecars say `conditional`.
+Until O1 is decided, sidecars say `conditional`. Those of assets that BiRefNet cut out stay `conditional` after it (WI 3625).

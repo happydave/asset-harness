@@ -13,9 +13,9 @@ DWA Phaser project.
 
 ## Tooling
 
-- **Generation:** same clean stack as
+- **Generation:** same stack as
   [the hauler finding](2026-06-21-dwa-hauler-zimage-controlnet.md) — Z-Image Turbo + Z-Image
-  Fun ControlNet (Canny) + BiRefNet-HR-matting. All Apache/MIT.
+  Fun ControlNet (Canny) + BiRefNet-HR-matting, which is `conditional` (Licensing).
 - **Style anchor:** `run_zimage_controlnet.py` now splits prompt into a shared `STYLE` preamble
   + per-ship `subject`; `generate_fleet.py` applies `STYLE` + a **fixed seed** across all ships.
 - **Downstream:** `build_atlas.py` (PIL only) — alpha-bbox trim, LANCZOS downscale to a target
@@ -23,8 +23,9 @@ DWA Phaser project.
 
 ## Licensing
 
-Unchanged from the hauler finding — entire chain Apache/MIT. **Effective output license: Apache 2.0.**
-Safe for a clean/commercial pack: **yes**.
+As in [the hauler finding](2026-06-21-dwa-hauler-zimage-controlnet.md#licensing-commercial--redistribution): the output is
+**`conditional`** and not safe for a clean pack, because BiRefNet cut it out.
+*Corrected 2026-12-25 (WI 3625): this said "clean stack", "entire chain Apache/MIT", an Apache 2.0 output, and safe for a clean pack.*
 
 ## Hardware
 

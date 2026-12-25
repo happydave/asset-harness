@@ -17,6 +17,10 @@
 > fixed fraction of the canvas, below the top of every head in the cast. `tokens.token_window` now
 > frames the head and upper body from the matte's alpha, under the rule recorded as D13 in
 > `design-character-art.md`. Before and after: `1638-tokens-reframed.png`.
+>
+> **Correction, 2026-12-25 (WI 3625).** The matte stage used BiRefNet, whose author says its training data is under other terms
+> ([issue #306](https://github.com/ZhengPeng7/BiRefNet/issues/306)). It fails our licence rule, so every matte and token here is
+> `conditional`: not cleared to ship, on top of the checkpoints' personal lane. The harness now cuts out by key colour.
 
 ## Goal
 

@@ -1,5 +1,5 @@
 {
-  "about": "Licences of every model file the ComfyUI TRELLIS.2 lane loads, read from their sources on the date given. lane_sidecar.py refuses a graph that loads a file with no row here. Findings: 3d-static-props/findings/2026-09-23-trellis2-lane-licence.md (asset-harness WI 1749). Re-read a source before relying on a row: licence texts change.",
+  "about": "Licences of every model file the ComfyUI TRELLIS.2 lane loads, read from their sources on the date given. lane_sidecar.py refuses a graph that loads a file with no row here. A row with \"cleared\": false sets both of a sidecar's flags to false, and its conditions say why. Findings: 3d-static-props/findings/2026-09-23-trellis2-lane-licence.md (asset-harness WI 1749). Re-read a source before relying on a row: licence texts change.",
   "read": "2026-09-23",
   "licences": {
     "mit": {
@@ -73,7 +73,10 @@
       "file": "background_removal/birefnet.safetensors",
       "role": "background removal, both arms",
       "source": {"repo": "Comfy-Org/BiRefNet", "revision": "25511f8787e51912e1480706b4e47b8f467fbf72", "tag": "mit", "gated": false, "size": 444473596},
-      "parts": [{"name": "BiRefNet", "upstream": "ZhengPeng7/BiRefNet@e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4", "licence": "mit"}]
+      "parts": [{"name": "BiRefNet", "upstream": "ZhengPeng7/BiRefNet@e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4", "licence": "mit",
+        "note": "The MIT tag covers the author's own rights. Its author says the training data is under other terms (https://github.com/ZhengPeng7/BiRefNet/issues/306), so it fails the estate's licence rule."}],
+      "cleared": false,
+      "conditions": ["Not cleared to ship: BiRefNet cut out the input picture, and it fails the estate's licence rule of 2026-12-24, because its author says its training data is under other terms (https://github.com/ZhengPeng7/BiRefNet/issues/306, read 2026-10-06; WI 2232)."]
     }
   ],
   "tooling": [

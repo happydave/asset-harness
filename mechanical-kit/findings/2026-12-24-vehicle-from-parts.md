@@ -50,8 +50,9 @@ check and rebuild the truck.
 - **Effective output license:** the scripted parts and the kit's parts are clean. **The cab, front end and bed are not cleared to
   ship**, for two separate reasons:
   1. **BiRefNet.** Training data rejects a model when its maker says there is a problem, and BiRefNet's author has. The rule is of
-     2026-12-24, later than the lane's own records, which still list BiRefNet as plain MIT. The way out is to cut the picture
-     out another way, such as by a key colour, and make the meshes again. That has not been tried on this lane.
+     2026-12-24, later than the lane's own records, which listed BiRefNet as plain MIT until 2026-12-25 (WI 3625). The way out is to
+     cut the picture out by a key colour, as the lane does since that day
+     ([findings](../../2d/findings/2026-12-25-key-colour-cutouts.md)), and make the meshes again. These have not been.
   2. **DINOv3's provenance is an open question** (O1 in the [lane licence findings](../../3d-static-props/findings/2026-09-23-trellis2-lane-licence.md#owner-decisions)):
      the file came through a mirror that tags it MIT. Each mesh's licence record says `conditional` until that is decided.
      Deciding it does not clear these three meshes, because of BiRefNet.

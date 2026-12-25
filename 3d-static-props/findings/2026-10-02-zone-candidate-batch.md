@@ -9,6 +9,8 @@ meshoptimizer, Khronos glTF-Validator)
 LoRA exists; the prompts are re-run once it lands). The licence is the lane's `conditional` until WI
 1749's O1 and O2. Nothing here ships. Each prop's `provisional.json` carries both marks and
 `"ships": false`; each `.lane.json` carries the licence record.
+*Corrected 2026-12-25 (WI 3625): BiRefNet cut out the inputs and fails our licence rule, so deciding O1 and O2
+does not clear these props ([licence record](2026-09-23-trellis2-lane-licence.md)).*
 
 One generated prop for each of the 27 hard-surface categories among Elwynn's most-placed doodads
 ([prototypes/shape_set/zone_pool_manifest.json](../prototypes/shape_set/zone_pool_manifest.json): the

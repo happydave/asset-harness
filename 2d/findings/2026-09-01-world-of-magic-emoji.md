@@ -32,10 +32,13 @@ and the two matte rules below; the images are the occasion, not the point.
 | Artifact | License | Commercial? | Redistribute? | Source |
 |----------|---------|-------------|---------------|--------|
 | Z-Image base | Apache-2.0 | yes | yes | Tongyi Z-Image |
-| BiRefNet-HR-matting | MIT | yes | yes | BiRefNet |
+| BiRefNet-HR-matting | MIT tag, **conditional** | not cleared | not cleared | BiRefNet |
 
-- **Effective output license:** Apache-2.0 (most restrictive link)
-- **Safe for a clean/commercial asset pack?** yes
+- **Effective output license:** `conditional`: Apache-2.0 for the picture, not cleared for the cut-out.
+- **Safe for a clean/commercial asset pack?** No, not until it is cut out again without BiRefNet.
+- **Corrected 2026-12-25 (WI 3625).** BiRefNet's weights are tagged MIT, but its author says its training data is under other terms
+  ([issue #306](https://github.com/ZhengPeng7/BiRefNet/issues/306)), so it fails our licence rule. This section
+  said "MIT, yes, yes", an Apache-2.0 output, and safe for a clean pack.
 - **Notes:** Prompt hygiene per [`music-video/license-lane.md`](../../music-video/license-lane.md) was
   a live constraint rather than a formality here: the stock cultural imagery of "magic" is largely
   franchise wizards. Every direction was written around generic objects — a hat, a wand, a hand, a

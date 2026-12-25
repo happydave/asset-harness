@@ -20,7 +20,7 @@ the NC deps all live on the **texturing/PBR + preprocessing** edges.
 |---|---|---|---|---|
 | **nvdiffrast** | `setup.sh` (NVlabs v0.4.0); `renderers/*`, `trellis2_texturing.py`, `o_voxel/postprocess.py` | NVIDIA Source Code License (NC) | rasterization for texture-bake & mesh rendering | already being replaced |
 | **nvdiffrec / renderutils** | `setup.sh` clones `JeffreyXiang/nvdiffrec@renderutils`; used in `renderers/pbr_mesh_renderer.py` (`_nvdiffrec_envlight`) + `utils/render_utils.py` | NVIDIA Source Code License (NC — verbatim: "only may be used…non-commercially…research or evaluation purposes only") | PBR **shading / environment-light integration** | **Co-traveler with nvdiffrast** — the shading half. Your "clean diffrast" effort must cover renderutils too, or the PBR path stays tainted |
-| **BRIA RMBG-2.0** | `pipeline.json` default `rembg_model` → `briaai/RMBG-2.0` (via `rembg/BiRefNet.py`) | **CC BY-NC 4.0** (commercial requires a paid BRIA agreement) | input **background removal** (preprocessing) | Easy swap — replace with a permissive segmenter (original `rembg`/U²-Net Apache, InSPyReNet, or BiRefNet's own MIT weights). Not on the model's trained path |
+| **BRIA RMBG-2.0** | `pipeline.json` default `rembg_model` → `briaai/RMBG-2.0` (via `rembg/BiRefNet.py`) | **CC BY-NC 4.0** (commercial requires a paid BRIA agreement) | input **background removal** (preprocessing) | Easy swap — replace with a permissive segmenter (original `rembg`/U²-Net Apache, InSPyReNet, or BiRefNet's own MIT weights; **not BiRefNet, corrected 2026-12-25 below**). Not on the model's trained path |
 
 ## Commercial-OK but carries obligations (not a blocker — honor the terms)
 
@@ -68,6 +68,14 @@ the NC deps all live on the **texturing/PBR + preprocessing** edges.
 - DINOv3 & RMBG license terms read from primary pages 2026-07-16; both are gated/versioned and can change.
 - Whether merely *importing* an NC module without calling it creates obligation is a legal question;
   the reimplementation removes it. Not legal advice.
+
+## Correction 2026-12-25 (WI 3625)
+
+The RMBG-2.0 row above offers BiRefNet's own MIT weights as a permissive swap. They are not one: BiRefNet's author says its
+training data is under other terms ([issue #306](https://github.com/ZhengPeng7/BiRefNet/issues/306)), so it fails our licence
+rule. WI 2232 also advised against the row's other two, U²-Net and InSPyReNet, which were trained on data it could not clear.
+Pictures we generate are cut out by key colour, with no model
+([findings](../../2d/findings/2026-12-25-key-colour-cutouts.md)).
 
 ## Correction 2026-09-23 (WI 1749)
 

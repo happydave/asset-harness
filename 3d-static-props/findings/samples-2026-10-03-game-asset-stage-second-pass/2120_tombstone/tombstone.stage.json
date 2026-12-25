@@ -16,13 +16,13 @@
   "arm": "trellis2",
   "license_record": {
    "status": "conditional",
-   "commercial_in_game": true,
-   "standalone_redistributable": true,
+   "commercial_in_game": false,
+   "standalone_redistributable": false,
    "source": {
     "kind": "local-generation",
     "note": "ComfyUI TRELLIS.2 lane, trellis2 arm; licence rows read 2026-09-23"
    },
-   "text": "Generated locally by the ComfyUI TRELLIS.2 lane from models under: Apache License 2.0, DINOv3 License (Meta), MIT License. Generated with GPL-3.0 tooling (ComfyUI); on the common reading the GPL does not reach outputs. Credit line for products that ship this asset: Built with DINOv3. The repository tags a DINOv3 derivative MIT and serves it ungated; the DINOv3 License governs the DINOv3 part regardless (owner decision O1, WI 1749). Conditional: see asset-harness 3d-static-props/findings/2026-09-23-trellis2-lane-licence.md.",
+   "text": "Generated locally by the ComfyUI TRELLIS.2 lane from models under: Apache License 2.0, DINOv3 License (Meta), MIT License. Generated with GPL-3.0 tooling (ComfyUI); on the common reading the GPL does not reach outputs. Credit line for products that ship this asset: Built with DINOv3. The repository tags a DINOv3 derivative MIT and serves it ungated; the DINOv3 License governs the DINOv3 part regardless (owner decision O1, WI 1749). Not cleared to ship: BiRefNet cut out the input picture, and it fails the estate's licence rule of 2026-12-24, because its author says its training data is under other terms (https://github.com/ZhengPeng7/BiRefNet/issues/306, read 2026-10-06; WI 2232). Conditional: see asset-harness 3d-static-props/findings/2026-09-23-trellis2-lane-licence.md.",
    "components": [
     {
      "file": "clip_vision/dino_v3_L_naf_fp32.safetensors",
@@ -116,12 +116,22 @@
       {
        "name": "BiRefNet",
        "upstream": "ZhengPeng7/BiRefNet@e2bf8e4460fc8fa32bba5ea4d94b3233d367b0e4",
-       "licence": "mit"
+       "licence": "mit",
+       "note": "The MIT tag covers the author's own rights. Its author says the training data is under other terms (https://github.com/ZhengPeng7/BiRefNet/issues/306), so it fails the estate's licence rule."
       }
      ]
     }
    ],
-   "size_mismatches": []
+   "size_mismatches": [],
+   "corrected": {
+    "date": "2026-12-25",
+    "by": "asset-harness WI 3625",
+    "was": {
+     "text": "Generated locally by the ComfyUI TRELLIS.2 lane from models under: Apache License 2.0, DINOv3 License (Meta), MIT License. Generated with GPL-3.0 tooling (ComfyUI); on the common reading the GPL does not reach outputs. Credit line for products that ship this asset: Built with DINOv3. The repository tags a DINOv3 derivative MIT and serves it ungated; the DINOv3 License governs the DINOv3 part regardless (owner decision O1, WI 1749). Conditional: see asset-harness 3d-static-props/findings/2026-09-23-trellis2-lane-licence.md.",
+     "commercial_in_game": true,
+     "standalone_redistributable": true
+    }
+   }
   },
   "provenance": {
    "source_of_truth": "provider-nondeterministic",
@@ -448,7 +458,14 @@
   "class": "slab",
   "provisional": {
    "style": "unanchored: no style guide, anchor set or style LoRA exists until asset-harness WI 2093; the prompts here are re-run once it lands",
-   "licence": "conditional: the 3D lane is conditional until WI 1749's O1 (the DINOv3 conditioner's source) and O2 (the credit line); nothing from this batch ships before both are decided"
+   "licence": "conditional: the 3D lane is conditional until WI 1749's O1 (the DINOv3 conditioner's source) and O2 (the credit line); and BiRefNet, which cut out the batch of 2026-10-02, fails the estate's licence rule (WI 2232), so that batch is not cleared to ship even once both are decided",
+   "corrected": {
+    "date": "2026-12-25",
+    "by": "asset-harness WI 3625",
+    "was": {
+     "licence": "conditional: the 3D lane is conditional until WI 1749's O1 (the DINOv3 conditioner's source) and O2 (the credit line); nothing from this batch ships before both are decided"
+    }
+   }
   },
   "ships": false
  },

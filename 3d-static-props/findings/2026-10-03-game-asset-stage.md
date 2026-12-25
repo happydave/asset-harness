@@ -8,6 +8,8 @@
 the lane's `conditional` until WI 1749's O1 and O2. Each sidecar carries its source's lane record
 unchanged, and WI 2120's carry their provisional records too. WI 2112's six had none, and the WI 2091
 crate control has no lane record. Nothing here ships.
+*Corrected 2026-12-25 (WI 3625): BiRefNet cut out the inputs and fails our licence rule, so deciding O1 and O2
+does not clear these props ([licence record](2026-09-23-trellis2-lane-licence.md)).*
 
 The stage takes a TRELLIS.2 prop through its class's rebuild arms in order and accepts the first whose
 output passes the gate. The arms are box, lathe, generic, planar and parts. The gate adds four rows to

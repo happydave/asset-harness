@@ -13,7 +13,7 @@ style.
 
 ## Tooling
 
-- Same clean stack (Z-Image Turbo + Z-Image Fun ControlNet + BiRefNet, all Apache/MIT).
+- Same stack (Z-Image Turbo + Z-Image Fun ControlNet, both Apache 2.0, + BiRefNet, which is `conditional`).
 - `make_modules.py` — square 1024 cell primitives with **ports centered on active edges at
   identical positions**, plus per-type interiors (hub/tank/habitat/solar/dock).
 - `generate_modules.py` — module-specific STYLE preamble (shares the ship palette) + the fleet
@@ -26,7 +26,9 @@ style.
 
 ## Licensing
 
-Unchanged — entire chain Apache/MIT. **Effective output license: Apache 2.0.** Clean-pack safe.
+As in [the hauler finding](2026-06-21-dwa-hauler-zimage-controlnet.md#licensing-commercial--redistribution): the output is
+**`conditional`** and not safe for a clean pack, because BiRefNet cut it out.
+*Corrected 2026-12-25 (WI 3625): this said "entire chain Apache/MIT", an Apache 2.0 output, "clean-pack safe".*
 
 ## Hardware
 

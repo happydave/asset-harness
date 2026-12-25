@@ -14,7 +14,7 @@ machine. Several candidates were generated for Dave to choose from.
 
 ## Tooling
 
-Identical clean stack to WI 813 (Z-Image Turbo + Z-Image Fun ControlNet Union 2.1 via Canny +
+Identical stack to WI 813 (Z-Image Turbo + Z-Image Fun ControlNet Union 2.1 via Canny +
 BiRefNet-HR matting; no LoRAs/finetunes). Scripts:
 `2d/prototypes/make_primitives.py::leg_segment` (control primitive),
 `2d/prototypes/generate_leg_segment.py` (candidate sweep + contact sheet, mirrors
@@ -22,8 +22,9 @@ BiRefNet-HR matting; no LoRAs/finetunes). Scripts:
 
 ## Licensing (commercial / redistribution)
 
-Same all-Apache/MIT chain as WI 813 → **effective output license Apache 2.0**, clean by
-construction (no LoRAs/finetunes), safe for a commercial asset pack. (AI-generated images may
+Same chain as [WI 813](2026-07-03-dwa-spider-miner.md#licensing-commercial--redistribution): the output is **`conditional`** and
+not safe for a commercial asset pack, because BiRefNet cut it out. *Corrected 2026-12-25 (WI 3625): this said "all-Apache/MIT
+chain", an Apache 2.0 output, "clean by construction", safe for a commercial pack.* (AI-generated images may
 not be copyrightable in some jurisdictions — affects claiming the output, not using the model.)
 
 ## Hardware

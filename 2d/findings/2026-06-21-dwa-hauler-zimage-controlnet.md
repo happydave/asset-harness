@@ -6,7 +6,7 @@
 
 ## Goal
 
-Validate the whole 2D harness shape end-to-end on the clean-license stack: a structured,
+Validate the whole 2D harness shape end-to-end on the Z-Image stack: a structured,
 angle-locked game sprite (a Deadweight Acquisitions cargo hauler) generated from a crude
 primitive, then cut to transparency — produced entirely by script against `ai2`'s ComfyUI API.
 
@@ -31,11 +31,13 @@ primitive, then cut to transparency — produced entirely by script against `ai2
 | Z-Image Turbo | Apache 2.0 | yes | yes | Tongyi-MAI |
 | Z-Image Fun ControlNet Union | Apache 2.0 | yes | yes | alibaba-pai |
 | Canny (core node) | algorithm | yes | yes | — |
-| BiRefNet-HR-matting | MIT | yes | yes | ZhengPeng7 / 1038lab |
+| BiRefNet-HR-matting | MIT tag, **conditional** | not cleared | not cleared | ZhengPeng7 / 1038lab |
 
-- **Effective output license:** Apache 2.0 (most restrictive link).
-- **Safe for a clean/commercial asset pack?** yes.
-- **Notes:** entire chain is Apache/MIT by construction; no per-asset license drift to track.
+- **Effective output license:** `conditional`: Apache 2.0 for the picture, not cleared for the cut-out.
+- **Safe for a clean/commercial asset pack?** No, not until it is cut out again without BiRefNet.
+- **Corrected 2026-12-25 (WI 3625).** BiRefNet's weights are tagged MIT, but its author says its training data is under other terms
+  ([issue #306](https://github.com/ZhengPeng7/BiRefNet/issues/306)), so it fails our licence rule. This section
+  said "MIT, yes, yes", an Apache 2.0 output, safe for a clean pack, and an "entire chain" that is "Apache/MIT by construction".
 
 ## Hardware
 
