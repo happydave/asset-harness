@@ -16,6 +16,11 @@ passes with no errors, and an entry of a class no rule names is not judged at al
 `credits(entry)` lists what a clip-set's clips are owed.
 """
 
+import re
+
+# Characters that print nothing. Spelled out, because Python's strip and JavaScript's trim differ.
+_BLANK = re.compile("[\t-\r\x1c- \x85\xa0\u1680\u2000-\u200b\u2028\u2029\u202f\u205f\u3000\ufeff]*")
+
 
 def _names(values):
     return [v for v in (values or []) if isinstance(v, str)]
@@ -83,7 +88,7 @@ def _check_clip(name, clip):
         if isinstance(endpoint, str) != (clip.get("loop") is True):
             bad("has loop_endpoint %r and loop %r" % (endpoint, clip.get("loop")))
     speed, method = clip.get("move_speed_mps"), clip.get("speed_method")
-    if method == "none" and "move_speed_mps" in clip and speed != 0:
+    if method == "none" and "move_speed_mps" in clip and not (_number(speed) and speed == 0):
         bad("has speed_method 'none' and a move speed of %s" % speed)
     elif method is None and _number(speed) and speed > 0:
         bad("has a move speed of %s and no speed_method" % speed)
@@ -92,7 +97,8 @@ def _check_clip(name, clip):
     if _number(low) and _number(high) and low > high:
         bad("has an idle_variant whose min_loops %s is above max_loops %s" % (low, high))
     licence = _dict(clip.get("licence"))
-    if licence.get("credit_required") is True and not str(licence.get("credit_text") or "").strip():
+    text = licence.get("credit_text")
+    if licence.get("credit_required") is True and (not isinstance(text, str) or _BLANK.fullmatch(text)):
         bad("requires credit under %r and has no credit text" % licence.get("spdx"))
     return errors
 
@@ -107,9 +113,9 @@ def _check_clip_set(entry):
     for name in sorted(clips):
         clip_skeleton = _dict(clips[name].get("skeleton"))
         for key in ("id", "rig_sha256"):
-            if clip_skeleton.get(key) != skeleton.get(key):
-                errors.append("R6: clip %r has skeleton %s %r, the set %r"
-                              % (name, key, clip_skeleton.get(key), skeleton.get(key)))
+            ours, theirs = clip_skeleton.get(key), skeleton.get(key)
+            if isinstance(ours, str) and isinstance(theirs, str) and ours != theirs:
+                errors.append("R6: clip %r has skeleton %s %r, the set %r" % (name, key, ours, theirs))
         clip_licence = _dict(clips[name].get("licence"))
         if (clip_licence.get("standalone_redistribution") is False
                 and licence.get("standalone_redistributable") is not False):

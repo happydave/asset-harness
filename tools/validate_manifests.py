@@ -4,7 +4,7 @@ Run from the repo root:  python3 tools/validate_manifests.py
 
 This IS the CI gate under this repo's convention (plain-python check scripts, cf.
 2d/prototypes/test_build_atlas.py): run it before committing any change that touches a
-sidecar manifest or contracts/. It performs two checks and exits nonzero on any failure:
+sidecar manifest or contracts/. It performs three checks and exits nonzero on any failure:
 
 1. PIN check — every file in contracts/ matches the SHA-256 recorded in contracts/PIN.
    Drift means the vendored copy was edited by hand or a contracts update was applied

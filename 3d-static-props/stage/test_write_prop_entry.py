@@ -133,6 +133,33 @@ class Refusals(unittest.TestCase):
                 self.change_glb("chair_lod0.glb", lambda d: d["nodes"][0].update({key: value}))
                 self.refused("has a transform")
 
+    def test_a_lod_named_and_not_counted(self):
+        self.change("chair.stage.json", lambda d: d["lod_triangles"].pop())
+        self.refused("names lod0, lod1, lod2 and counts 2 LODs")
+
+    def test_a_record_with_a_key_missing(self):
+        self.change("chair.stage.json", lambda d: d.pop("collision"))
+        self.refused("REFUSED .*KeyError: 'collision'")
+
+    def test_a_truncated_glb(self):
+        path = self.dir / "chair_lod1.glb"
+        path.write_bytes(path.read_bytes()[:200])
+        self.refused("REFUSED .*JSONDecodeError")
+
+    def test_a_folder_that_does_not_exist(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(W.main([str(self.stage), "--id", "prop-chair", "--out", str(self.dir / "no")]), 1)
+        self.assertRegex(err.getvalue(), "REFUSED .*FileNotFoundError")
+
+    def test_a_refusal_names_the_entry_an_earlier_run_left(self):
+        (self.dir / "chair.entry.json").write_text("{}")
+        self.change("chair.stage.json", lambda d: d.update(result="refused"))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self.assertEqual(W.main([str(self.stage), "--id", "prop-chair"]), 1)
+        self.assertRegex(err.getvalue(), "earlier chair.entry.json is still there")
+
     def test_an_unknown_frame(self):
         self.change("chair.collision.json", lambda d: d.update(frame="glb (y up), metres"))
         self.refused("frame 'glb .y up., metres'")

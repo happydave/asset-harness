@@ -199,9 +199,9 @@
       "pattern": "^[a-f0-9]{64}$"
     },
     "bareFileName": {
-      "description": "A file beside the entry's own document: a name, never a path.",
+      "description": "A file beside the entry's own document: a name, never a path, `.` or `..`.",
       "type": "string",
-      "pattern": "^[^/\\\\]+$"
+      "pattern": "^([^/\\\\.]|\\.[^/\\\\.]|\\.\\.[^/\\\\])[^/\\\\]*$"
     },
     "clipSource": {
       "allOf": [

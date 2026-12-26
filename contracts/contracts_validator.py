@@ -109,7 +109,8 @@ def validate(root, schema, instance, path="$"):
             errors.append("%s: expected const %r" % (path, schema["const"]))
 
     if isinstance(instance, str):
-        if "pattern" in schema and re.search(schema["pattern"], instance) is None:
+        # JSON Schema's final $ is the end of the string; Python's also matches before a last newline.
+        if "pattern" in schema and re.search(re.sub(r"(?<!\\)\$$", r"\\Z", schema["pattern"]), instance) is None:
             errors.append("%s: does not match pattern %s" % (path, schema["pattern"]))
         if "minLength" in schema and len(instance) < schema["minLength"]:
             errors.append("%s: shorter than minLength %d" % (path, schema["minLength"]))

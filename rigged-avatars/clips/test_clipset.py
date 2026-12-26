@@ -218,12 +218,33 @@ class CatalogEntry(unittest.TestCase):
                          (self.PACK / "CREDITS.md").read_bytes())
         self.assertEqual(entry_doc["clips"], json.loads((self.PACK / "pack12_clips.json").read_text())["clips"])
 
-    def test_an_unaccepted_licence_is_refused(self):
-        self.side(lambda d: d["clips"]["jump"]["licence"].update(spdx="CC-BY-NC-4.0"))
+    def refused(self, reason):
         code, err = self.run_entry()
         self.assertEqual(code, 1)
-        self.assertIn("licence not accepted for jump (CC-BY-NC-4.0)", err)
+        self.assertIn(reason, err)
         self.assertFalse((self.dir / "pack12_entry.json").exists())
+
+    def test_an_unaccepted_licence_is_refused(self):
+        side = json.loads((self.PACK / "pack12_clips.json").read_text())
+        side["clips"]["jump"]["licence"]["spdx"] = "CC-BY-NC-4.0"
+        with self.assertRaisesRegex(clipset.Refused, "licence not accepted for jump .CC-BY-NC-4.0."):
+            clipset.entry_text(side)
+
+    def test_a_licence_that_differs_from_the_kits_record_is_refused(self):
+        self.side(lambda d: d["clips"]["jump"]["licence"].update(spdx="LicenseRef-QAL-1.0"))
+        self.refused("differs from sources.json for jump")
+
+    def test_a_clip_with_no_licence_is_refused(self):
+        self.side(lambda d: d["clips"]["jump"].pop("licence"))
+        self.refused("differs from sources.json for jump")
+
+    def test_a_kit_with_no_record_is_refused(self):
+        self.side(lambda d: d["clips"]["jump"]["source"].update(kit="not-in-sources"))
+        self.refused("differs from sources.json for jump")
+
+    def test_another_sets_sidecar_is_refused(self):
+        self.side(lambda d: d.update(name="other"))
+        self.refused("the sidecar of 'other'")
 
     def test_a_missing_glb_is_refused(self):
         (self.dir / "pack12.glb").unlink()

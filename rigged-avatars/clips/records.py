@@ -67,6 +67,15 @@ def may_commit(clip_records):
         r["licence"]["standalone_redistribution"] is True for r in clip_records.values())
 
 
+def licence_differs(clip_records, kits):
+    """The clips whose recorded licence is not the one `kits` gives their source kit, or whose kit has
+    no record, sorted."""
+    def current(record):
+        kit = kits.get((record.get("source") or {}).get("kit"))
+        return kit is not None and record.get("licence") == licence_field(kit)
+    return sorted(name for name, record in clip_records.items() if not current(record))
+
+
 def set_entry(sidecar):
     """The set's catalog entry, a contracts `clip-set` document, from its clip sidecar alone. Raises
     ValueError when a clip's licence is not one the pipeline accepts: every accepted licence allows

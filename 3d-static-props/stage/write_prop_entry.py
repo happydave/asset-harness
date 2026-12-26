@@ -77,6 +77,9 @@ def build(stage_path, entry_id):
             raise Refused(f"the lane record has no {key}")
 
     folder, files = stage_path.parent, stage["files"]
+    named = sorted(key for key in files if key.startswith("lod"))
+    if named != sorted(f"lod{level}" for level in range(len(stage["lod_triangles"]))):
+        raise Refused(f"the stage names {', '.join(named)} and counts {len(stage['lod_triangles'])} LODs")
     for name in files.values():
         if not (folder / name).is_file():
             raise Refused(f"{name} is missing")
@@ -133,13 +136,15 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if not a.stage.name.endswith(SUFFIX):
         ap.error(f"{a.stage.name} is not a <stem>{SUFFIX}")
-    try:
-        entry = build(a.stage, a.id)
-    except Refused as e:
-        print(f"REFUSED {a.stage}: {e}", file=sys.stderr)
-        return 1
     target = (a.out or a.stage.parent) / (a.stage.name[:-len(SUFFIX)] + ".entry.json")
-    target.write_text(json.dumps(entry, indent=1) + "\n")
+    try:
+        text = json.dumps(build(a.stage, a.id), indent=1) + "\n"
+        target.write_text(text)
+    except (Refused, OSError, LookupError, TypeError, ValueError, struct.error) as e:
+        reason = str(e) if isinstance(e, Refused) else f"{type(e).__name__}: {e}"
+        left = f" (an earlier {target.name} is still there)" if target.exists() else ""
+        print(f"REFUSED {a.stage}: {reason}{left}", file=sys.stderr)
+        return 1
     print(f"wrote {target}")
     return 0
 

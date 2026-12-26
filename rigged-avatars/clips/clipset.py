@@ -224,13 +224,20 @@ def entry_text(sidecar):
     return json.dumps(entry, indent=1, sort_keys=True) + "\n"
 
 
-def write_entry(name, folder):
-    """Write the catalog entry of a set already built in `folder`."""
+def write_entry(name, folder, kits):
+    """Write the catalog entry of a set already built in `folder`. Refused when its sidecar is another
+    set's, or a clip's licence is no longer what `kits` records."""
     folder = Path(folder)
     for f in (f"{name}.glb", f"{name}_clips.json"):
         if not (folder / f).is_file():
             raise Refused(f"{folder / f} is missing")
-    text = entry_text(json.loads((folder / f"{name}_clips.json").read_text()))
+    sidecar = json.loads((folder / f"{name}_clips.json").read_text())
+    if sidecar.get("name") != name:
+        raise Refused(f"{name}_clips.json is the sidecar of {sidecar.get('name')!r}")
+    differs = records.licence_differs(sidecar["clips"], kits)
+    if differs:
+        raise Refused("the licence recorded differs from sources.json for " + ", ".join(differs))
+    text = entry_text(sidecar)
     (folder / f"{name}_entry.json").write_text(text)
     print(f"wrote {folder / f'{name}_entry.json'}")
 
@@ -394,7 +401,7 @@ def main(argv):
     try:
         licence_gate(spec, kits)
         if "entry" in opt:
-            write_entry(spec["name"], opt["entry"])
+            write_entry(spec["name"], opt["entry"], kits)
             return 0
         if "assemble" in opt:
             work = Path(opt["assemble"])
