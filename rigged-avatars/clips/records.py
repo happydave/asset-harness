@@ -67,6 +67,35 @@ def may_commit(clip_records):
         r["licence"]["standalone_redistribution"] is True for r in clip_records.values())
 
 
+def set_entry(sidecar):
+    """The set's catalog entry, a contracts `clip-set` document, from its clip sidecar alone. Raises
+    ValueError when a clip's licence is not one the pipeline accepts: every accepted licence allows
+    commercial use, which the entry states."""
+    clips = sidecar["clips"]
+    held = sorted(n for n, r in clips.items() if r["licence"]["spdx"] not in ACCEPTED_LICENCES)
+    if held:
+        raise ValueError("licence not accepted for " + ", ".join(
+            f"{n} ({clips[n]['licence']['spdx']})" for n in held))
+    kits = sorted({r["source"]["kit"] for r in clips.values()})
+    own = all(r["licence"]["spdx"] == OWN_LICENCE for r in clips.values())
+    return {
+        "schema_version": 4,
+        "id": sidecar["name"].replace("_", "-"),
+        "class": "clip-set",
+        "asset": f"{sidecar['name']}.glb",
+        "skeleton": sidecar["skeleton"],
+        "license_record": {
+            "status": "clean",
+            "commercial_in_game": True,
+            "standalone_redistributable": may_commit(clips),
+            "source": {"kind": "authored" if own else "mixed", "note": "kits: " + ", ".join(kits)},
+            "text": "Each clip carries its own licence and credit text.",
+        },
+        "provenance": {"source_of_truth": "manual-import", "generator_script": "clipset.py"},
+        "clips": clips,
+    }
+
+
 def credits_markdown(set_name, clip_records):
     """The set's credits list, from the clip records alone. The same records give the same bytes."""
     by_licence = {}

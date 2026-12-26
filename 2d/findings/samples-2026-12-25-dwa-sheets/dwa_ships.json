@@ -51,7 +51,7 @@
     },
     "scale": 1
   },
-  "schema_version": 3,
+  "schema_version": 4,
   "id": "dwa-ships",
   "class": "sprite-atlas",
   "license_record": {

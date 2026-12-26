@@ -230,6 +230,13 @@ def write_sheets(a, stem, rec):
     return [even, rig]
 
 
+def stem_outputs(stem):
+    """Everything a run, or `write_prop_entry.py` after it, leaves in the output folder for `stem`."""
+    return (f"{stem}_lod0.glb", f"{stem}_lod1.glb", f"{stem}_lod2.glb", f"{stem}.collision.json",
+            f"{stem}.stage.json", f"{stem}.entry.json", f"{stem}_sheet_even.png",
+            f"{stem}_sheet_consumer_light.png", "norm.json", "arms")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("source")
@@ -245,8 +252,7 @@ def main(argv=None):
     t = tools()
     os.makedirs(a.out, exist_ok=True)
     # a refusal must leave no accepted asset behind, so an earlier run's outputs for this stem go first
-    for name in (f"{stem}_lod0.glb", f"{stem}_lod1.glb", f"{stem}_lod2.glb", f"{stem}.collision.json",
-                 f"{stem}.stage.json", f"{stem}_sheet_even.png", f"{stem}_sheet_consumer_light.png", "norm.json", "arms"):
+    for name in stem_outputs(stem):
         remove(os.path.join(a.out, name), a.out)
     t0 = time.time()
     source_hash = sha256_file(a.source)

@@ -100,7 +100,7 @@ def write_sheets(cuts, out, game=None):
     try:
         for sheet in SHEETS:
             picture, plain = make_sheet(sheet, cuts)
-            record = {**plain, "schema_version": 3, "id": sheet.replace("_", "-"), "class": "sprite-atlas",
+            record = {**plain, "schema_version": 4, "id": sheet.replace("_", "-"), "class": "sprite-atlas",
                       "license_record": RECORD, "provenance": PROVENANCE}
             for folder, descriptor in ((out, record), (game, plain)):
                 if not folder:

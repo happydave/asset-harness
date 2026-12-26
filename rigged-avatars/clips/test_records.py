@@ -92,5 +92,33 @@ class Credits(unittest.TestCase):
         self.assertIn("`walk`", out)
 
 
+class SetEntry(unittest.TestCase):
+    SKELETON = {"id": "s", "rig_sha256": "0" * 64}
+
+    def entry(self, **clips):
+        return records.set_entry({"name": "my_set", "skeleton": self.SKELETON, "clips": clips})
+
+    def test_the_entry_names_the_set_and_its_file(self):
+        e = self.entry(a=_clip("ual1"))
+        self.assertEqual((e["id"], e["asset"], e["skeleton"]), ("my-set", "my_set.glb", self.SKELETON))
+        self.assertEqual(e["provenance"], {"source_of_truth": "manual-import", "generator_script": "clipset.py"})
+
+    def test_one_clip_that_may_not_be_redistributed_holds_the_set(self):
+        free = self.entry(a=_clip("ual1"))["license_record"]
+        held = self.entry(a=_clip("ual1"), b=_clip("ual2", "LicenseRef-QAL-1.0", standalone=False))["license_record"]
+        self.assertEqual((free["standalone_redistributable"], held["standalone_redistributable"]), (True, False))
+        self.assertEqual((held["status"], held["commercial_in_game"]), ("clean", True))
+
+    def test_the_source_is_authored_only_when_every_kit_is_ours(self):
+        own = _clip("keyed", records.OWN_LICENCE)
+        self.assertEqual(self.entry(a=own)["license_record"]["source"], {"kind": "authored", "note": "kits: keyed"})
+        self.assertEqual(self.entry(a=own, b=_clip("ual1"))["license_record"]["source"],
+                         {"kind": "mixed", "note": "kits: keyed, ual1"})
+
+    def test_an_unaccepted_licence_is_refused_by_name(self):
+        with self.assertRaisesRegex(ValueError, r"b \(CC-BY-NC-4.0\)"):
+            self.entry(a=_clip("ual1"), b=_clip("x", "CC-BY-NC-4.0"))
+
+
 if __name__ == "__main__":
     unittest.main()

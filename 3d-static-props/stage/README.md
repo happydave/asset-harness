@@ -13,7 +13,9 @@ python3 stage.py SOURCE.glb --category NAME --table consumers/sandbox-classic-pa
     --rig rigs/sandbox-classic-pack.json --out DIR [--provisional provisional.json]
 python3 stage.py SOURCE.glb ... --control trellis2     # no lane record: a control, the generator named
 python3 batch.py LIST.json OUTDIR --cpus 12-23          # one prop at a time, under taskset on that slice
+python3 write_prop_entry.py DIR/STEM.stage.json --id ID [--out DIR]   # an accepted prop's catalog entry
 python3 test_stage.py [--fast]                          # the tests; --fast skips the Blender cases
+python3 test_write_prop_entry.py                        # the entry writer's tests
 ```
 
 Run it in the venv that has trimesh, numpy, scipy, networkx, rtree, pillow and meshoptimizer. On `ai2`,
@@ -114,6 +116,20 @@ WI 2091's crate, cleanest as a box by eye, reads 5.73 %. The view from above has
 because it sees top faces and shelf interiors at a slant, while in play the camera stands near a prop's
 side.
 
+## The catalog entry
+
+`write_prop_entry.py` turns an accepted prop's `<stem>.stage.json` into `<stem>.entry.json`, a
+`static-prop` entry of the contracts schema ([`../../contracts/`](../../contracts/)). It needs only the
+standard library. The lane's licence and provenance are copied unchanged, so a prop the lane marks as not
+cleared to ship is cataloged as not cleared. The bounds are LOD0's own, and each LOD's triangles are
+counted again in its glb. It writes nothing, and exits 1 with the reason, for:
+- a refused prop, a control, or one with no lane licence or provenance;
+- a missing file, or a triangle count that differs from the record;
+- a glb whose node has a transform, or a collision frame it does not know;
+- an entry that fails the schema or its cross-field rules.
+
+A new entry is listed in [`tools/validate_manifests.py`](../../tools/validate_manifests.py).
+
 ## Changing a row or arm
 
 - **Each changed row, arm or measure gets a test where it should refuse,** not only one where it should
@@ -129,7 +145,7 @@ side.
 ## Outputs
 
 Before it runs, the stage removes this stem's earlier outputs from `--out` (its LODs, collision,
-sidecar, sheets, `norm.json` and `arms/`), so a refusal never leaves an earlier run's accepted asset
+sidecar, catalog entry, sheets, `norm.json` and `arms/`), so a refusal never leaves an earlier run's accepted asset
 behind. It deletes nothing outside `--out`; `removable` in `stage.py` is the check.
 
 In `--out`:

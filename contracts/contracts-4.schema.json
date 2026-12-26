@@ -1,8 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://asset-studio.local/contracts-3.schema.json",
+  "$id": "https://asset-studio.local/contracts-4.schema.json",
   "title": "AssetStudioContracts",
-  "description": "Asset Studio cross-repo contracts, schema_version 3 (adds the VRM avatar sidecar blocks \u2014 humanoid, expressions, presets, gaze, springs, artifacts \u2014 to rigged-avatar entries; schema_version 2 added the sprite-atlas, material-set and audio-collection entry classes; schema_version 1 was the initial set). Cross-field rules the schema cannot state live in contracts_rules.py / rules.ts.",
+  "description": "Asset Studio cross-repo contracts, schema_version 4 (adds the static-prop and clip-set classes and the per-clip licence, source, skeleton, root, speed and contact fields; schema_version 3 added the VRM avatar sidecar blocks \u2014 humanoid, expressions, presets, gaze, springs, artifacts \u2014 to rigged-avatar entries; schema_version 2 added the sprite-atlas, material-set and audio-collection entry classes; schema_version 1 was the initial set). Cross-field rules the schema cannot state live in contracts_rules.py / rules.ts.",
   "definitions": {
     "idSlug": {
       "type": "string",
@@ -194,6 +194,156 @@
       },
       "additionalProperties": true
     },
+    "sha256Hex": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "bareFileName": {
+      "description": "A file beside the entry's own document: a name, never a path.",
+      "type": "string",
+      "pattern": "^[^/\\\\]+$"
+    },
+    "clipSource": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/safeObject"
+        },
+        {
+          "type": "object",
+          "required": [
+            "kit"
+          ],
+          "properties": {
+            "kit": {
+              "type": "string",
+              "minLength": 1
+            },
+            "title": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "page": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "file": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "table": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "clipLicence": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/safeObject"
+        },
+        {
+          "type": "object",
+          "required": [
+            "spdx",
+            "credit_required",
+            "credit_text",
+            "standalone_redistribution"
+          ],
+          "properties": {
+            "spdx": {
+              "type": "string",
+              "minLength": 1
+            },
+            "credit_required": {
+              "type": "boolean"
+            },
+            "credit_text": {
+              "type": "string"
+            },
+            "standalone_redistribution": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "clipSkeleton": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/safeObject"
+        },
+        {
+          "type": "object",
+          "required": [
+            "id",
+            "rig_sha256"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rig_sha256": {
+              "$ref": "#/definitions/sha256Hex"
+            },
+            "armature": {
+              "type": "string"
+            },
+            "frame": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "clipEvent": {
+      "allOf": [
+        {
+          "$ref": "#/definitions/safeObject"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "type": "string",
+              "minLength": 1
+            },
+            "frame": {
+              "type": "integer"
+            },
+            "phase": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "foot": {
+              "type": "string",
+              "minLength": 1
+            },
+            "bone": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
     "clip": {
       "type": "object",
       "properties": {
@@ -218,8 +368,148 @@
         "events": {
           "type": "array",
           "items": {
+            "$ref": "#/definitions/clipEvent"
+          }
+        },
+        "source": {
+          "$ref": "#/definitions/clipSource"
+        },
+        "licence": {
+          "$ref": "#/definitions/clipLicence"
+        },
+        "skeleton": {
+          "$ref": "#/definitions/clipSkeleton"
+        },
+        "retarget_map_id": {
+          "anyOf": [
+            {
+              "$ref": "#/definitions/safeString"
+            },
+            {
+              "type": "object",
+              "required": [
+                "file",
+                "sha256"
+              ],
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sha256": {
+                  "$ref": "#/definitions/sha256Hex"
+                }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "root_mode": {
+          "enum": [
+            "in_place",
+            "root_motion"
+          ]
+        },
+        "root_track": {
+          "$ref": "#/definitions/safeObject"
+        },
+        "move_speed_mps": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "speed_method": {
+          "enum": [
+            "none",
+            "root_travel",
+            "stance_foot"
+          ]
+        },
+        "root_travel_mps": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stance_mps": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stride_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cycle_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "steps_per_cycle": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "contacts": {
+          "description": "Foot name to its ground contacts, each a pair [first, last] of frames.",
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "sync_markers": {
+          "type": "array",
+          "items": {
             "$ref": "#/definitions/safeObject"
           }
+        },
+        "blend_in_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "blend_out_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "idle_variant": {
+          "type": "object",
+          "required": [
+            "weight",
+            "min_loops",
+            "max_loops"
+          ],
+          "properties": {
+            "weight": {
+              "type": "number",
+              "minimum": 0
+            },
+            "min_loops": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "max_loops": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "loop_endpoint": {
+          "enum": [
+            "duplicated",
+            "exclusive",
+            null
+          ]
+        },
+        "foot_lock": {
+          "$ref": "#/definitions/safeObject"
+        },
+        "qa": {
+          "$ref": "#/definitions/safeObject"
         }
       },
       "additionalProperties": true
@@ -236,7 +526,7 @@
       ],
       "properties": {
         "schema_version": {
-          "const": 3
+          "const": 4
         },
         "id": {
           "$ref": "#/definitions/idSlug"
@@ -372,7 +662,7 @@
       ],
       "properties": {
         "schema_version": {
-          "const": 3
+          "const": 4
         },
         "id": {
           "$ref": "#/definitions/idSlug"
@@ -474,7 +764,7 @@
       ],
       "properties": {
         "schema_version": {
-          "const": 3
+          "const": 4
         },
         "id": {
           "$ref": "#/definitions/idSlug"
@@ -604,7 +894,7 @@
       ],
       "properties": {
         "schema_version": {
-          "const": 3
+          "const": 4
         },
         "id": {
           "$ref": "#/definitions/idSlug"
@@ -709,7 +999,7 @@
       ],
       "properties": {
         "schema_version": {
-          "const": 3
+          "const": 4
         },
         "id": {
           "$ref": "#/definitions/idSlug"
@@ -736,6 +1026,296 @@
       },
       "additionalProperties": true
     },
+    "clipSetEntry": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "id",
+        "class",
+        "asset",
+        "skeleton",
+        "license_record",
+        "provenance",
+        "clips"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 4
+        },
+        "id": {
+          "$ref": "#/definitions/idSlug"
+        },
+        "asset": {
+          "$ref": "#/definitions/bareFileName"
+        },
+        "skeleton": {
+          "$ref": "#/definitions/clipSkeleton"
+        },
+        "license_record": {
+          "$ref": "#/definitions/licenseRecord"
+        },
+        "provenance": {
+          "$ref": "#/definitions/provenance"
+        },
+        "clips": {
+          "type": "object",
+          "additionalProperties": {
+            "allOf": [
+              {
+                "$ref": "#/definitions/clip"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "source",
+                  "licence",
+                  "skeleton",
+                  "root_mode",
+                  "fps",
+                  "frame_start",
+                  "frame_end",
+                  "loop",
+                  "move_speed_mps",
+                  "speed_method"
+                ]
+              }
+            ]
+          }
+        },
+        "class": {
+          "const": "clip-set"
+        }
+      },
+      "additionalProperties": true
+    },
+    "propLod": {
+      "type": "object",
+      "required": [
+        "file",
+        "triangles"
+      ],
+      "properties": {
+        "file": {
+          "$ref": "#/definitions/bareFileName"
+        },
+        "triangles": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "propCollision": {
+      "type": "object",
+      "required": [
+        "kind",
+        "file",
+        "triangles"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "box",
+            "hull",
+            "part_boxes",
+            "mesh"
+          ]
+        },
+        "file": {
+          "$ref": "#/definitions/bareFileName"
+        },
+        "triangles": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "staticPropEntry": {
+      "type": "object",
+      "required": [
+        "schema_version",
+        "id",
+        "class",
+        "frame",
+        "up_axis",
+        "metres_per_unit",
+        "license_record",
+        "provenance",
+        "budget",
+        "lods",
+        "bounds",
+        "collision"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 4
+        },
+        "id": {
+          "$ref": "#/definitions/idSlug"
+        },
+        "class": {
+          "const": "static-prop"
+        },
+        "frame": {
+          "type": "string"
+        },
+        "up_axis": {
+          "enum": [
+            "+Y",
+            "+Z"
+          ]
+        },
+        "metres_per_unit": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "license_record": {
+          "$ref": "#/definitions/licenseRecord"
+        },
+        "provenance": {
+          "$ref": "#/definitions/provenance"
+        },
+        "budget": {
+          "type": "object",
+          "required": [
+            "triangles",
+            "texture_px"
+          ],
+          "properties": {
+            "triangles": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "texture_px": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "lods": {
+          "description": "Finest first.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/propLod"
+          }
+        },
+        "bounds": {
+          "type": "object",
+          "required": [
+            "min",
+            "max"
+          ],
+          "properties": {
+            "min": {
+              "type": "array",
+              "minItems": 3,
+              "items": {
+                "type": "number"
+              }
+            },
+            "max": {
+              "type": "array",
+              "minItems": 3,
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "description": "The finest LOD's bounds, in the entry's units and axes."
+        },
+        "collision": {
+          "description": "null states that the prop has no collision mesh.",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/definitions/propCollision"
+            }
+          ]
+        },
+        "texture_px": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "category": {
+          "type": "object",
+          "required": [
+            "name"
+          ],
+          "properties": {
+            "name": {
+              "$ref": "#/definitions/safeString"
+            },
+            "class": {
+              "$ref": "#/definitions/safeString"
+            },
+            "governing": {
+              "enum": [
+                "horizontal",
+                "height"
+              ]
+            },
+            "size": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "source": {
+          "type": "object",
+          "required": [
+            "file",
+            "content_hash"
+          ],
+          "properties": {
+            "file": {
+              "type": "string"
+            },
+            "content_hash": {
+              "$ref": "#/definitions/contentHash"
+            }
+          },
+          "additionalProperties": false
+        },
+        "normalisation": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/safeObject"
+            },
+            {
+              "type": "object",
+              "required": [],
+              "properties": {
+                "matrix": {
+                  "type": "array",
+                  "minItems": 4,
+                  "items": {
+                    "type": "array",
+                    "minItems": 4,
+                    "items": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "rebuild_arm": {
+          "$ref": "#/definitions/safeString"
+        },
+        "gate": {
+          "$ref": "#/definitions/safeObject"
+        }
+      },
+      "additionalProperties": true
+    },
     "sidecarManifest": {
       "oneOf": [
         {
@@ -752,6 +1332,12 @@
         },
         {
           "$ref": "#/definitions/audioCollectionEntry"
+        },
+        {
+          "$ref": "#/definitions/staticPropEntry"
+        },
+        {
+          "$ref": "#/definitions/clipSetEntry"
         }
       ]
     },
@@ -974,7 +1560,7 @@
       ],
       "properties": {
         "schema_version": {
-          "const": 3
+          "const": 4
         },
         "game": {
           "type": "string"

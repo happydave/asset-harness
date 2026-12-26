@@ -419,7 +419,7 @@
   "textured": true,
   "texture_size": 512,
   "surfaces": "AI PBR (pbr-materials: Z-Image albedo -> normal/metallic-roughness), embedded in glb",
-  "schema_version": 3,
+  "schema_version": 4,
   "id": "rover-parts",
   "class": "mechanical-part-collection",
   "license_record": {

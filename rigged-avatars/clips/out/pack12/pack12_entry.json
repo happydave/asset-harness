@@ -1,0 +1,1898 @@
+{
+ "asset": "pack12.glb",
+ "class": "clip-set",
+ "clips": {
+  "attack_one_hand": {
+   "blend_in_s": 0.2,
+   "blend_out_s": 0.2,
+   "contacts": {
+    "l": [
+     [
+      0,
+      25
+     ],
+     [
+      34,
+      45
+     ]
+    ],
+    "r": [
+     [
+      11,
+      45
+     ]
+    ]
+   },
+   "events": [
+    {
+     "bone": "hand_r",
+     "frame": 11,
+     "phase": 0.23913,
+     "type": "hit"
+    }
+   ],
+   "foot_lock": {
+    "frames_locked": 87,
+    "move_speed_mps": 0.0,
+    "ran": true
+   },
+   "fps": 30.0,
+   "frame_end": 46,
+   "frame_start": 0,
+   "licence": {
+    "credit_required": false,
+    "credit_text": "",
+    "spdx": "CC0-1.0",
+    "standalone_redistribution": true
+   },
+   "loop": false,
+   "loop_endpoint": null,
+   "move_speed_mps": 0.0,
+   "nominal_duration_s": 1.533333,
+   "one_shot": true,
+   "qa": {
+    "blender": "5.2.3",
+    "checks": {
+     "bones": {
+      "armature": true,
+      "missing": [],
+      "outside_armature": [],
+      "status": "pass"
+     },
+     "duration": {
+      "record_s": 1.533333,
+      "sampler_s": 1.533333,
+      "start_s": 0.0,
+      "status": "pass"
+     },
+     "events": {
+      "count": 1,
+      "faults": [],
+      "status": "pass"
+     },
+     "foot_skate": {
+      "contact_frames": 72,
+      "edge_pairs_exempt": 1,
+      "faults": [],
+      "ratio": 0.0,
+      "status": "pass"
+     },
+     "hygiene": {
+      "count": 0,
+      "faults": [],
+      "status": "pass"
+     },
+     "in_place_drift": {
+      "reason": "root motion clip",
+      "status": "not_applicable"
+     },
+     "jerk": {
+      "limit": 19019.99,
+      "p95": 13372.23,
+      "source_p95": 15215.99,
+      "status": "pass"
+     },
+     "licence": {
+      "reason": null,
+      "status": "pass"
+     },
+     "loop_closure": {
+      "reason": "not a looping clip",
+      "status": "not_applicable"
+     },
+     "move_speed": {
+      "reason": "not a locomotion clip",
+      "status": "not_applicable"
+     },
+     "penetration_float": {
+      "floating_frames": [],
+      "frame": 11,
+      "lowest_m": 0.0095,
+      "status": "pass"
+     },
+     "structure": {
+      "errors": 0,
+      "first": [],
+      "status": "pass",
+      "validator": "2.0.0-dev.3.10",
+      "warnings": 0
+     },
+     "translation": {
+      "bones": [],
+      "status": "pass"
+     }
+    },
+    "limits": {
+     "adjacent_key_deg": 90.0,
+     "drift_m": 0.05,
+     "edge_lift_m": 0.005,
+     "float_m": 0.03,
+     "jerk_p95": 15215.99,
+     "jerk_source_ratio": 1.25,
+     "loop_duplicate_deg": 0.5,
+     "loop_exclusive_ratio": 2.0,
+     "loop_pelvis_m": 0.01,
+     "loop_rotation_deg": 3.0,
+     "penetration_m": 0.02,
+     "skate_ratio": 0.1,
+     "skate_speed_mps": 0.2,
+     "speed_agreement": 0.1,
+     "unit_quaternion_tol": 0.001
+    },
+    "validator": "2.0.0-dev.3.10"
+   },
+   "retarget_map_id": {
+    "file": "maps/ual_to_game_engine.json",
+    "sha256": "76900a7e0d49c3dc31491d2ef1c21a3ead54b2f03db20d1b8f50010e55da1145"
+   },
+   "root_mode": "root_motion",
+   "root_track": {
+    "dx_m": -0.0,
+    "dz_m": 1.431073,
+    "travel_m": 1.431073,
+    "yaw_deg": 0.0
+   },
+   "skeleton": {
+    "id": "mpfb2-game_engine",
+    "rig_sha256": "b324ddb4b707721c19630bfadb87c3e3b38eed3b6e4590bb3cead43ea918f799"
+   },
+   "source": {
+    "action": "Sword_Attack",
+    "file": "Unreal-Godot/UAL1_Standard_RM.glb",
+    "kit": "quaternius-ual1",
+    "page": "https://quaternius.itch.io/universal-animation-library",
+    "title": "Universal Animation Library (Standard)",
+    "version": "v3.0"
+   },
+   "speed_method": "none"
+  },
+  "attack_two_hand": {
+   "blend_in_s": 0.2,
+   "blend_out_s": 0.2,
+   "contacts": {
+    "l": [
+     [
+      0,
+      35
+     ]
+    ],
+    "r": [
+     [
+      0,
+      35
+     ]
+    ]
+   },
+   "events": [
+    {
+     "bone": "hand_l",
+     "frame": 19,
+     "phase": 0.527778,
+     "type": "hit"
+    }
+   ],
+   "foot_lock": {
+    "frames_locked": 0,
+    "ran": false
+   },
+   "fps": 30.0,
+   "frame_end": 36,
+   "frame_start": 0,
+   "licence": {
+    "credit_required": false,
+    "credit_text": "",
+    "spdx": "LicenseRef-asset-harness-original",
+    "standalone_redistribution": true
+   },
+   "loop": false,
+   "loop_endpoint": null,
+   "move_speed_mps": 0.0,
+   "nominal_duration_s": 1.2,
+   "one_shot": true,
+   "qa": {
+    "blender": "5.2.3",
+    "checks": {
+     "bones": {
+      "armature": true,
+      "missing": [],
+      "outside_armature": [],
+      "status": "pass"
+     },
+     "duration": {
+      "record_s": 1.2,
+      "sampler_s": 1.2,
+      "start_s": 0.0,
+      "status": "pass"
+     },
+     "events": {
+      "count": 1,
+      "faults": [],
+      "status": "pass"
+     },
+     "foot_skate": {
+      "contact_frames": 72,
+      "edge_pairs_exempt": 0,
+      "faults": [],
+      "ratio": 0.0,
+      "status": "pass"
+     },
+     "hygiene": {
+      "count": 0,
+      "faults": [],
+      "status": "pass"
+     },
+     "in_place_drift": {
+      "frame": 0,
+      "max_m": 0.0,
+      "status": "pass"
+     },
+     "jerk": {
+      "limit": 15215.99,
+      "p95": 9429.57,
+      "status": "pass"
+     },
+     "licence": {
+      "reason": null,
+      "status": "pass"
+     },
+     "loop_closure": {
+      "reason": "not a looping clip",
+      "status": "not_applicable"
+     },
+     "move_speed": {
+      "reason": "not a locomotion clip",
+      "status": "not_applicable"
+     },
+     "penetration_float": {
+      "floating_frames": [],
+      "frame": 0,
+      "lowest_m": 0.0095,
+      "status": "pass"
+     },
+     "structure": {
+      "errors": 0,
+      "first": [],
+      "status": "pass",
+      "validator": "2.0.0-dev.3.10",
+      "warnings": 0
+     },
+     "translation": {
+      "bones": [],
+      "status": "pass"
+     }
+    },
+    "limits": {
+     "adjacent_key_deg": 90.0,
+     "drift_m": 0.05,
+     "edge_lift_m": 0.005,
+     "float_m": 0.03,
+     "jerk_p95": 15215.99,
+     "jerk_source_ratio": 1.25,
+     "loop_duplicate_deg": 0.5,
+     "loop_exclusive_ratio": 2.0,
+     "loop_pelvis_m": 0.01,
+     "loop_rotation_deg": 3.0,
+     "penetration_m": 0.02,
+     "skate_ratio": 0.1,
+     "skate_speed_mps": 0.2,
+     "speed_agreement": 0.1,
+     "unit_quaternion_tol": 0.001
+    },
+    "validator": "2.0.0-dev.3.10"
+   },
+   "retarget_map_id": "keyed",
+   "root_mode": "in_place",
+   "root_track": {
+    "dx_m": 0.0,
+    "dz_m": 0.0,
+    "travel_m": 0.0,
+    "yaw_deg": 0.0
+   },
+   "skeleton": {
+    "id": "mpfb2-game_engine",
+    "rig_sha256": "b324ddb4b707721c19630bfadb87c3e3b38eed3b6e4590bb3cead43ea918f799"
+   },
+   "source": {
+    "kit": "asset-harness-keyed",
+    "page": "rigged-avatars/clips/keyed/",
+    "table": "keyed/attack_two_hand.json",
+    "title": "Keyed tables authored in this repository (clips/keyed/)",
+    "version": "repository"
+   },
+   "speed_method": "none"
+  },
+  "attack_unarmed": {
+   "blend_in_s": 0.2,
+   "blend_out_s": 0.2,
+   "contacts": {
+    "l": [
+     [
+      0,
+      25
+     ]
+    ],
+    "r": [
+     [
+      0,
+      25
+     ]
+    ]
+   },
+   "events": [
+    {
+     "bone": "hand_l",
+     "frame": 5,
+     "phase": 0.192308,
+     "type": "hit"
+    }
+   ],
+   "foot_lock": {
+    "frames_locked": 54,
+    "move_speed_mps": 0.0,
+    "ran": true
+   },
+   "fps": 30.0,
+   "frame_end": 26,
+   "frame_start": 0,
+   "licence": {
+    "credit_required": false,
+    "credit_text": "",
+    "spdx": "CC0-1.0",
+    "standalone_redistribution": true
+   },
+   "loop": false,
+   "loop_endpoint": null,
+   "move_speed_mps": 0.0,
+   "nominal_duration_s": 0.866667,
+   "one_shot": true,
+   "qa": {
+    "blender": "5.2.3",
+    "checks": {
+     "bones": {
+      "armature": true,
+      "missing": [],
+      "outside_armature": [],
+      "status": "pass"
+     },
+     "duration": {
+      "record_s": 0.866667,
+      "sampler_s": 0.866667,
+      "start_s": 0.0,
+      "status": "pass"
+     },
+     "events": {
+      "count": 1,
+      "faults": [],
+      "status": "pass"
+     },
+     "foot_skate": {
+      "contact_frames": 52,
+      "edge_pairs_exempt": 0,
+      "faults": [],
+      "ratio": 0.0,
+      "status": "pass"
+     },
+     "hygiene": {
+      "count": 0,
+      "faults": [],
+      "status": "pass"
+     },
+     "in_place_drift": {
+      "reason": "root motion clip",
+      "status": "not_applicable"
+     },
+     "jerk": {
+      "limit": 7253.9,
+      "p95": 5657.6,
+      "source_p95": 5803.12,
+      "status": "pass"
+     },
+     "licence": {
+      "reason": null,
+      "status": "pass"
+     },
+     "loop_closure": {
+      "reason": "not a looping clip",
+      "status": "not_applicable"
+     },
+     "move_speed": {
+      "reason": "not a locomotion clip",
+      "status": "not_applicable"
+     },
+     "penetration_float": {
+      "floating_frames": [],
+      "frame": 6,
+      "lowest_m": 0.0095,
+      "status": "pass"
+     },
+     "structure": {
+      "errors": 0,
+      "first": [],
+      "status": "pass",
+      "validator": "2.0.0-dev.3.10",
+      "warnings": 0
+     },
+     "translation": {
+      "bones": [],
+      "status": "pass"
+     }
+    },
+    "limits": {
+     "adjacent_key_deg": 90.0,
+     "drift_m": 0.05,
+     "edge_lift_m": 0.005,
+     "float_m": 0.03,
+     "jerk_p95": 15215.99,
+     "jerk_source_ratio": 1.25,
+     "loop_duplicate_deg": 0.5,
+     "loop_exclusive_ratio": 2.0,
+     "loop_pelvis_m": 0.01,
+     "loop_rotation_deg": 3.0,
+     "penetration_m": 0.02,
+     "skate_ratio": 0.1,
+     "skate_speed_mps": 0.2,
+     "speed_agreement": 0.1,
+     "unit_quaternion_tol": 0.001
+    },
+    "validator": "2.0.0-dev.3.10"
+   },
+   "retarget_map_id": {
+    "file": "maps/ual_to_game_engine.json",
+    "sha256": "76900a7e0d49c3dc31491d2ef1c21a3ead54b2f03db20d1b8f50010e55da1145"
+   },
+   "root_mode": "root_motion",
+   "root_track": {
+    "dx_m": 0.0,
+    "dz_m": -0.0,
+    "travel_m": 0.0,
+    "yaw_deg": -0.0
+   },
+   "skeleton": {
+    "id": "mpfb2-game_engine",
+    "rig_sha256": "b324ddb4b707721c19630bfadb87c3e3b38eed3b6e4590bb3cead43ea918f799"
+   },
+   "source": {
+    "action": "Punch_Jab",
+    "file": "Unreal-Godot/UAL1_Standard_RM.glb",
+    "kit": "quaternius-ual1",
+    "page": "https://quaternius.itch.io/universal-animation-library",
+    "title": "Universal Animation Library (Standard)",
+    "version": "v3.0"
+   },
+   "speed_method": "none"
+  },
+  "death": {
+   "blend_in_s": 0.2,
+   "blend_out_s": 0.2,
+   "contacts": {
+    "l": [
+     [
+      0,
+      27
+     ]
+    ],
+    "r": [
+     [
+      0,
+      26
+     ]
+    ]
+   },
+   "events": [],
+   "foot_lock": {
+    "frames_locked": 57,
+    "move_speed_mps": 0.0,
+    "ran": true
+   },
+   "fps": 30.0,
+   "frame_end": 72,
+   "frame_start": 0,
+   "licence": {
+    "credit_required": false,
+    "credit_text": "",
+    "spdx": "CC0-1.0",
+    "standalone_redistribution": true
+   },
+   "loop": false,
+   "loop_endpoint": null,
+   "move_speed_mps": 0.0,
+   "nominal_duration_s": 2.4,
+   "one_shot": true,
+   "qa": {
+    "blender": "5.2.3",
+    "checks": {
+     "bones": {
+      "armature": true,
+      "missing": [],
+      "outside_armature": [],
+      "status": "pass"
+     },
+     "duration": {
+      "record_s": 2.4,
+      "sampler_s": 2.4,
+      "start_s": 0.0,
+      "status": "pass"
+     },
+     "events": {
+      "reason": "no events asked for",
+      "status": "not_applicable"
+     },
+     "foot_skate": {
+      "contact_frames": 54,
+      "edge_pairs_exempt": 1,
+      "faults": [],
+      "ratio": 0.0,
+      "status": "pass"
+     },
+     "hygiene": {
+      "count": 0,
+      "faults": [],
+      "status": "pass"
+     },
+     "in_place_drift": {
+      "reason": "root motion clip",
+      "status": "not_applicable"
+     },
+     "jerk": {
+      "limit": 3332.64,
+      "p95": 2303.57,
+      "source_p95": 2666.11,
+      "status": "pass"
+     },
+     "licence": {
+      "reason": null,
+      "status": "pass"
+     },
+     "loop_closure": {
+      "reason": "not a looping clip",
+      "status": "not_applicable"
+     },
+     "move_speed": {
+      "reason": "not a locomotion clip",
+      "status": "not_applicable"
+     },
+     "penetration_float": {
+      "floating_frames": [],
+      "frame": 28,
+      "lowest_m": -0.0109,
+      "status": "pass"
+     },
+     "structure": {
+      "errors": 0,
+      "first": [],
+      "status": "pass",
+      "validator": "2.0.0-dev.3.10",
+      "warnings": 0
+     },
+     "translation": {
+      "bones": [],
+      "status": "pass"
+     }
+    },
+    "limits": {
+     "adjacent_key_deg": 90.0,
+     "drift_m": 0.05,
+     "edge_lift_m": 0.005,
+     "float_m": 0.03,
+     "jerk_p95": 15215.99,
+     "jerk_source_ratio": 1.25,
+     "loop_duplicate_deg": 0.5,
+     "loop_exclusive_ratio": 2.0,
+     "loop_pelvis_m": 0.01,
+     "loop_rotation_deg": 3.0,
+     "penetration_m": 0.02,
+     "skate_ratio": 0.1,
+     "skate_speed_mps": 0.2,
+     "speed_agreement": 0.1,
+     "unit_quaternion_tol": 0.001
+    },
+    "validator": "2.0.0-dev.3.10"
+   },
+   "retarget_map_id": {
+    "file": "maps/ual_to_game_engine.json",
+    "sha256": "76900a7e0d49c3dc31491d2ef1c21a3ead54b2f03db20d1b8f50010e55da1145"
+   },
+   "root_mode": "root_motion",
+   "root_track": {
+    "dx_m": 0.006713,
+    "dz_m": -1.058569,
+    "travel_m": 1.05859,
+    "yaw_deg": -19.033
+   },
+   "skeleton": {
+    "id": "mpfb2-game_engine",
+    "rig_sha256": "b324ddb4b707721c19630bfadb87c3e3b38eed3b6e4590bb3cead43ea918f799"
+   },
+   "source": {
+    "action": "Death01",
+    "file": "Unreal-Godot/UAL1_Standard_RM.glb",
+    "kit": "quaternius-ual1",
+    "page": "https://quaternius.itch.io/universal-animation-library",
+    "title": "Universal Animation Library (Standard)",
+    "version": "v3.0"
+   },
+   "speed_method": "none"
+  },
+  "fall_loop": {
+   "blend_in_s": 0.2,
+   "blend_out_s": 0.2,
+   "events": [],
+   "foot_lock": {
+    "frames_locked": 0,
+    "move_speed_mps": 0.0,
+    "ran": false
+   },
+   "fps": 30.0,
+   "frame_end": 75,
+   "frame_start": 0,
+   "licence": {
+    "credit_required": false,
+    "credit_text": "",
+    "spdx": "CC0-1.0",
+    "standalone_redistribution": true
+   },
+   "loop": true,
+   "loop_endpoint": "duplicated",
+   "move_speed_mps": 0.0,
+   "nominal_duration_s": 2.5,
+   "one_shot": false,
+   "qa": {
+    "blender": "5.2.3",
+    "checks": {
+     "bones": {
+      "armature": true,
+      "missing": [],
+      "outside_armature": [],
+      "status": "pass"
+     },
+     "duration": {
+      "record_s": 2.5,
+      "sampler_s": 2.5,
+      "start_s": 0.0,
+      "status": "pass"
+     },
+     "events": {
+      "reason": "no events asked for",
+      "status": "not_applicable"
+     },
+     "foot_skate": {
+      "reason": "not a grounded clip",
+      "status": "not_applicable"
+     },
+     "hygiene": {
+      "count": 0,
+      "faults": [],
+      "status": "pass"
+     },
+     "in_place_drift": {
+      "frame": 5,
+      "max_m": 0.0,
+      "status": "pass"
+     },
+     "jerk": {
+      "limit": 1.04,
+      "p95": 0.74,
+      "source_p95": 0.84,
+      "status": "pass"
+     },
+     "licence": {
+      "reason": null,
+      "status": "pass"
+     },
+     "loop_closure": {
+      "loop_endpoint": "duplicated",
+      "pelvis_m": 0.0,
+      "status": "pass",
+      "worst_bone": "Root",
+      "worst_deg": 0.0
+     },
+     "move_speed": {
+      "reason": "not a locomotion clip",
+      "status": "not_applicable"
+     },
+     "penetration_float": {
+      "reason": "not a grounded clip",
+      "status": "not_applicable"
+     },
+     "structure": {
+      "errors": 0,
+      "first": [],
+      "status": "pass",
+      "validator": "2.0.0-dev.3.10",
+      "warnings": 0
+     },
+     "translation": {
+      "bones": [],
+      "status": "pass"
+     }
+    },
+    "limits": {
+     "adjacent_key_deg": 90.0,
+     "drift_m": 0.05,
+     "edge_lift_m": 0.005,
+     "float_m": 0.03,
+     "jerk_p95": 15215.99,
+     "jerk_source_ratio": 1.25,
+     "loop_duplicate_deg": 0.5,
+     "loop_exclusive_ratio": 2.0,
+     "loop_pelvis_m": 0.01,
+     "loop_rotation_deg": 3.0,
+     "penetration_m": 0.02,
+     "skate_ratio": 0.1,
+     "skate_speed_mps": 0.2,
+     "speed_agreement": 0.1,
+     "unit_quaternion_tol": 0.001
+    },
+    "validator": "2.0.0-dev.3.10"
+   },
+   "retarget_map_id": {
+    "file": "maps/ual_to_game_engine.json",
+    "sha256": "76900a7e0d49c3dc31491d2ef1c21a3ead54b2f03db20d1b8f50010e55da1145"
+   },
+   "root_mode": "in_place",
+   "root_track": {
+    "dx_m": 0.0,
+    "dz_m": -0.0,
+    "travel_m": 0.0,
+    "yaw_deg": 0.0
+   },
+   "skeleton": {
+    "id": "mpfb2-game_engine",
+    "rig_sha256": "b324ddb4b707721c19630bfadb87c3e3b38eed3b6e4590bb3cead43ea918f799"
+   },
+   "source": {
+    "action": "Jump_Loop",
+    "file": "Unreal-Godot/UAL1_Standard.glb",
+    "kit": "quaternius-ual1",
+    "page": "https://quaternius.itch.io/universal-animation-library",
+    "title": "Universal Animation Library (Standard)",
+    "version": "v3.0"
+   },
+   "speed_method": "none"
+  },
+  "jump": {
+   "blend_in_s": 0.2,
+   "blend_out_s": 0.2,
+   "contacts": {
+    "l": [
+     [
+      0,
+      1
+     ]
+    ],
+    "r": [
+     [
+      0,
+      1
+     ]
+    ]
+   },
+   "events": [],
+   "foot_lock": {
+    "frames_locked": 6,
+    "move_speed_mps": 0.0,
+    "ran": true
+   },
+   "fps": 30.0,
+   "frame_end": 29,
+   "frame_start": 0,
+   "licence": {
+    "credit_required": false,
+    "credit_text": "",
+    "spdx": "CC0-1.0",
+    "standalone_redistribution": true
+   },
+   "loop": false,
+   "loop_endpoint": null,
+   "move_speed_mps": 0.0,
+   "nominal_duration_s": 0.966667,
+   "one_shot": true,
+   "qa": {
+    "blender": "5.2.3",
+    "checks": {
+     "bones": {
+      "armature": true,
+      "missing": [],
+      "outside_armature": [],
+      "status": "pass"
+     },
+     "duration": {
+      "record_s": 0.966667,
+      "sampler_s": 0.966667,
+      "start_s": 0.0,
+      "status": "pass"
+     },
+     "events": {
+      "reason": "no events asked for",
+      "status": "not_applicable"
+     },
+     "foot_skate": {
+      "contact_frames": 4,
+      "edge_pairs_exempt": 0,
+      "faults": [],
+      "ratio": 0.0,
+      "status": "pass"
+     },
+     "hygiene": {
+      "count": 0,
+      "faults": [],
+      "status": "pass"
+     },
+     "in_place_drift": {
+      "reason": "root motion clip",
+      "status": "not_applicable"
+     },
+     "jerk": {
+      "limit": 2462.1,
+      "p95": 1655.96,
+      "source_p95": 1969.68,
+      "status": "pass"
+     },
+     "licence": {
+      "reason": null,
+      "status": "pass"
+     },
+     "loop_closure": {
+      "reason": "not a looping clip",
+      "status": "not_applicable"
+     },
+     "move_speed": {
+      "reason": "not a locomotion clip",
+      "status": "not_applicable"
+     },
+     "penetration_float": {
+      "floating_frames": [],
+      "frame": 0,
+      "lowest_m": 0.0095,
+      "status": "pass"
+     },
+     "structure": {
+      "errors": 0,
+      "first": [],
+      "status": "pass",
+      "validator": "2.0.0-dev.3.10",
+      "warnings": 0
+     },
+     "translation": {
+      "bones": [],
+      "status": "pass"
+     }
+    },
+    "limits": {
+     "adjacent_key_deg": 90.0,
+     "drift_m": 0.05,
+     "edge_lift_m": 0.005,
+     "float_m": 0.03,
+     "jerk_p95": 15215.99,
+     "jerk_source_ratio": 1.25,
+     "loop_duplicate_deg": 0.5,
+     "loop_exclusive_ratio": 2.0,
+     "loop_pelvis_m": 0.01,
+     "loop_rotation_deg": 3.0,
+     "penetration_m": 0.02,
+     "skate_ratio": 0.1,
+     "skate_speed_mps": 0.2,
+     "speed_agreement": 0.1,
+     "unit_quaternion_tol": 0.001
+    },
+    "validator": "2.0.0-dev.3.10"
+   },
+   "retarget_map_id": {
+    "file": "maps/ual_to_game_engine.json",
+    "sha256": "76900a7e0d49c3dc31491d2ef1c21a3ead54b2f03db20d1b8f50010e55da1145"
+   },
+   "root_mode": "root_motion",
+   "root_track": {
+    "dx_m": -0.03803,
+    "dz_m": 0.121012,
+    "travel_m": 0.126847,
+    "yaw_deg": -2.775
+   },
+   "skeleton": {
+    "id": "mpfb2-game_engine",
+    "rig_sha256": "b324ddb4b707721c19630bfadb87c3e3b38eed3b6e4590bb3cead43ea918f799"
+   },
+   "source": {
+    "action": "NinjaJump_Start",
+    "file": "Unreal-Godot/UAL2_Standard.glb",
+    "kit": "quaternius-ual2",
+    "page": "https://quaternius.itch.io/universal-animation-library-2",
+    "title": "Universal Animation Library 2 (Standard)",
+    "version": "v2.2"
+   },
+   "speed_method": "none"
+  },
+  "run_loop": {
+   "blend_in_s": 0.2,
+   "blend_out_s": 0.2,
+   "contacts": {
+    "l": [
+     [
+      1,
+      3
+     ]
+    ],
+    "r": [
+     [
+      12,
+      13
+     ]
+    ]
+   },
+   "cycle_s": 0.666667,
+   "events": [
+    {
+     "foot": "l",
+     "frame": 1,
+     "phase": 0.05,
+     "type": "foot_plant"
+    },
+    {
+     "foot": "l",
+     "frame": 4,
+     "phase": 0.2,
+     "type": "foot_lift"
+    },
+    {
+     "foot": "r",
+     "frame": 12,
+     "phase": 0.6,
+     "type": "foot_plant"
+    },
+    {
+     "foot": "r",
+     "frame": 14,
+     "phase": 0.7,
+     "type": "foot_lift"
+    }
+   ],
+   "foot_lock": {
+    "frames_locked": 7,
+    "move_speed_mps": 7.868248,
+    "ran": true
+   },
+   "fps": 30.0,
+   "frame_end": 20,
+   "frame_start": 0,
+   "licence": {
+    "credit_required": false,
+    "credit_text": "",
+    "spdx": "CC0-1.0",
+    "standalone_redistribution": true
+   },
+   "loop": true,
+   "loop_endpoint": "exclusive",
+   "move_speed_mps": 7.868248,
+   "nominal_duration_s": 0.666667,
+   "one_shot": false,
+   "qa": {
+    "blender": "5.2.3",
+    "checks": {
+     "bones": {
+      "armature": true,
+      "missing": [],
+      "outside_armature": [],
+      "status": "pass"
+     },
+     "duration": {
+      "record_s": 0.666667,
+      "sampler_s": 0.666667,
+      "start_s": 0.0,
+      "status": "pass"
+     },
+     "events": {
+      "count": 4,
+      "faults": [],
+      "status": "pass"
+     },
+     "foot_skate": {
+      "contact_frames": 5,
+      "edge_pairs_exempt": 0,
+      "faults": [],
+      "ratio": 0.0,
+      "status": "pass"
+     },
+     "hygiene": {
+      "count": 0,
+      "faults": [],
+      "status": "pass"
+     },
+     "in_place_drift": {
+      "frame": 2,
+      "max_m": 0.0,
+      "status": "pass"
+     },
+     "jerk": {
+      "limit": 3057.07,
+      "p95": 2208.72,
+      "source_p95": 2445.65,
+      "status": "pass"
+     },
+     "licence": {
+      "reason": null,
+      "status": "pass"
+     },
+     "loop_closure": {
+      "faults": [],
+      "loop_endpoint": "exclusive",
+      "status": "pass"
+     },
+     "move_speed": {
+      "declared_mps": 7.868248,
+      "speed_method": "root_travel",
+      "stance_mps": 7.8561,
+      "status": "pass"
+     },
+     "penetration_float": {
+      "floating_frames": [],
+      "frame": 14,
+      "lowest_m": 0.0095,
+      "status": "pass"
+     },
+     "structure": {
+      "errors": 0,
+      "first": [],
+      "status": "pass",
+      "validator": "2.0.0-dev.3.10",
+      "warnings": 0
+     },
+     "translation": {
+      "bones": [],
+      "status": "pass"
+     }
+    },
+    "limits": {
+     "adjacent_key_deg": 90.0,
+     "drift_m": 0.05,
+     "edge_lift_m": 0.005,
+     "float_m": 0.03,
+     "jerk_p95": 15215.99,
+     "jerk_source_ratio": 1.25,
+     "loop_duplicate_deg": 0.5,
+     "loop_exclusive_ratio": 2.0,
+     "loop_pelvis_m": 0.01,
+     "loop_rotation_deg": 3.0,
+     "penetration_m": 0.02,
+     "skate_ratio": 0.1,
+     "skate_speed_mps": 0.2,
+     "speed_agreement": 0.1,
+     "unit_quaternion_tol": 0.001
+    },
+    "validator": "2.0.0-dev.3.10"
+   },
+   "retarget_map_id": {
+    "file": "maps/ual_to_game_engine.json",
+    "sha256": "76900a7e0d49c3dc31491d2ef1c21a3ead54b2f03db20d1b8f50010e55da1145"
+   },
+   "root_mode": "in_place",
+   "root_track": {
+    "dx_m": 0.0,
+    "dz_m": -0.0,
+    "travel_m": 0.0,
+    "yaw_deg": 0.0
+   },
+   "root_travel_mps": 7.868248,
+   "skeleton": {
+    "id": "mpfb2-game_engine",
+    "rig_sha256": "b324ddb4b707721c19630bfadb87c3e3b38eed3b6e4590bb3cead43ea918f799"
+   },
+   "source": {
+    "action": "Sprint_Loop",
+    "file": "Unreal-Godot/UAL1_Standard.glb",
+    "kit": "quaternius-ual1",
+    "page": "https://quaternius.itch.io/universal-animation-library",
+    "title": "Universal Animation Library (Standard)",
+    "version": "v3.0"
+   },
+   "speed_method": "root_travel",
+   "stance_mps": 7.856111,
+   "steps_per_cycle": 2,
+   "stride_m": 5.245501
+  },
+  "sit_ground_loop": {
+   "blend_in_s": 0.2,
+   "blend_out_s": 0.2,
+   "contacts": {
+    "l": [],
+    "r": []
+   },
+   "events": [],
+   "foot_lock": {
+    "frames_locked": 0,
+    "ran": false
+   },
+   "fps": 30.0,
+   "frame_end": 60,
+   "frame_start": 0,
+   "licence": {
+    "credit_required": false,
+    "credit_text": "",
+    "spdx": "LicenseRef-asset-harness-original",
+    "standalone_redistribution": true
+   },
+   "loop": true,
+   "loop_endpoint": "duplicated",
+   "move_speed_mps": 0.0,
+   "nominal_duration_s": 2.0,
+   "one_shot": false,
+   "qa": {
+    "blender": "5.2.3",
+    "checks": {
+     "bones": {
+      "armature": true,
+      "missing": [],
+      "outside_armature": [],
+      "status": "pass"
+     },
+     "duration": {
+      "record_s": 2.0,
+      "sampler_s": 2.0,
+      "start_s": 0.0,
+      "status": "pass"
+     },
+     "events": {
+      "reason": "no events asked for",
+      "status": "not_applicable"
+     },
+     "foot_skate": {
+      "reason": "no contact frames",
+      "status": "not_applicable"
+     },
+     "hygiene": {
+      "count": 0,
+      "faults": [],
+      "status": "pass"
+     },
+     "in_place_drift": {
+      "frame": 5,
+      "max_m": 0.0,
+      "status": "pass"
+     },
+     "jerk": {
+      "limit": 15215.99,
+      "p95": 0.54,
+      "status": "pass"
+     },
+     "licence": {
+      "reason": null,
+      "status": "pass"
+     },
+     "loop_closure": {
+      "loop_endpoint": "duplicated",
+      "pelvis_m": 0.0,
+      "status": "pass",
+      "worst_bone": "calf_l",
+      "worst_deg": 0.0
+     },
+     "move_speed": {
+      "reason": "not a locomotion clip",
+      "status": "not_applicable"
+     },
+     "penetration_float": {
+      "floating_frames": [],
+      "frame": 31,
+      "lowest_m": 0.0459,
+      "status": "pass"
+     },
+     "structure": {
+      "errors": 0,
+      "first": [],
+      "status": "pass",
+      "validator": "2.0.0-dev.3.10",
+      "warnings": 0
+     },
+     "translation": {
+      "bones": [],
+      "status": "pass"
+     }
+    },
+    "limits": {
+     "adjacent_key_deg": 90.0,
+     "drift_m": 0.05,
+     "edge_lift_m": 0.005,
+     "float_m": 0.03,
+     "jerk_p95": 15215.99,
+     "jerk_source_ratio": 1.25,
+     "loop_duplicate_deg": 0.5,
+     "loop_exclusive_ratio": 2.0,
+     "loop_pelvis_m": 0.01,
+     "loop_rotation_deg": 3.0,
+     "penetration_m": 0.02,
+     "skate_ratio": 0.1,
+     "skate_speed_mps": 0.2,
+     "speed_agreement": 0.1,
+     "unit_quaternion_tol": 0.001
+    },
+    "validator": "2.0.0-dev.3.10"
+   },
+   "retarget_map_id": "keyed",
+   "root_mode": "in_place",
+   "root_track": {
+    "dx_m": 0.0,
+    "dz_m": 0.0,
+    "travel_m": 0.0,
+    "yaw_deg": 0.0
+   },
+   "skeleton": {
+    "id": "mpfb2-game_engine",
+    "rig_sha256": "b324ddb4b707721c19630bfadb87c3e3b38eed3b6e4590bb3cead43ea918f799"
+   },
+   "source": {
+    "kit": "asset-harness-keyed",
+    "page": "rigged-avatars/clips/keyed/",
+    "table": "keyed/sit_ground_loop.json",
+    "title": "Keyed tables authored in this repository (clips/keyed/)",
+    "version": "repository"
+   },
+   "speed_method": "none"
+  },
+  "stand_loop": {
+   "blend_in_s": 0.2,
+   "blend_out_s": 0.2,
+   "contacts": {
+    "l": [
+     [
+      0,
+      74
+     ]
+    ],
+    "r": [
+     [
+      0,
+      74
+     ]
+    ]
+   },
+   "events": [],
+   "foot_lock": {
+    "frames_locked": 152,
+    "move_speed_mps": 0.0,
+    "ran": true
+   },
+   "fps": 30.0,
+   "frame_end": 75,
+   "frame_start": 0,
+   "licence": {
+    "credit_required": false,
+    "credit_text": "",
+    "spdx": "CC0-1.0",
+    "standalone_redistribution": true
+   },
+   "loop": true,
+   "loop_endpoint": "duplicated",
+   "move_speed_mps": 0.0,
+   "nominal_duration_s": 2.5,
+   "one_shot": false,
+   "qa": {
+    "blender": "5.2.3",
+    "checks": {
+     "bones": {
+      "armature": true,
+      "missing": [],
+      "outside_armature": [],
+      "status": "pass"
+     },
+     "duration": {
+      "record_s": 2.5,
+      "sampler_s": 2.5,
+      "start_s": 0.0,
+      "status": "pass"
+     },
+     "events": {
+      "reason": "no events asked for",
+      "status": "not_applicable"
+     },
+     "foot_skate": {
+      "contact_frames": 150,
+      "edge_pairs_exempt": 0,
+      "faults": [],
+      "ratio": 0.0,
+      "status": "pass"
+     },
+     "hygiene": {
+      "count": 0,
+      "faults": [],
+      "status": "pass"
+     },
+     "in_place_drift": {
+      "frame": 14,
+      "max_m": 0.0,
+      "status": "pass"
+     },
+     "jerk": {
+      "limit": 5.14,
+      "p95": 3.28,
+      "source_p95": 4.11,
+      "status": "pass"
+     },
+     "licence": {
+      "reason": null,
+      "status": "pass"
+     },
+     "loop_closure": {
+      "loop_endpoint": "duplicated",
+      "pelvis_m": 5e-05,
+      "status": "pass",
+      "worst_bone": "head",
+      "worst_deg": 0.3919
+     },
+     "move_speed": {
+      "reason": "not a locomotion clip",
+      "status": "not_applicable"
+     },
+     "penetration_float": {
+      "floating_frames": [],
+      "frame": 18,
+      "lowest_m": 0.0095,
+      "status": "pass"
+     },
+     "structure": {
+      "errors": 0,
+      "first": [],
+      "status": "pass",
+      "validator": "2.0.0-dev.3.10",
+      "warnings": 0
+     },
+     "translation": {
+      "bones": [],
+      "status": "pass"
+     }
+    },
+    "limits": {
+     "adjacent_key_deg": 90.0,
+     "drift_m": 0.05,
+     "edge_lift_m": 0.005,
+     "float_m": 0.03,
+     "jerk_p95": 15215.99,
+     "jerk_source_ratio": 1.25,
+     "loop_duplicate_deg": 0.5,
+     "loop_exclusive_ratio": 2.0,
+     "loop_pelvis_m": 0.01,
+     "loop_rotation_deg": 3.0,
+     "penetration_m": 0.02,
+     "skate_ratio": 0.1,
+     "skate_speed_mps": 0.2,
+     "speed_agreement": 0.1,
+     "unit_quaternion_tol": 0.001
+    },
+    "validator": "2.0.0-dev.3.10"
+   },
+   "retarget_map_id": {
+    "file": "maps/ual_to_game_engine.json",
+    "sha256": "76900a7e0d49c3dc31491d2ef1c21a3ead54b2f03db20d1b8f50010e55da1145"
+   },
+   "root_mode": "in_place",
+   "root_track": {
+    "dx_m": 2.3e-05,
+    "dz_m": -9.7e-05,
+    "travel_m": 0.0001,
+    "yaw_deg": 0.0
+   },
+   "skeleton": {
+    "id": "mpfb2-game_engine",
+    "rig_sha256": "b324ddb4b707721c19630bfadb87c3e3b38eed3b6e4590bb3cead43ea918f799"
+   },
+   "source": {
+    "action": "Idle_Loop",
+    "file": "Unreal-Godot/UAL1_Standard.glb",
+    "kit": "quaternius-ual1",
+    "page": "https://quaternius.itch.io/universal-animation-library",
+    "title": "Universal Animation Library (Standard)",
+    "version": "v3.0"
+   },
+   "speed_method": "none"
+  },
+  "swim_idle_loop": {
+   "blend_in_s": 0.2,
+   "blend_out_s": 0.2,
+   "events": [],
+   "foot_lock": {
+    "frames_locked": 0,
+    "move_speed_mps": 0.0,
+    "ran": false
+   },
+   "fps": 30.0,
+   "frame_end": 100,
+   "frame_start": 0,
+   "licence": {
+    "credit_required": false,
+    "credit_text": "",
+    "spdx": "CC0-1.0",
+    "standalone_redistribution": true
+   },
+   "loop": true,
+   "loop_endpoint": "duplicated",
+   "move_speed_mps": 0.0,
+   "nominal_duration_s": 3.333333,
+   "one_shot": false,
+   "qa": {
+    "blender": "5.2.3",
+    "checks": {
+     "bones": {
+      "armature": true,
+      "missing": [],
+      "outside_armature": [],
+      "status": "pass"
+     },
+     "duration": {
+      "record_s": 3.333333,
+      "sampler_s": 3.333333,
+      "start_s": 0.0,
+      "status": "pass"
+     },
+     "events": {
+      "reason": "no events asked for",
+      "status": "not_applicable"
+     },
+     "foot_skate": {
+      "reason": "not a grounded clip",
+      "status": "not_applicable"
+     },
+     "hygiene": {
+      "count": 0,
+      "faults": [],
+      "status": "pass"
+     },
+     "in_place_drift": {
+      "frame": 67,
+      "max_m": 0.0,
+      "status": "pass"
+     },
+     "jerk": {
+      "limit": 2.13,
+      "p95": 1.51,
+      "source_p95": 1.71,
+      "status": "pass"
+     },
+     "licence": {
+      "reason": null,
+      "status": "pass"
+     },
+     "loop_closure": {
+      "loop_endpoint": "duplicated",
+      "pelvis_m": 0.0,
+      "status": "pass",
+      "worst_bone": "pinky_02_r",
+      "worst_deg": 0.0
+     },
+     "move_speed": {
+      "reason": "not a locomotion clip",
+      "status": "not_applicable"
+     },
+     "penetration_float": {
+      "reason": "not a grounded clip",
+      "status": "not_applicable"
+     },
+     "structure": {
+      "errors": 0,
+      "first": [],
+      "status": "pass",
+      "validator": "2.0.0-dev.3.10",
+      "warnings": 0
+     },
+     "translation": {
+      "bones": [],
+      "status": "pass"
+     }
+    },
+    "limits": {
+     "adjacent_key_deg": 90.0,
+     "drift_m": 0.05,
+     "edge_lift_m": 0.005,
+     "float_m": 0.03,
+     "jerk_p95": 15215.99,
+     "jerk_source_ratio": 1.25,
+     "loop_duplicate_deg": 0.5,
+     "loop_exclusive_ratio": 2.0,
+     "loop_pelvis_m": 0.01,
+     "loop_rotation_deg": 3.0,
+     "penetration_m": 0.02,
+     "skate_ratio": 0.1,
+     "skate_speed_mps": 0.2,
+     "speed_agreement": 0.1,
+     "unit_quaternion_tol": 0.001
+    },
+    "validator": "2.0.0-dev.3.10"
+   },
+   "retarget_map_id": {
+    "file": "maps/ual_to_game_engine.json",
+    "sha256": "76900a7e0d49c3dc31491d2ef1c21a3ead54b2f03db20d1b8f50010e55da1145"
+   },
+   "root_mode": "in_place",
+   "root_track": {
+    "dx_m": 0.0,
+    "dz_m": -0.0,
+    "travel_m": 0.0,
+    "yaw_deg": 0.0
+   },
+   "skeleton": {
+    "id": "mpfb2-game_engine",
+    "rig_sha256": "b324ddb4b707721c19630bfadb87c3e3b38eed3b6e4590bb3cead43ea918f799"
+   },
+   "source": {
+    "action": "Swim_Idle_Loop",
+    "file": "Unreal-Godot/UAL1_Standard.glb",
+    "kit": "quaternius-ual1",
+    "page": "https://quaternius.itch.io/universal-animation-library",
+    "title": "Universal Animation Library (Standard)",
+    "version": "v3.0"
+   },
+   "speed_method": "none"
+  },
+  "swim_loop": {
+   "blend_in_s": 0.2,
+   "blend_out_s": 0.2,
+   "cycle_s": 1.333333,
+   "events": [],
+   "foot_lock": {
+    "frames_locked": 0,
+    "move_speed_mps": 2.074356,
+    "ran": false
+   },
+   "fps": 30.0,
+   "frame_end": 40,
+   "frame_start": 0,
+   "licence": {
+    "credit_required": false,
+    "credit_text": "",
+    "spdx": "CC0-1.0",
+    "standalone_redistribution": true
+   },
+   "loop": true,
+   "loop_endpoint": "duplicated",
+   "move_speed_mps": 2.074356,
+   "nominal_duration_s": 1.333333,
+   "one_shot": false,
+   "qa": {
+    "blender": "5.2.3",
+    "checks": {
+     "bones": {
+      "armature": true,
+      "missing": [],
+      "outside_armature": [],
+      "status": "pass"
+     },
+     "duration": {
+      "record_s": 1.333333,
+      "sampler_s": 1.333333,
+      "start_s": 0.0,
+      "status": "pass"
+     },
+     "events": {
+      "reason": "no events asked for",
+      "status": "not_applicable"
+     },
+     "foot_skate": {
+      "reason": "not a grounded clip",
+      "status": "not_applicable"
+     },
+     "hygiene": {
+      "count": 0,
+      "faults": [],
+      "status": "pass"
+     },
+     "in_place_drift": {
+      "frame": 7,
+      "max_m": 0.0,
+      "status": "pass"
+     },
+     "jerk": {
+      "limit": 1712.06,
+      "p95": 1177.85,
+      "source_p95": 1369.65,
+      "status": "pass"
+     },
+     "licence": {
+      "reason": null,
+      "status": "pass"
+     },
+     "loop_closure": {
+      "loop_endpoint": "duplicated",
+      "pelvis_m": 0.0,
+      "status": "pass",
+      "worst_bone": "calf_l",
+      "worst_deg": 0.0
+     },
+     "move_speed": {
+      "reason": "the speed is the twin's root travel, and no stance feet measure it again",
+      "status": "not_applicable"
+     },
+     "penetration_float": {
+      "reason": "not a grounded clip",
+      "status": "not_applicable"
+     },
+     "structure": {
+      "errors": 0,
+      "first": [],
+      "status": "pass",
+      "validator": "2.0.0-dev.3.10",
+      "warnings": 0
+     },
+     "translation": {
+      "bones": [],
+      "status": "pass"
+     }
+    },
+    "limits": {
+     "adjacent_key_deg": 90.0,
+     "drift_m": 0.05,
+     "edge_lift_m": 0.005,
+     "float_m": 0.03,
+     "jerk_p95": 15215.99,
+     "jerk_source_ratio": 1.25,
+     "loop_duplicate_deg": 0.5,
+     "loop_exclusive_ratio": 2.0,
+     "loop_pelvis_m": 0.01,
+     "loop_rotation_deg": 3.0,
+     "penetration_m": 0.02,
+     "skate_ratio": 0.1,
+     "skate_speed_mps": 0.2,
+     "speed_agreement": 0.1,
+     "unit_quaternion_tol": 0.001
+    },
+    "validator": "2.0.0-dev.3.10"
+   },
+   "retarget_map_id": {
+    "file": "maps/ual_to_game_engine.json",
+    "sha256": "76900a7e0d49c3dc31491d2ef1c21a3ead54b2f03db20d1b8f50010e55da1145"
+   },
+   "root_mode": "in_place",
+   "root_track": {
+    "dx_m": 0.0,
+    "dz_m": -0.0,
+    "travel_m": 0.0,
+    "yaw_deg": 0.0
+   },
+   "root_travel_mps": 2.074356,
+   "skeleton": {
+    "id": "mpfb2-game_engine",
+    "rig_sha256": "b324ddb4b707721c19630bfadb87c3e3b38eed3b6e4590bb3cead43ea918f799"
+   },
+   "source": {
+    "action": "Swim_Fwd_Loop",
+    "file": "Unreal-Godot/UAL1_Standard.glb",
+    "kit": "quaternius-ual1",
+    "page": "https://quaternius.itch.io/universal-animation-library",
+    "title": "Universal Animation Library (Standard)",
+    "version": "v3.0"
+   },
+   "speed_method": "root_travel",
+   "stride_m": 2.765807
+  },
+  "walk_loop": {
+   "blend_in_s": 0.2,
+   "blend_out_s": 0.2,
+   "contacts": {
+    "l": [
+     [
+      2,
+      23
+     ]
+    ],
+    "r": [
+     [
+      0,
+      3
+     ],
+     [
+      22,
+      39
+     ]
+    ]
+   },
+   "cycle_s": 1.333333,
+   "events": [
+    {
+     "foot": "l",
+     "frame": 2,
+     "phase": 0.05,
+     "type": "foot_plant"
+    },
+    {
+     "foot": "r",
+     "frame": 4,
+     "phase": 0.1,
+     "type": "foot_lift"
+    },
+    {
+     "foot": "r",
+     "frame": 22,
+     "phase": 0.55,
+     "type": "foot_plant"
+    },
+    {
+     "foot": "l",
+     "frame": 24,
+     "phase": 0.6,
+     "type": "foot_lift"
+    }
+   ],
+   "foot_lock": {
+    "frames_locked": 47,
+    "move_speed_mps": 0.929884,
+    "ran": true
+   },
+   "fps": 30.0,
+   "frame_end": 40,
+   "frame_start": 0,
+   "licence": {
+    "credit_required": false,
+    "credit_text": "",
+    "spdx": "CC0-1.0",
+    "standalone_redistribution": true
+   },
+   "loop": true,
+   "loop_endpoint": "duplicated",
+   "move_speed_mps": 0.929884,
+   "nominal_duration_s": 1.333333,
+   "one_shot": false,
+   "qa": {
+    "blender": "5.2.3",
+    "checks": {
+     "bones": {
+      "armature": true,
+      "missing": [],
+      "outside_armature": [],
+      "status": "pass"
+     },
+     "duration": {
+      "record_s": 1.333333,
+      "sampler_s": 1.333333,
+      "start_s": 0.0,
+      "status": "pass"
+     },
+     "events": {
+      "count": 4,
+      "faults": [],
+      "status": "pass"
+     },
+     "foot_skate": {
+      "contact_frames": 44,
+      "edge_pairs_exempt": 0,
+      "faults": [],
+      "ratio": 0.0,
+      "status": "pass"
+     },
+     "hygiene": {
+      "count": 0,
+      "faults": [],
+      "status": "pass"
+     },
+     "in_place_drift": {
+      "frame": 32,
+      "max_m": 0.0,
+      "status": "pass"
+     },
+     "jerk": {
+      "limit": 158.05,
+      "p95": 112.01,
+      "source_p95": 126.44,
+      "status": "pass"
+     },
+     "licence": {
+      "reason": null,
+      "status": "pass"
+     },
+     "loop_closure": {
+      "loop_endpoint": "duplicated",
+      "pelvis_m": 0.0,
+      "status": "pass",
+      "worst_bone": "calf_r",
+      "worst_deg": 0.0
+     },
+     "move_speed": {
+      "declared_mps": 0.929884,
+      "speed_method": "root_travel",
+      "stance_mps": 0.927,
+      "status": "pass"
+     },
+     "penetration_float": {
+      "floating_frames": [],
+      "frame": 19,
+      "lowest_m": 0.0095,
+      "status": "pass"
+     },
+     "structure": {
+      "errors": 0,
+      "first": [],
+      "status": "pass",
+      "validator": "2.0.0-dev.3.10",
+      "warnings": 0
+     },
+     "translation": {
+      "bones": [],
+      "status": "pass"
+     }
+    },
+    "limits": {
+     "adjacent_key_deg": 90.0,
+     "drift_m": 0.05,
+     "edge_lift_m": 0.005,
+     "float_m": 0.03,
+     "jerk_p95": 15215.99,
+     "jerk_source_ratio": 1.25,
+     "loop_duplicate_deg": 0.5,
+     "loop_exclusive_ratio": 2.0,
+     "loop_pelvis_m": 0.01,
+     "loop_rotation_deg": 3.0,
+     "penetration_m": 0.02,
+     "skate_ratio": 0.1,
+     "skate_speed_mps": 0.2,
+     "speed_agreement": 0.1,
+     "unit_quaternion_tol": 0.001
+    },
+    "validator": "2.0.0-dev.3.10"
+   },
+   "retarget_map_id": {
+    "file": "maps/ual_to_game_engine.json",
+    "sha256": "76900a7e0d49c3dc31491d2ef1c21a3ead54b2f03db20d1b8f50010e55da1145"
+   },
+   "root_mode": "in_place",
+   "root_track": {
+    "dx_m": 0.0,
+    "dz_m": -0.0,
+    "travel_m": 0.0,
+    "yaw_deg": 0.0
+   },
+   "root_travel_mps": 0.929884,
+   "skeleton": {
+    "id": "mpfb2-game_engine",
+    "rig_sha256": "b324ddb4b707721c19630bfadb87c3e3b38eed3b6e4590bb3cead43ea918f799"
+   },
+   "source": {
+    "action": "Walk_Loop",
+    "file": "Unreal-Godot/UAL1_Standard.glb",
+    "kit": "quaternius-ual1",
+    "page": "https://quaternius.itch.io/universal-animation-library",
+    "title": "Universal Animation Library (Standard)",
+    "version": "v3.0"
+   },
+   "speed_method": "root_travel",
+   "stance_mps": 0.926985,
+   "steps_per_cycle": 2,
+   "stride_m": 1.239845
+  }
+ },
+ "id": "pack12",
+ "license_record": {
+  "commercial_in_game": true,
+  "source": {
+   "kind": "mixed",
+   "note": "kits: asset-harness-keyed, quaternius-ual1, quaternius-ual2"
+  },
+  "standalone_redistributable": true,
+  "status": "clean",
+  "text": "Each clip carries its own licence and credit text."
+ },
+ "provenance": {
+  "generator_script": "clipset.py",
+  "source_of_truth": "manual-import"
+ },
+ "schema_version": 4,
+ "skeleton": {
+  "armature": "Human.rig",
+  "frame": "armature at the identity; ground at Root's tail",
+  "id": "mpfb2-game_engine",
+  "rig_sha256": "b324ddb4b707721c19630bfadb87c3e3b38eed3b6e4590bb3cead43ea918f799"
+ }
+}

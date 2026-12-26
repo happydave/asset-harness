@@ -27,6 +27,7 @@ be redistributed on its own (CC0 or ours); otherwise they go to `/srv/3rd/quater
 | `blender -b --python blender/inspect_source.py -- --source KIT.glb --out F.json` | a kit's bones, rest pose and actions, for writing its bone map |
 | `python3 clipset.py sets/SET.json` | build a set: licence gate, Blender on `ai2` (5.2.3, under a reeve reservation), measure, check, assemble |
 | `python3 clipset.py sets/SET.json --assemble DIR` | measure, check and assemble clip glbs already in `DIR` |
+| `python3 clipset.py sets/SET.json --entry DIR` | write the catalog entry of a set already built in `DIR` |
 | `python3 checks.py CLIP.glb --spec SPEC.json` | every check on one clip |
 | `python3 sheet.py CLIP.glb OUT.png` | a contact sheet (front and side, six frames) to look at |
 
@@ -38,9 +39,12 @@ or locomotion, the events to derive, and the set's jerk limit.
 
 - `<set>.glb`: every clip's animation on `Human.rig` (no mesh), in the set's order. The armature node
   keeps the name `Human.rig`, since Bevy shares clips by node path.
-- `<set>_clips.json`: the clip records, each the same object as its animation's `extras`: schema 3's
-  `clip` fields plus `source`, `licence`, `skeleton`, `retarget_map_id`, `root_mode`, `root_track`,
-  move speed and how it was measured, `contacts`, `events`, blends, `loop_endpoint`, `foot_lock` and `qa`.
+- `<set>_clips.json`: the clip records, each the same object as its animation's `extras`: the `clip` of
+  the contracts schema ([`../../contracts/`](../../contracts/)), with its source, licence, skeleton, root
+  handling, move speed and how it was measured, contacts, events and checks.
+- `<set>_entry.json`: the set's `clip-set` catalog entry, holding the same records. Its licence allows
+  redistribution on its own only when every clip's does. The credits list can be made from it alone
+  (`contracts_rules.credits`).
 - `<set>_pack.json`: the sandbox-classic-pack client's `sequences` (index, id, duration, move speed).
 - `CREDITS.md`: generated from the records.
 
@@ -58,7 +62,7 @@ export carries no translation or scale channel on any other bone.
 
 glTF-Validator (the binary vendored under `../prototypes/vrm_gate/vendor/`), hygiene, duration, translation,
 bones, loop closure, in-place drift, move speed, foot skate, penetration and float, jerk, events and
-licence; the set command also validates each record against schema 3's `clip`. A check that does not apply
+licence; the set command also validates each record against the contracts schema's `clip`. A check that does not apply
 says so and is never a pass. Jerk is held to the source: a retargeted clip's 95th percentile may be at most
 1.25 times its source action's, and a keyed clip's the set's limit (by default, the jerkiest library source in
 the set). Move speed is checked only against a measurement that did not produce it. Thresholds are in

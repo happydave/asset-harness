@@ -1,9 +1,10 @@
 """Build a clip set from its specification: refuse unrecorded licences, retarget or bake each clip in
 Blender on `ai2`, measure and check every clip, and only when all pass write the set glb, the set
-sidecar, the pack sidecar and the credits list.
+sidecar, the pack sidecar, the credits list and the catalog entry.
 
     python3 clipset.py sets/SET.json [--out DIR] [--host ai2] [--keep-remote]
     python3 clipset.py sets/SET.json --assemble DIR   # check and assemble clip glbs already built in DIR
+    python3 clipset.py sets/SET.json --entry DIR      # write the catalog entry of a set already built in DIR
 
 Blender runs as `~/blender-5.2/blender` on the host, from a temporary folder removed on exit; a run fails
 on a non-zero exit, a `Traceback` in its log, or a missing done marker.
@@ -196,16 +197,42 @@ def measure(clip_path, c, kits, report, twin_report):
     return rec
 
 
-def contract_errors(record):
-    """Schema 3's `clip` definition against the record (it admits the extra fields)."""
+def contract_errors(record, definition="clip"):
+    """The errors of `record` against a definition of the contracts schema and, for a catalog entry,
+    against the cross-field rules."""
     sys.path.insert(0, str(CONTRACTS))
     try:
+        import contracts_rules
         import contracts_validator
     finally:
         sys.path.remove(str(CONTRACTS))
-    with open(CONTRACTS / "contracts-3.schema.json") as fh:
+    with open(CONTRACTS / "contracts-4.schema.json") as fh:
         schema = json.load(fh)
-    return contracts_validator.validate_ref(schema, "#/definitions/clip", record)
+    return (contracts_validator.validate_ref(schema, f"#/definitions/{definition}", record)
+            or contracts_rules.check(record))
+
+
+def entry_text(sidecar):
+    """The set's catalog entry as written to disk; refused when a licence or the contract does not allow it."""
+    try:
+        entry = records.set_entry(sidecar)
+    except ValueError as e:
+        raise Refused(str(e))
+    errors = contract_errors(entry, "sidecarManifest")
+    if errors:
+        raise Refused("the catalog entry breaks the contract: " + "; ".join(errors[:5]))
+    return json.dumps(entry, indent=1, sort_keys=True) + "\n"
+
+
+def write_entry(name, folder):
+    """Write the catalog entry of a set already built in `folder`."""
+    folder = Path(folder)
+    for f in (f"{name}.glb", f"{name}_clips.json"):
+        if not (folder / f).is_file():
+            raise Refused(f"{folder / f} is missing")
+    text = entry_text(json.loads((folder / f"{name}_clips.json").read_text()))
+    (folder / f"{name}_entry.json").write_text(text)
+    print(f"wrote {folder / f'{name}_entry.json'}")
 
 
 def rewrite_extras(path, record):
@@ -346,9 +373,11 @@ def finish(spec, work, kits, out_dir=None):
     (staged / f"{spec['name']}_clips.json").write_text(json.dumps(sidecar, indent=1, sort_keys=True) + "\n")
     (staged / f"{spec['name']}_pack.json").write_text(json.dumps(pack_sidecar(spec, clip_records), indent=1) + "\n")
     (staged / "CREDITS.md").write_text(records.credits_markdown(spec["name"], clip_records))
+    (staged / f"{spec['name']}_entry.json").write_text(entry_text(sidecar))
     # every output exists and passed before any of them reaches the destination
     dest.mkdir(parents=True, exist_ok=True)
-    for f in (set_glb.name, f"{spec['name']}_clips.json", f"{spec['name']}_pack.json", "CREDITS.md"):
+    for f in (set_glb.name, f"{spec['name']}_clips.json", f"{spec['name']}_pack.json", "CREDITS.md",
+              f"{spec['name']}_entry.json"):
         shutil.copyfile(staged / f, dest / f)
     print(f"set {spec['name']}: {len(clip_records)} clips passed; written to {dest}")
     return dest
@@ -364,6 +393,9 @@ def main(argv):
            for i in range(1, len(argv)) if argv[i].startswith("--")}
     try:
         licence_gate(spec, kits)
+        if "entry" in opt:
+            write_entry(spec["name"], opt["entry"])
+            return 0
         if "assemble" in opt:
             work = Path(opt["assemble"])
         else:

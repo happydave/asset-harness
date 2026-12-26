@@ -111,8 +111,8 @@
     },
     "scale": 1
   },
-  "schema_version": 3,
-  "id": "dwa-station",
+  "schema_version": 4,
+  "id": "dwa-station-birefnet",
   "class": "sprite-atlas",
   "license_record": {
     "status": "conditional",

@@ -1,7 +1,10 @@
 """The set command's stages that run on `ai`: the licence gate, measuring and checking, refusing a set,
 assembling, the outputs predicate's routing, the pack sidecar and the contract. Clip glbs come from
 fixtures.py, standing in for Blender's output."""
+import contextlib
+import io
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -76,6 +79,9 @@ class SetCommand(unittest.TestCase):
         self.assertAlmostEqual(pack["sequences"][1]["move_speed"], 0.4 / 1.2, places=3)
         self.assertEqual([s["duration"] for s in pack["sequences"]], [1000, 2000])
         self.assertIn("`run_loop`, `walk_loop`", (out / "CREDITS.md").read_text())
+        entry_doc = json.loads((out / "t_entry.json").read_text())
+        self.assertEqual((entry_doc["class"], entry_doc["asset"]), ("clip-set", "t.glb"))
+        self.assertEqual(entry_doc["clips"], side["clips"])
 
     def test_one_failing_clip_refuses_the_set_and_writes_nothing(self):
         def drift(ch):
@@ -122,6 +128,13 @@ class SetCommand(unittest.TestCase):
             with self.assertRaises(clipset.Refused) as cm:
                 clipset.finish(self.spec, self.work, self.kits, self.dir / "out")
         self.assertIn("contract", str(cm.exception))
+
+    def test_an_entry_that_breaks_the_contract_reaches_no_destination(self):
+        real = records.set_entry
+        with mock.patch.object(records, "set_entry", lambda side: dict(real(side), id="Not A Slug")):
+            with self.assertRaisesRegex(clipset.Refused, "breaks the contract"):
+                clipset.finish(self.spec, self.work, self.kits, self.dir / "out")
+        self.assertFalse((self.dir / "out").exists())
 
     def test_an_explicit_folder_in_the_repository_obeys_the_outputs_predicate(self):
         repo = self.dir / "repo"
@@ -170,6 +183,53 @@ class SetCommand(unittest.TestCase):
         fixtures.build(other, fixtures.walk_channels(), name="x", extra_nodes=["stray"])
         with self.assertRaises(clipset.Refused):
             clipset.assemble([self.work / "walk_loop.glb", other], self.dir / "set.glb")
+
+
+class CatalogEntry(unittest.TestCase):
+    PACK = clipset.REPO_OUT / "pack12"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        for f in ("pack12.glb", "pack12_clips.json"):
+            shutil.copy(self.PACK / f, self.dir)
+
+    def side(self, edit):
+        path = self.dir / "pack12_clips.json"
+        doc = json.loads(path.read_text())
+        edit(doc)
+        path.write_text(json.dumps(doc))
+
+    def run_entry(self):
+        err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            code = clipset.main([str(clipset.HERE / "sets" / "pack12.json"), "--entry", str(self.dir)])
+        return code, err.getvalue()
+
+    def test_the_command_writes_the_committed_entry_without_blender(self):
+        with mock.patch.object(clipset, "run_blender", side_effect=AssertionError("Blender ran")):
+            self.assertEqual(self.run_entry(), (0, ""))
+        self.assertEqual((self.dir / "pack12_entry.json").read_bytes(), (self.PACK / "pack12_entry.json").read_bytes())
+
+    def test_the_entry_alone_gives_the_committed_credits_and_clips(self):
+        entry_doc = json.loads((self.PACK / "pack12_entry.json").read_text())
+        self.assertEqual(records.credits_markdown(entry_doc["id"], entry_doc["clips"]).encode(),
+                         (self.PACK / "CREDITS.md").read_bytes())
+        self.assertEqual(entry_doc["clips"], json.loads((self.PACK / "pack12_clips.json").read_text())["clips"])
+
+    def test_an_unaccepted_licence_is_refused(self):
+        self.side(lambda d: d["clips"]["jump"]["licence"].update(spdx="CC-BY-NC-4.0"))
+        code, err = self.run_entry()
+        self.assertEqual(code, 1)
+        self.assertIn("licence not accepted for jump (CC-BY-NC-4.0)", err)
+        self.assertFalse((self.dir / "pack12_entry.json").exists())
+
+    def test_a_missing_glb_is_refused(self):
+        (self.dir / "pack12.glb").unlink()
+        code, err = self.run_entry()
+        self.assertEqual(code, 1)
+        self.assertIn("pack12.glb is missing", err)
 
 
 if __name__ == "__main__":

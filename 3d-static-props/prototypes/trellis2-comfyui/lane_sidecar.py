@@ -171,7 +171,7 @@ def build(glb: Path, graph: dict, models: Path, checkout: Path, table: dict, cus
 def schema_errors(record: dict, contracts: Path) -> list:
     sys.path.insert(0, str(contracts))
     import contracts_validator  # noqa: PLC0415 — vendored, stdlib-only
-    schema = json.loads((contracts / "contracts-3.schema.json").read_text())
+    schema = json.loads((contracts / "contracts-4.schema.json").read_text())
     return (contracts_validator.validate_ref(schema, "#/definitions/licenseRecord", record["license_record"])
             + contracts_validator.validate_ref(schema, "#/definitions/provenance", record["provenance"]))
 

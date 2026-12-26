@@ -1,9 +1,9 @@
 {
-  "contracts_version": "0.3.0",
-  "schema_version": 3,
+  "contracts_version": "0.4.0",
+  "schema_version": 4,
   "files": {
-    "contracts-3.schema.json": "sha256:710f44b7841ebb45bf766fab4206d4b3221332d414816b2f28cf887a5afd63be",
-    "contracts_validator.py": "sha256:cdbe7b89ac7342a7525720ada998a8691e097a33d39ba3c0bf2dc3f2ff0c7135",
-    "contracts_rules.py": "sha256:889ec5c5a3448d293415cb5aad2fbbd969de8d3dd34f4b3c98d9dde1481d10a6"
+    "contracts-4.schema.json": "sha256:bbc452df127a93d7558627cb74026ed270f248cf4d599094ff7690393462c564",
+    "contracts_validator.py": "sha256:515b7e9e3751880e9cc9d674d5c5cd9b1351cbd3ba4aac74ba3ac4a3c4356406",
+    "contracts_rules.py": "sha256:bfad16d47638cbff130e2ece7fdf02effc1672cb22f2ea9111becf5ec19b58a0"
   }
 }

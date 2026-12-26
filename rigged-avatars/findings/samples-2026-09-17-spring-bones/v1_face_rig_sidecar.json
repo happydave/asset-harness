@@ -1,5 +1,5 @@
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "id": "v1-face-rig",
   "class": "rigged-avatar",
   "frame": "authored Z-up; exported +Y up, metres; VRM 1.0 faces +Z",

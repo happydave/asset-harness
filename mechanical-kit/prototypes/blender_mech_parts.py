@@ -969,7 +969,7 @@ def main():
     if kit.MOUNTS_FILE:
         kit.MOUNTS.update(kit.load_mounts(kit.MOUNTS_FILE))
     manifest = {
-        "schema_version": 3, "id": "mech-parts", "class": "mechanical-part-collection",
+        "schema_version": 4, "id": "mech-parts", "class": "mechanical-part-collection",
         "frame": "+Y up, +Z forward, +X the frame's left; metres; glTF Y-up", "cell_size": 1.0, "textured": False,
         "surfaces": "material names are Dust and Steel's surfaces; the game colours them",
         "license_record": {"status": "clean", "commercial_in_game": True, "standalone_redistributable": True,

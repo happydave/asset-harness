@@ -82,21 +82,25 @@ Legend: ⚪ not started · 🟡 in progress · 🟢 repeatable harness exists
 
 ## Manifest validation (contracts gate)
 
-Sidecar manifests conform to the **Asset Studio contracts schema** (`schema_version 3`).
+Sidecar manifests conform to the **Asset Studio contracts schema** (`schema_version 4`).
 The schema + a dependency-free validator are **vendored** at [`contracts/`](contracts/)
 with a `PIN` recording the pinned contracts version and per-file hashes; the source of
 truth lives in the asset-studio repo (`packages/contracts/`).
 
-Sixteen committed sidecars are gated, across five entry classes: `rigged-avatar` (the three
+Twenty-seven committed sidecars are gated, across seven entry classes: `rigged-avatar` (the three
 rigid avatars, and the stylized-v1 VRM's sidecar under `rigged-avatars/findings/`, whose
 humanoid / expressions / presets / springs blocks are also held to the vendored cross-field rules
-in `contracts/contracts_rules.py` — what the schema alone cannot state), `mechanical-part-collection` (the rover parts kit), `sprite-atlas` (the six committed
-2D atlases — the catalog keys sit *beside* the `frames`/`meta` blocks Phaser loads, which are
+in `contracts/contracts_rules.py` — what the schema alone cannot state), `mechanical-part-collection` (the rover parts kit and the creator parts), `sprite-atlas` (the six
+2D atlases, and the six older sheets they replace, whose ids end in `-birefnet` and which are not
+cleared to ship — the catalog keys sit *beside* the `frames`/`meta` blocks Phaser loads, which are
 untouched), `material-set` (the two PBR sample sets), and `audio-collection` (the three audio
 sample sets, whose manifests are authored by
 [`audio/prototypes/write_audio_manifests.py`](audio/prototypes/write_audio_manifests.py) —
 it folds the generators' own `SFX[]`/`TRACKS[]` parameters together with what `ffprobe` measures
-from the shipped `.ogg` files).
+from the shipped `.ogg` files), `static-prop` (three generated props, written by
+[`3d-static-props/stage/write_prop_entry.py`](3d-static-props/stage/write_prop_entry.py) and not
+cleared to ship), and `clip-set` (the clip set `pack12`, written by
+[`rigged-avatars/clips/clipset.py`](rigged-avatars/clips/clipset.py)).
 
 **Gate (run before committing any change that touches a manifest or `contracts/`):**
 

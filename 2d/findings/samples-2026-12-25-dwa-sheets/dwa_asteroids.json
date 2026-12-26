@@ -111,7 +111,7 @@
     },
     "scale": 1
   },
-  "schema_version": 3,
+  "schema_version": 4,
   "id": "dwa-asteroids",
   "class": "sprite-atlas",
   "license_record": {

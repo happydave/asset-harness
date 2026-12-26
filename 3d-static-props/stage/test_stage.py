@@ -235,6 +235,7 @@ check("a file inside the output folder is removable", STAGE.removable(os.path.jo
 check("the output folder itself is not", not STAGE.removable(outdir, outdir))
 check("`../x` beside it is not", not STAGE.removable(os.path.join(outdir, "..", "x"), outdir))
 check("an absolute path elsewhere is not", not STAGE.removable("/etc/passwd", outdir))
+check("a re-run removes the stem's catalog entry", "x.entry.json" in STAGE.stem_outputs("x"))
 check("a sibling sharing its name's prefix is not", not STAGE.removable(outdir + "-other/f", outdir))
 
 print("an empty rebuild's step")

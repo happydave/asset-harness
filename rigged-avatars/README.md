@@ -248,7 +248,7 @@ The **failure-transform** is a reusable mechanic: two clean assets (avatar + bur
   - [`vrm_export.py`](prototypes/vrm_export.py) — the shared VRM 1.0 + 0.x exporter (humanoid map, meta,
     spring bones, expression binds, bone gaze, scene purge). Extended by each work item, never forked.
   - [`write_avatar_sidecar.py`](prototypes/write_avatar_sidecar.py) — writes the contracts
-    `rigged-avatar` sidecar (`<name>_sidecar.json`, schema_version 3) for an exported VRM from its
+    `rigged-avatar` sidecar (`<name>_sidecar.json`, schema_version 4) for an exported VRM from its
     `_evidence.json`, `_manifest.json` and the `arkit52` tables: humanoid map, expressions with the
     authored/stub split, preset composition, gaze, spring bones, the three artifacts. Refuses without
     the evidence. `vrm_gate.py` checks a sidecar beside the file against the file; the harness gate

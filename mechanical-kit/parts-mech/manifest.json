@@ -1,5 +1,5 @@
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "id": "mech-parts",
   "class": "mechanical-part-collection",
   "frame": "+Y up, +Z forward, +X the frame's left; metres; glTF Y-up",

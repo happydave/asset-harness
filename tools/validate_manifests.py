@@ -10,10 +10,11 @@ sidecar manifest or contracts/. It performs two checks and exits nonzero on any 
    Drift means the vendored copy was edited by hand or a contracts update was applied
    without re-vendoring; fix by re-running asset-studio's vendor_to_harness.py.
 2. Schema validation — each known sidecar manifest validates against
-   #/definitions/sidecarManifest of the vendored contracts schema. Five classes are covered:
-   rigged-avatar, mechanical-part-collection, sprite-atlas, material-set, audio-collection.
-3. Cross-field rules — every rigged-avatar entry also passes the vendored contracts_rules
-   (humanoid/expressions/presets/springs against the rig; WI 1368), which the schema cannot state.
+   #/definitions/sidecarManifest of the vendored contracts schema. Seven classes are covered:
+   rigged-avatar, mechanical-part-collection, sprite-atlas, material-set, audio-collection,
+   static-prop, clip-set.
+3. Cross-field rules — every entry also passes the vendored contracts_rules, which state what the
+   schema cannot (contracts/contracts_rules.py lists them and the classes each judges).
 
 The contracts source of truth lives in the asset-studio repo
 (packages/contracts/); this directory is a pinned vendored copy.
@@ -57,6 +58,12 @@ MANIFESTS = [
     "audio/findings/samples-2026-06-24-music/audio_manifest.json",
     # the VRM avatar sidecar (schema v3, WI 1368) — written by rigged-avatars/prototypes/write_avatar_sidecar.py
     "rigged-avatars/findings/samples-2026-09-17-spring-bones/v1_face_rig_sidecar.json",
+    # static props (schema v4, WI 2094) — written by 3d-static-props/stage/write_prop_entry.py
+    "3d-static-props/findings/samples-2026-10-03-game-asset-stage-second-pass/2120_rug/rug.entry.json",
+    "3d-static-props/findings/samples-2026-10-03-game-asset-stage-second-pass/2120_barrel/barrel.entry.json",
+    "3d-static-props/findings/samples-2026-10-03-game-asset-stage-second-pass/2120_chair/chair.entry.json",
+    # clip sets (schema v4, WI 2795) — written by rigged-avatars/clips/clipset.py
+    "rigged-avatars/clips/out/pack12/pack12_entry.json",
 ]
 
 
@@ -79,7 +86,7 @@ def check_manifests():
     import contracts_rules  # vendored, stdlib-only
     import contracts_validator  # vendored, stdlib-only
 
-    schema = json.loads((CONTRACTS / "contracts-3.schema.json").read_text())
+    schema = json.loads((CONTRACTS / "contracts-4.schema.json").read_text())
     failures = []
     for rel in MANIFESTS:
         path = ROOT / rel

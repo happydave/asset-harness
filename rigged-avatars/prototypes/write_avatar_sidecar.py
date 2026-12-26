@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write a contracts schema_version 3 `rigged-avatar` sidecar for an exported avatar.
+"""Write a contracts schema_version 4 `rigged-avatar` sidecar for an exported avatar.
 
     python3 write_avatar_sidecar.py NAME_DIR/NAME.vrm [--id ID]
 
@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import arkit52  # noqa: E402
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 # vrm_export.HUMANOID_19_EYES as the VRM 1.0 file spells the slots (camelCase); copied, because
 # vrm_export imports bpy at module level. Change both together.
