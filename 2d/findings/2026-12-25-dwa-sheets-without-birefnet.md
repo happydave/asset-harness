@@ -11,8 +11,9 @@ again with no model in the cut-out (WI 3667). Each sprite is cut from its origin
 
 ## Route
 
-- **The renders are clean.** The generators saved each picture straight from the decoder, before BiRefNet read it. The 22 that shipped are in [`sources/`](samples-2026-12-25-dwa-sheets/sources/sources.json) as lossless WebP. Each was found by
-  comparing every saved cut-out with the game's frames, not by its number: the folder also holds rolls that never shipped.
+- **The renders are clean.** The generators saved each picture straight from the decoder, before BiRefNet read it.
+  The 22 that shipped are in [`sources/`](samples-2026-12-25-dwa-sheets/sources/sources.json) as lossless WebP. Each was found
+  by comparing every saved cut-out with the game's frames, not by its number: the folder also holds rolls that never shipped.
 - **The cut is arithmetic.** [`plain.py`](../cliptools/plain.py) cuts a subject off light, plain ground.
   [`recut_dwa_sheets.py`](../prototypes/recut_dwa_sheets.py) reads the 22 renders, checks each against its listed hash, and writes
   the sheets.
