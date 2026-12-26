@@ -156,7 +156,8 @@ game-lane `.glb` kept (VRMs drop clips by convention). The reusable exporter is
 [`prototypes/vrm_export.py`](prototypes/vrm_export.py); [findings](findings/2026-07-14-corn-vrm.md).
 Needs Blender 4.2+ with the saturday06 VRM add-on (on ai2: `~/blender-4.2/blender`, WI 933; as user `notdave` since WI 1524). [visual/manual]
 three-vrm browser load pending. This is the VTuber ladder's walking skeleton — it de-risks the export chain
-before the WI 926 skinned + shape-key kill-shot.
+before the WI 926 skinned + shape-key kill-shot. **Until 2026-12-26 these files faced backwards** (WI 3703): corn is now
+built facing Blender -Y, glTF +Z, and [`prototypes/avatar_facing.py`](prototypes/avatar_facing.py) checks it.
 
 **Realistic-head ARKit-morph spike (WI 938, 2026-07-15) — works:** de-risks WI 930's head fork on the
 MPFB2 CC0 head. [`blender_realistic_head_spike.py`](prototypes/blender_realistic_head_spike.py) generates the
@@ -218,8 +219,8 @@ path (no AI, cleanest license):
   idle/walk. Ties to Sounding WI 561.
 - **B — Stylized humanoid (Kerbal-tier)** with a **failure-state transform** (WI 885, **works**):
   a corn-cob person that **pops into popcorn** — the live rigged avatar + a `popcorn_burst` asset
-  linked by metadata; the engine swaps one for the other on the failure event. Reuses the A rig
-  verbatim. Other concepts (badger, tuber→mash, mushroom→spores, …) are new geometry on the same
+  linked by metadata; the engine swaps one for the other on the failure event. Reuses the A rig,
+  turned to face the other way. Other concepts (badger, tuber→mash, mushroom→spores, …) are new geometry on the same
   pipeline.
 
 The **failure-transform** is a reusable mechanic: two clean assets (avatar + burst) linked by a
@@ -259,10 +260,13 @@ The **failure-transform** is a reusable mechanic: two clean assets (avatar + bur
     armature + rigid bone-parent + idle/walk + glTF export).
   - [`blender_corn.py`](prototypes/blender_corn.py) — Prototype B generator (corn-person + popcorn
     burst; reuses the A rig).
+  - [`avatar_facing.py`](prototypes/avatar_facing.py) — does the corn person's face, toes, left side and walk agree
+    with the front its format asks for? Pure Python, on `.vrm` or `.glb`; tests in
+    [`test_avatar_facing.py`](prototypes/test_avatar_facing.py).
   - [`bake_glb_extras.py`](prototypes/bake_glb_extras.py) — pure-python: bakes per-clip + root
     `extras` into a glb from its manifest (`--name`, `--merge <clip>`).
   - [`render_clip.py`](prototypes/render_clip.py) / [`render_robot_preview.py`](prototypes/render_robot_preview.py)
-    — glb round-trip preview renders.
+    — glb round-trip preview renders. `render_clip.py` films from Blender +Y; `--front-minus-y` films from corn's side.
   - `out/` — `robot.glb`, `corn.glb`, `popcorn_burst.glb` (+ debug gltf + manifests + contact-sheets).
 - [`clips/`](clips/README.md) — the clip-set pipeline (WI 2794): licence records, the retarget, keyed
   tables, the checks and the set command.

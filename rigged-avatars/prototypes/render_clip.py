@@ -6,6 +6,7 @@
 
 Auto-frames the imported mesh bbox, so it works for a standing character or a low burst pile.
 If --clip is omitted (or not found), renders the current/first animation. Validates the round-trip.
+The camera stands at Blender +Y, the robot's front. `--front-minus-y` moves it to -Y, the front of corn and of any VRM 1.0.
 """
 import bpy, sys, math
 from pathlib import Path
@@ -54,6 +55,8 @@ if PORTRAIT:                                    # zoom to the head, look more he
     camdir, distf = Vector((0.35, 1.0, 0.12)), 1.9
 else:
     camdir, distf = Vector((0.9, 1.3, 0.55)), 2.0
+if "--front-minus-y" in argv:
+    camdir.y = -camdir.y
 
 # ground, camera (front-3/4), sun, world
 bpy.ops.mesh.primitive_plane_add(size=40, location=(0, 0, mn.z))
@@ -80,7 +83,8 @@ world.node_tree.nodes["Background"].inputs[1].default_value = 0.7
 bpy.context.scene.world = world
 
 sc = bpy.context.scene
-sc.render.engine = 'BLENDER_EEVEE'
+engines = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items]
+sc.render.engine = 'BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in engines else 'BLENDER_EEVEE'   # its name in 4.2
 sc.render.resolution_x = sc.render.resolution_y = 640
 sc.render.film_transparent = False
 for i, f in enumerate(FRAMES):

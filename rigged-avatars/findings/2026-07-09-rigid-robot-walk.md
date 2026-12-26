@@ -114,7 +114,12 @@ Two consumers, one source of truth (`clip_meta()` in the generator → `robot_ma
     knee — the foot kicked *forward* on the bend). Fixed by negating the `shin` `rot_x`. **Rigging
     lesson:** for a *downward-pointing* limb bone, `+rot_x` swings the tail (foot) **forward** →
     reverse knee; `−rot_x` tucks the calf **backward** → human knee. Same fix applied to the
-    corn-person (WI 885).
+    corn-person (WI 885). The signs are for a body facing Blender +Y; corn has faced -Y since 2026-12-26, with its turns the other
+    way.
+  - **Its face is on the wrong side for its skeleton** (measured 2026-12-26, not corrected). The eyes are at glTF z = -0.13 with
+    the left limbs at +X, the left of a body facing +Z. Its own `walk` agrees with its face. Before it walks under a shared clip or
+    becomes a VRM, build it facing the other way as
+    [corn now is](2026-07-14-corn-vrm.md#which-way-it-faces-corrected-2026-12-26-wi-3703); a half turn would swap left and right.
   - First pass had near-black limbs (poor legibility) → lightened the limb material; second pass reads
     clearly.
 

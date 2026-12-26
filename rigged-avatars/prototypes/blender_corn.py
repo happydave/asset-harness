@@ -6,7 +6,7 @@ failure-state asset. Blender headless on `ai2`, no AI in the loop:
 
 Builds two linked assets (the discovery's "failure transform = a swap, not a deform"):
   corn.glb          — rigged Kerbal-tier corn person (armature + rigid bone-parented parts + idle/walk).
-                      Reuses the Prototype-A rig + walk keys verbatim (the rig generalizes).
+                      Reuses the Prototype-A rig + walk keys, turned to corn's own front (FRONT_Y).
   popcorn_burst.glb — the failure state: a seeded scatter of popcorn puffs with a one-shot `pop` clip
                       (object-animated, exported via glTF SCENE mode). The engine despawns the avatar
                       and spawns this on a catastrophic-failure event.
@@ -27,6 +27,11 @@ HEADS = argv[argv.index("--heads") + 1].split(",") if "--heads" in argv else Non
 # `--vrm` also emits corn.vrm (1.0) + corn.vrm0.vrm (0.x) via the saturday06 VRM add-on (WI 925).
 # Requires a Blender 4.2+ with that add-on (on ai2: ~/blender-4.2/blender). Adds a husk-tuft spring chain.
 VRM = "--vrm" in argv
+
+# Which way corn faces along Y. The rig has its `.L` bones at +X, which is the left of a body facing -Y, and -Y
+# exports as glTF +Z, the front VRM 1.0 asks for. Turning a corn built at +Y half round would swap left and right.
+# `--negative-control old-facing` builds it at +Y, to see avatar_facing.py fail.
+FRONT_Y = -1.0
 
 # ---- shared helpers (same idioms as blender_robot.py) ----------------------
 def mat(name, rgb, metallic, rough):
@@ -120,6 +125,11 @@ def corn_bone_defs():
         ]
     return B
 
+def corn_rig_defs():
+    """Corn's own bones: corn_bone_defs() with the toes at corn's front. The shared list keeps its toes at +Y,
+    because the stylized head's frozen rig is built from it."""
+    return [(name, head, (tail[0], FRONT_Y * tail[1], tail[2]), parent) for name, head, tail, parent in corn_bone_defs()]
+
 def build_armature(defs, obj_name):
     ad = bpy.data.armatures.new(obj_name + "_arm")
     arm = bpy.data.objects.new(obj_name, ad)
@@ -146,9 +156,9 @@ def build_cob(m_yellow):
 # ---- head variants (all parented to the "head" bone; all carry a face) -----
 def add_face(objs, eye, ez, ey=0.15, r=0.030, sw=0.055):
     def eyeball(x):
-        o = lowsphere(r, (x, ey, ez + 0.03)); o.name = "eye"; assign(o, eye); return o
+        o = lowsphere(r, (x, FRONT_Y * ey, ez + 0.03)); o.name = "eye"; assign(o, eye); return o
     objs += [eyeball(0.062), eyeball(-0.062),
-             box("smile", sw, 0.01, 0.0125, (0, ey + 0.005, ez - 0.07), eye)]
+             box("smile", sw, 0.01, 0.0125, (0, FRONT_Y * (ey + 0.005), ez - 0.07), eye)]
 
 def build_head(variant, yellow, husk, cream, eye):
     """Return a list of head-part objects for `variant`. Head bone spans z 1.00..1.30."""
@@ -160,11 +170,11 @@ def build_head(variant, yellow, husk, cream, eye):
     elif variant == "human":                        # taller oval + nose + brown hair
         h = lowsphere(0.155, (0, 0, 1.15)); h.name = "head_human"; h.scale = (0.92, 1.0, 1.16)
         bpy.ops.object.transform_apply(scale=True); assign(h, cream); objs.append(h)
-        nose = lowsphere(0.028, (0, 0.155, 1.13)); nose.name = "nose"; assign(nose, cream); objs.append(nose)
+        nose = lowsphere(0.028, (0, FRONT_Y * 0.155, 1.13)); nose.name = "nose"; assign(nose, cream); objs.append(nose)
         hair = M_hair()
         for x in (-0.09, -0.03, 0.03, 0.09):
-            s = box(f"hair_{x}", 0.0175, 0.055, 0.025, (x, -0.05, 1.29), hair)
-            s.rotation_euler = (math.radians(-28), 0, 0); bpy.ops.object.transform_apply(rotation=True)
+            s = box(f"hair_{x}", 0.0175, 0.055, 0.025, (x, FRONT_Y * -0.05, 1.29), hair)
+            s.rotation_euler = (FRONT_Y * math.radians(-28), 0, 0); bpy.ops.object.transform_apply(rotation=True)
             objs.append(s)
         add_face(objs, eye, 1.16, ey=0.145, r=0.025, sw=0.0425)
     elif variant == "kernel":                       # head IS one big corn kernel (tooth shape)
@@ -182,8 +192,8 @@ def build_head(variant, yellow, husk, cream, eye):
                 a = math.radians(c * 60 + (30 if ri % 2 else 0))
                 ker.append(lowsphere(0.022, (0.12 * math.cos(a), 0.12 * math.sin(a), z)))
         o = join([body] + ker); o.name = "cob_head"; assign(o, yellow); objs.append(o)
-        for c in range(3):                           # husk tuft sprouting from the top
-            a = math.radians(c * 120 + 30)
+        for c in range(3):                           # husk tuft sprouting from the top, the third leaf at the back
+            a = FRONT_Y * math.radians(c * 120 + 30)
             lf = cone(f"tuft_{c}", 0.04, 0.0, 0.16, (0.05 * math.cos(a), 0.05 * math.sin(a), 1.30), husk)
             axis = Vector((-math.sin(a), math.cos(a), 0))
             lf.rotation_euler = Matrix.Rotation(math.radians(20), 4, axis).to_euler()
@@ -198,9 +208,9 @@ def build_corn_parts(arm, head_variant="classic"):
     parts = []
     parts.append((box("pelvis", 0.08, 0.07, 0.05, (0, 0, 0.58), yellow), "hips"))
     parts.append((build_cob(yellow), "spine"))
-    # husk leaves splaying up around the neck
+    # husk leaves splaying up around the neck; the third is at the back, clear of the smile
     for c in range(3):
-        a = math.radians(c * 120 + 30)
+        a = FRONT_Y * math.radians(c * 120 + 30)
         bpy.ops.mesh.primitive_cone_add(radius1=0.055, radius2=0.0, depth=0.30,
                                         location=(0.10 * math.cos(a), 0.10 * math.sin(a), 0.98))
         lf = bpy.context.active_object; lf.name = f"husk.{c}"; assign(lf, husk)
@@ -218,18 +228,25 @@ def build_corn_parts(arm, head_variant="classic"):
         parts.append((box(f"hand_m.{suf}", 0.03, 0.025, 0.03, (0.16 * s, 0, 0.54), cream), f"hand.{suf}"))
         parts.append((cyl(f"thigh_m.{suf}", 0.050, 0.21, (0.09 * s, 0, 0.445), husk), f"thigh.{suf}"))
         parts.append((cyl(f"shin_m.{suf}", 0.045, 0.25, (0.09 * s, 0, 0.215), husk), f"shin.{suf}"))
-        parts.append((box(f"foot_m.{suf}", 0.055, 0.10, 0.035, (0.09 * s, 0.04, 0.04), husk), f"foot.{suf}"))
+        parts.append((box(f"foot_m.{suf}", 0.055, 0.10, 0.035, (0.09 * s, FRONT_Y * 0.04, 0.04), husk), f"foot.{suf}"))
     for obj, bone in parts:
         parent_to_bone(obj, arm, bone)
     return [(o.name, b) for o, b in parts]
 
 # ---- walk / idle (reused from Prototype A — the rig generalizes) -----------
+def to_front(keys):
+    """The tables below are written for a body facing +Y. Facing the other way, turns about the bones' X and Y
+    change sign and movement along a bone does not."""
+    sign = {"rot_x": FRONT_Y, "rot_y": FRONT_Y, "loc_y": 1.0}
+    return {bone: {chan: [(f, sign[chan] * v) for f, v in kfs] for chan, kfs in chans.items()}
+            for bone, chans in keys.items()}
+
 def walk_keys():
     T, A = 0.40, 0.32
     return {
         "thigh.L": {"rot_x": [(1, +T), (7, 0), (13, -T), (19, 0), (25, +T)]},
         "thigh.R": {"rot_x": [(1, -T), (7, 0), (13, +T), (19, 0), (25, -T)]},
-        # shin rotates NEGATIVE so the calf tucks backward (human knee, not a reverse/bird knee)
+        # the shin turns against the sign of a forward thigh, so the calf tucks backward (not a bird's knee)
         "shin.L":  {"rot_x": [(1, -0.20), (7, -0.30), (13, -0.25), (19, -0.90), (25, -0.20)]},
         "shin.R":  {"rot_x": [(1, -0.90), (7, -0.25), (13, -0.20), (19, -0.30), (25, -0.90)]},
         "upper_arm.L": {"rot_x": [(1, -A), (7, 0), (13, +A), (19, 0), (25, -A)]},
@@ -332,10 +349,10 @@ def corn_manifest(parts, head):
 
 def build_corn(head):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    arm = build_armature(corn_bone_defs(), "corn")
+    arm = build_armature(corn_rig_defs(), "corn")
     parts = build_corn_parts(arm, head)
-    make_action("walk", arm, walk_keys())
-    make_action("idle", arm, idle_keys())
+    make_action("walk", arm, to_front(walk_keys()))
+    make_action("idle", arm, to_front(idle_keys()))
     arm.animation_data.action = bpy.data.actions["walk"]
     return arm, parts
 
@@ -357,6 +374,14 @@ def add_tuft_chain(arm):
     return ["tuft.0", "tuft.1"]
 
 def main():
+    # Read here and not at import: blender_v1_face_rig.py imports this module under its own --negative-control.
+    if "--negative-control" in argv:
+        global FRONT_Y
+        control = "".join(argv[argv.index("--negative-control") + 1:][:1])
+        if control != "old-facing":
+            raise SystemExit(f"{control!r} is not a control; use old-facing")
+        FRONT_Y = 1.0
+
     # VRM mode: emit corn.glb (with a husk-tuft spring bone) + corn.vrm (1.0) + corn.vrm0.vrm (0.x).
     if VRM:
         sys.path.insert(0, str(Path(__file__).resolve().parent))

@@ -41,7 +41,9 @@ path, like Direction A, runs anywhere Blender does).
 
 Fully parametric/deterministic; the popcorn scatter is seeded (`random.seed(1234)`), so the burst is
 identical every run. Kerbal proportions (~1.3 m, big head); corn-person reuses the **Prototype A
-armature layout + walk keys verbatim** (amplitudes trimmed for stubby legs).
+armature layout + walk keys** (amplitudes trimmed for stubby legs). Since 2026-12-26 corn faces Blender -Y, which is
+glTF +Z and the front its skeleton has, so its toes and keys are the robot's turned front to back
+([why](2026-07-14-corn-vrm.md#which-way-it-faces-corrected-2026-12-26-wi-3703)). The robot still faces +Y.
 
 ## Steps
 
@@ -51,7 +53,8 @@ armature layout + walk keys verbatim** (amplitudes trimmed for stubby legs).
 4. `python3 bake_glb_extras.py --dir out --name corn`
 5. `python3 bake_glb_extras.py --dir out --name popcorn_burst --merge pop`
 6. `ssh ai2 '... render_clip.py -- --glb .../corn.glb --clip walk --prefix corn_walk'` and
-   `... --glb .../popcorn_burst.glb --clip pop --prefix pop --frames 1,3,5,7,9,11,13,14`
+   `... --glb .../popcorn_burst.glb --clip pop --prefix pop --frames 1,3,5,7,9,11,13,14`. Its camera stands at Blender +Y,
+   which is corn's back: add `--front-minus-y` to film corn from the front, portraits included.
 
 ## Result
 
@@ -68,7 +71,7 @@ armature layout + walk keys verbatim** (amplitudes trimmed for stubby legs).
   body, green husk limbs, **mini-corn-cob head** with a husk tuft — see the head bake-off below); the
   `pop` reads clearly — tiny cluster → mid-air burst of white puffs → settled pile.
 - **What worked / notable:**
-  - **The Prototype A rig generalized verbatim** — same armature + walk keys drive a completely
+  - **The Prototype A rig generalized** — same armature + walk keys drive a completely
     different mesh. That is the reusable core: a stylized humanoid is "new geometry on the proven rig."
   - **Failure transform = a swap of two clean assets** linked by metadata, exactly as the discovery
     framed it. Cheap: the burst is a seeded, object-animated one-shot, no rig.
@@ -89,7 +92,7 @@ The two yellow heads (kernel/cob) unify the character far better than the pale o
 humanoid wearing a corn suit"). `corn.glb` now ships the **cob** head (`head_variant: cob` in the
 manifest); the other three regenerate on demand via `--heads`.
 - **Knee direction (fixed 2026-07-09).** Initially a reverse/bird knee (felt especially wrong on a
-  humanoid); fixed by negating the `shin` `rot_x` so the calf tucks backward. See the rigging lesson
+  humanoid); fixed by turning the `shin` against the sign of a forward thigh, so the calf tucks backward. See the rigging lesson
   in the [robot findings](2026-07-09-rigid-robot-walk.md).
 
 ## The failure-transform mechanic (reusable)
