@@ -23,7 +23,8 @@ BiRefNet-HR matting; no LoRAs/finetunes). Scripts:
 ## Licensing (commercial / redistribution)
 
 Same chain as [WI 813](2026-07-03-dwa-spider-miner.md#licensing-commercial--redistribution): the output is **`conditional`** and
-not safe for a commercial asset pack, because BiRefNet cut it out. *Corrected 2026-12-25 (WI 3625): this said "all-Apache/MIT
+not safe for a commercial asset pack, because BiRefNet cut it out. The leg the game ships was
+[cut out again without it](2026-12-25-dwa-sheets-without-birefnet.md). *Corrected 2026-12-25 (WI 3625): this said "all-Apache/MIT
 chain", an Apache 2.0 output, "clean by construction", safe for a commercial pack.* (AI-generated images may
 not be copyrightable in some jurisdictions — affects claiming the output, not using the model.)
 

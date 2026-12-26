@@ -42,6 +42,12 @@ MANIFESTS = [
     "2d/findings/samples-2026-06-22-celestial/dwa_planet.json",
     "2d/findings/samples-2026-07-03-spider-miner/dwa_miner.json",
     "2d/findings/samples-2026-07-04-leg-segment/dwa_miner_leg.json",
+    "2d/findings/samples-2026-12-25-dwa-sheets/dwa_ships.json",
+    "2d/findings/samples-2026-12-25-dwa-sheets/dwa_station.json",
+    "2d/findings/samples-2026-12-25-dwa-sheets/dwa_asteroids.json",
+    "2d/findings/samples-2026-12-25-dwa-sheets/dwa_planet.json",
+    "2d/findings/samples-2026-12-25-dwa-sheets/dwa_miner.json",
+    "2d/findings/samples-2026-12-25-dwa-sheets/dwa_miner_leg.json",
     # PBR material sets (schema v2, WI 905)
     "pbr-materials/findings/samples-2026-06-22/materials_manifest.json",
     "pbr-materials/findings/samples-2026-07-07/materials_manifest.json",

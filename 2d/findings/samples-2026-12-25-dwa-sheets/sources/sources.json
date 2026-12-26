@@ -1,0 +1,112 @@
+{
+ "hauler": {
+  "sheet": "dwa_ships",
+  "render": "fleet/hauler_opaque_00002_.png",
+  "pixels_sha256": "17c1c6703f2341574080a14f3bb84545f5dcf3876d6721493e89238e46edd502"
+ },
+ "miner": {
+  "sheet": "dwa_ships",
+  "render": "fleet/miner_opaque_00001_.png",
+  "pixels_sha256": "fbea6bc26a0a1db741e91c909fe9041338c98a2eef3b5127e88129e164a1c832"
+ },
+ "hub": {
+  "sheet": "dwa_station",
+  "render": "modules/module_hub_opaque_00001_.png",
+  "pixels_sha256": "c3b274888e2a1655b01d2c6315fe56a8bcafcf5be059e92ee6aeb06bc46a0e43"
+ },
+ "tank": {
+  "sheet": "dwa_station",
+  "render": "modules/module_tank_opaque_00001_.png",
+  "pixels_sha256": "019a71d1097e2ae78feab0bbcce33c5b2ef0a89f1fb182615361c20a5e59a21d"
+ },
+ "habitat": {
+  "sheet": "dwa_station",
+  "render": "modules/module_habitat_opaque_00001_.png",
+  "pixels_sha256": "f08dc3f4d9637c81d15581e779200d3111911c4d16a6a272af0549b38b5cd243"
+ },
+ "solar": {
+  "sheet": "dwa_station",
+  "render": "modules/module_solar_opaque_00001_.png",
+  "pixels_sha256": "591b8471b95b7b55748398490c255cfc2c5c4fa77b5ce6c0fe0a252e80f4b825"
+ },
+ "dock": {
+  "sheet": "dwa_station",
+  "render": "modules/module_dock_opaque_00001_.png",
+  "pixels_sha256": "bd60668a78a40b0eaaf0be3e87a64351408989428613b845a07f2fdde695491a"
+ },
+ "iron": {
+  "sheet": "dwa_asteroids",
+  "render": "celestial/iron_opaque_00001_.png",
+  "pixels_sha256": "5b08ac593f77b4a23066bf9fe48d5d8395b304ab819bb386c6c7f6e6b1a4c54e"
+ },
+ "ice": {
+  "sheet": "dwa_asteroids",
+  "render": "celestial/ice_opaque_00001_.png",
+  "pixels_sha256": "0477948c1b72b16c3e3c973ad5630f132aeb99960178599fc3259f0dec4f4347"
+ },
+ "silicates": {
+  "sheet": "dwa_asteroids",
+  "render": "celestial/silicates_opaque_00001_.png",
+  "pixels_sha256": "15dd88ce20030662c0242355e453353846b192944f953f18f3681a78f790ef33"
+ },
+ "rare-metals": {
+  "sheet": "dwa_asteroids",
+  "render": "celestial/rare-metals_opaque_00001_.png",
+  "pixels_sha256": "f88c6f257e928228ebb92ef51a9ab8820920394568c721a6408aba4a1462d6c9"
+ },
+ "unknown": {
+  "sheet": "dwa_asteroids",
+  "render": "celestial/unknown_opaque_00001_.png",
+  "pixels_sha256": "a82209b9d471a253be1ed3833413de14be57da155f86ef32ef290dc5da2f679e"
+ },
+ "planet-0": {
+  "sheet": "dwa_planet",
+  "render": "planets/planet-0_opaque_00001_.png",
+  "pixels_sha256": "7afb76def50bb3a694f2f0b71464dfc3a313d53b71922c6db5fde5dcac8e2e21"
+ },
+ "planet-1": {
+  "sheet": "dwa_planet",
+  "render": "planets/planet-1_opaque_00001_.png",
+  "pixels_sha256": "1d7ab684119458288452ee342052fad640292c9ce0a525a75ac512156c0f77f9"
+ },
+ "planet-2": {
+  "sheet": "dwa_planet",
+  "render": "planets/planet-2_opaque_00001_.png",
+  "pixels_sha256": "181b9612829a3a304bba68bf9ef4a68c24e84545506d6405230389f4c4942912"
+ },
+ "planet-3": {
+  "sheet": "dwa_planet",
+  "render": "planets/planet-3_opaque_00003_.png",
+  "pixels_sha256": "415fae6b910c5920e142162f555bd9bc50e24d3b22b0a7a255b8e7bc29c5b21b"
+ },
+ "planet-4": {
+  "sheet": "dwa_planet",
+  "render": "planets/planet-4_opaque_00003_.png",
+  "pixels_sha256": "417960d5aa2b293b68f9375e1c67af27f4b6f636071f92939bd4a2d49e9051cc"
+ },
+ "planet-5": {
+  "sheet": "dwa_planet",
+  "render": "planets/planet-5_opaque_00001_.png",
+  "pixels_sha256": "27e2e49f313cd28c0c316bc5f976935fc1d8251849e15d0e6fce94d31ad2ec6b"
+ },
+ "planet-6": {
+  "sheet": "dwa_planet",
+  "render": "planets/planet-6_opaque_00001_.png",
+  "pixels_sha256": "14d3cd5a9039b7bb55c2ca1df0260d03157a30440b39657286a51144bc6e649b"
+ },
+ "planet-7": {
+  "sheet": "dwa_planet",
+  "render": "planets/planet-7_opaque_00001_.png",
+  "pixels_sha256": "dcc2c6ee56d86be9806fe9f0f06ede525501cc15f0d29e2a16b22f9fa163accd"
+ },
+ "autominer": {
+  "sheet": "dwa_miner",
+  "render": "spider_miner/spider_miner_cand05_opaque_00001_.png",
+  "pixels_sha256": "4d3af610777f13d6144dff604f51ab51d3e436256d2d7f2717762434afc156e4"
+ },
+ "leg_segment": {
+  "sheet": "dwa_miner_leg",
+  "render": "leg_segment/leg_segment_cand03_opaque_00001_.png",
+  "pixels_sha256": "8386fe844f23340ef8b2078ed02372ebb3691c059ba63dde6e206269fa8c92bc"
+ }
+}

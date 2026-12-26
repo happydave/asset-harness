@@ -25,6 +25,7 @@ DWA Phaser project.
 
 As in [the hauler finding](2026-06-21-dwa-hauler-zimage-controlnet.md#licensing-commercial--redistribution): the output is
 **`conditional`** and not safe for a clean pack, because BiRefNet cut it out.
+The sprites the game ships were [cut out again without it](2026-12-25-dwa-sheets-without-birefnet.md).
 *Corrected 2026-12-25 (WI 3625): this said "clean stack", "entire chain Apache/MIT", an Apache 2.0 output, and safe for a clean pack.*
 
 ## Hardware

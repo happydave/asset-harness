@@ -1,0 +1,50 @@
+{
+  "frames": {
+    "leg_segment": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 88
+      }
+    }
+  },
+  "meta": {
+    "app": "asset-harness",
+    "image": "dwa_miner_leg.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 256,
+      "h": 88
+    },
+    "scale": 1
+  },
+  "schema_version": 3,
+  "id": "dwa-miner-leg",
+  "class": "sprite-atlas",
+  "license_record": {
+    "status": "clean",
+    "commercial_in_game": true,
+    "standalone_redistributable": true,
+    "source": {
+      "kind": "local-generation",
+      "note": "Z-Image Turbo and its Fun ControlNet (both Apache 2.0), no LoRAs or finetunes; the cut-out is arithmetic with no model (2d/cliptools/plain.py)"
+    }
+  },
+  "provenance": {
+    "source_of_truth": "manual-import",
+    "generator_script": "recut_dwa_sheets.py"
+  }
+}

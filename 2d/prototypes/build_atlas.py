@@ -22,7 +22,10 @@ PAD = 2
 
 
 def trim_and_fit(path: Path, max_dim: int, alpha_threshold: int = 0) -> Image.Image:
-    im = Image.open(path).convert("RGBA")
+    return fit(Image.open(path).convert("RGBA"), max_dim, alpha_threshold)
+
+
+def fit(im: Image.Image, max_dim: int, alpha_threshold: int = 0) -> Image.Image:
     alpha = im.getchannel("A")
     if alpha_threshold > 0:
         # Ignore sub-threshold specks when finding the crop box: some cut-outs carry faint alpha
@@ -54,6 +57,32 @@ def shelf_pack(sizes, atlas_w):
         shelf_h = max(shelf_h, h)
     atlas_h = y + shelf_h
     return placements, atlas_w, atlas_h
+
+
+def pack(name, imgs, cell=0, cols=0, atlas_w=1024):
+    """(sheet, Phaser descriptor) of [(frame name, image)]: a grid of `cell` px squares, or shelves when `cell` is 0."""
+    if cell:
+        cols = cols or math.ceil(math.sqrt(len(imgs)))
+        rows = math.ceil(len(imgs) / cols)
+        placements = [((i % cols) * (cell + PAD), (i // cols) * (cell + PAD)) for i in range(len(imgs))]
+        aw, ah = cols * cell + (cols - 1) * PAD, rows * cell + (rows - 1) * PAD
+    else:
+        placements, _, ah = shelf_pack([im.size for _, im in imgs], atlas_w)
+        aw = max((x + im.size[0]) for (x, _), (_, im) in zip(placements, imgs))
+
+    atlas = Image.new("RGBA", (aw, ah), (0, 0, 0, 0))
+    descr = {"frames": {}, "meta": {"app": "asset-harness", "image": f"{name}.png",
+                                    "format": "RGBA8888", "size": {"w": aw, "h": ah}, "scale": 1}}
+    for (frame, im), (x, y) in zip(imgs, placements):
+        w, h = im.size
+        atlas.paste(im, (x, y))
+        descr["frames"][frame] = {
+            "frame": {"x": x, "y": y, "w": w, "h": h},
+            "rotated": False, "trimmed": False,
+            "spriteSourceSize": {"x": 0, "y": 0, "w": w, "h": h},
+            "sourceSize": {"w": w, "h": h},
+        }
+    return atlas, descr
 
 
 def main() -> None:
@@ -90,28 +119,8 @@ def main() -> None:
         im.save(outdir / "sprites" / f"{name}.png")   # also keep standalone sprites
         imgs.append((name, im))
 
-    if args.cell:
-        cell = args.cell
-        cols = args.cols or math.ceil(math.sqrt(len(imgs)))
-        rows = math.ceil(len(imgs) / cols)
-        placements = [((i % cols) * (cell + PAD), (i // cols) * (cell + PAD)) for i in range(len(imgs))]
-        aw, ah = cols * cell + (cols - 1) * PAD, rows * cell + (rows - 1) * PAD
-    else:
-        placements, _, ah = shelf_pack([im.size for _, im in imgs], args.atlas_width)
-        aw = max((x + im.size[0]) for (x, _), (_, im) in zip(placements, imgs))
-
-    atlas = Image.new("RGBA", (aw, ah), (0, 0, 0, 0))
-    descr = {"frames": {}, "meta": {"app": "asset-harness", "image": f"{args.name}.png",
-                                    "format": "RGBA8888", "size": {"w": aw, "h": ah}, "scale": 1}}
-    for (name, im), (x, y) in zip(imgs, placements):
-        w, h = im.size
-        atlas.paste(im, (x, y))
-        descr["frames"][name] = {
-            "frame": {"x": x, "y": y, "w": w, "h": h},
-            "rotated": False, "trimmed": False,
-            "spriteSourceSize": {"x": 0, "y": 0, "w": w, "h": h},
-            "sourceSize": {"w": w, "h": h},
-        }
+    atlas, descr = pack(args.name, imgs, args.cell, args.cols, args.atlas_width)
+    aw, ah = atlas.size
 
     atlas.save(outdir / f"{args.name}.png")
     (outdir / f"{args.name}.json").write_text(json.dumps(descr, indent=2))

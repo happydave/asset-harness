@@ -1,0 +1,130 @@
+{
+  "frames": {
+    "iron": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 248,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 248,
+        "h": 256
+      }
+    },
+    "ice": {
+      "frame": {
+        "x": 250,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 256
+      }
+    },
+    "silicates": {
+      "frame": {
+        "x": 508,
+        "y": 0,
+        "w": 256,
+        "h": 243
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 243
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 243
+      }
+    },
+    "rare-metals": {
+      "frame": {
+        "x": 766,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 256
+      }
+    },
+    "unknown": {
+      "frame": {
+        "x": 0,
+        "y": 258,
+        "w": 256,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 256
+      }
+    }
+  },
+  "meta": {
+    "app": "asset-harness",
+    "image": "dwa_asteroids.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1022,
+      "h": 514
+    },
+    "scale": 1
+  },
+  "schema_version": 3,
+  "id": "dwa-asteroids",
+  "class": "sprite-atlas",
+  "license_record": {
+    "status": "clean",
+    "commercial_in_game": true,
+    "standalone_redistributable": true,
+    "source": {
+      "kind": "local-generation",
+      "note": "Z-Image Turbo and its Fun ControlNet (both Apache 2.0), no LoRAs or finetunes; the cut-out is arithmetic with no model (2d/cliptools/plain.py)"
+    }
+  },
+  "provenance": {
+    "source_of_truth": "manual-import",
+    "generator_script": "recut_dwa_sheets.py"
+  }
+}

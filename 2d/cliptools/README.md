@@ -124,6 +124,10 @@ keyer, whose alpha is all or nothing.
   - Pale hair beside a deep cast shadow, tinted by the ground's light, comes out partly see-through at its edge.
   - A black cast shadow with no key colour left in it, as inked styles draw, is kept as part of the subject.
 
+`plain.py` does the same for a picture already made on light, plain ground. It is a module with no command here: its caller names
+each gap the subject encloses, since white ground and a white highlight look the same. DWA's sheets are cut with it
+([finding](../findings/2026-12-25-dwa-sheets-without-birefnet.md)).
+
 A script without NumPy calls it through `still_client.py`, which uses the interpreter in `CLIPTOOLS_PYTHON`, else this
 folder's `.venv`. The generators' ground wording is in `../prototypes/key_ground.py`; when a picture is refused, they delete
 the cut-out an earlier run left under the same name.
@@ -152,6 +156,7 @@ one-pixel outline at the final scale. WI 2784's first generated clips set the re
 
 ```
 2d/cliptools/.venv/bin/python 2d/cliptools/test_cliptools.py
+2d/cliptools/.venv/bin/python 2d/cliptools/test_plain.py
 ```
 
 Plain python with no pytest, in the style of `../prototypes/test_build_atlas.py`. It exits non-zero on any failed check.

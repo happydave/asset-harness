@@ -1,0 +1,70 @@
+{
+  "frames": {
+    "hauler": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 98,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 98,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 98,
+        "h": 256
+      }
+    },
+    "miner": {
+      "frame": {
+        "x": 100,
+        "y": 0,
+        "w": 140,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 140,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 140,
+        "h": 256
+      }
+    }
+  },
+  "meta": {
+    "app": "asset-harness",
+    "image": "dwa_ships.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 240,
+      "h": 256
+    },
+    "scale": 1
+  },
+  "schema_version": 3,
+  "id": "dwa-ships",
+  "class": "sprite-atlas",
+  "license_record": {
+    "status": "clean",
+    "commercial_in_game": true,
+    "standalone_redistributable": true,
+    "source": {
+      "kind": "local-generation",
+      "note": "Z-Image Turbo and its Fun ControlNet (both Apache 2.0), no LoRAs or finetunes; the cut-out is arithmetic with no model (2d/cliptools/plain.py)"
+    }
+  },
+  "provenance": {
+    "source_of_truth": "manual-import",
+    "generator_script": "recut_dwa_sheets.py"
+  }
+}

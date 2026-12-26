@@ -34,7 +34,7 @@ sourced here. Several candidates were generated for Dave to choose from.
 | BiRefNet-HR-matting | MIT tag, **conditional** | not cleared | not cleared | BiRefNet |
 
 - **Effective output license:** `conditional`: Apache 2.0 for the picture, not cleared for the cut-out.
-- **Safe for a clean/commercial asset pack?** No, not until it is cut out again without BiRefNet.
+- **Safe for a clean/commercial asset pack?** No. The sprite the game ships was [cut out again without it](2026-12-25-dwa-sheets-without-birefnet.md) on 2026-12-25.
 - **Corrected 2026-12-25 (WI 3625).** BiRefNet's weights are tagged MIT, but its author says its training data is under other terms
   ([issue #306](https://github.com/ZhengPeng7/BiRefNet/issues/306)), so it fails our licence rule. This section
   said "MIT, yes, yes", an Apache 2.0 output "across an all-Apache/MIT chain", and "clean by construction".
