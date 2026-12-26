@@ -5,7 +5,8 @@ start/burn/stop set); **ambient music** via ACE-Step 1.5 (instrumental loop beds
 post (normalize / seamless loop / ogg+wav). See [discover.md](discover.md) and findings:
 [SFX](findings/2026-06-23-sfx-stable-audio-3.md) ·
 [thruster set](findings/2026-06-24-thruster-set.md) ·
-[ambient music](findings/2026-06-24-ambient-music-ace-step.md).
+[ambient music](findings/2026-06-24-ambient-music-ace-step.md) ·
+[demo music](findings/2026-12-25-demo-music-ace-step.md).
 
 - **SFX** → **Stable Audio 3 Medium** (Stability Community License; fully-licensed training data;
   48 kHz; native SFX). Revenue-gated <$1M + bundles T5Gemma/Gemma terms — record in the gen log.
