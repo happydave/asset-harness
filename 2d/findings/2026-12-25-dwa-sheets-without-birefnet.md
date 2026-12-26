@@ -39,18 +39,23 @@ again with no model in the cut-out (WI 3667). Each sprite is cut from its origin
 
 ![The 16 views, old above new](samples-2026-12-25-dwa-sheets/old-beside-new.webp)
 
-- **Size and place are the same,** but for the hauler and `iron`, whose frames are about 1 % wider and 0.4 % narrower.
+- **Size and place are the same** in this picture, but for the hauler and `iron`, whose frames are about 1 % wider and 0.4 % narrower.
 - **`planet-5` looks different.** BiRefNet had cleared most of the white planet, so the game showed it dark and see-through. The
   render is a bright ice world, and now the game shows that. `planet-2` and `ice` were thinned too, less.
 - **The hauler's side pods keep the pale rim** that is painted in the render.
 - **A faint grey haze around the old planets and small asteroids is gone.** It was specks that BiRefNet left.
 
-## Sizes kept as they were
+## Sizes
 
 Those specks reached the frame's edge, so the old trim kept the render's whole frame for 11 sprites, and the game scales a sprite
-by its frame. The planets span 0.84 of theirs, and `ice`, `rare-metals` and `unknown` under half. So a planet is drawn at 0.84
-of the radius the game's code asks for, and those three asteroids at under half the size of `iron` and `silicates`. The new sheets
-keep that. Trimming the three is a matter of emptying `WHOLE` in the script; the planets need their cell taken out as well.
+by its frame. The planets span 0.84 of theirs. `ice`, `rare-metals` and `unknown` spanned under half, so they were drawn at under
+half the size of `iron` and `silicates`.
+
+- **The three asteroids are now trimmed like the other two** (WI 3670, owner). The game already placed its miners and their legs
+  for a full-size rock, so the legs now grip one that is drawn.
+- **The planets stay at 0.84** of the radius the game's code asks for. Taking the cell out of their sheet would fill it.
+
+![Each asteroid before and after, alone and with a miner](samples-2026-12-25-dwa-sheets/asteroid-sizes.webp)
 
 ## What this cut cannot do
 

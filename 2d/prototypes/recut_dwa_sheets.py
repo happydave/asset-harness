@@ -26,6 +26,8 @@ from plain import cut_plain  # noqa: E402
 
 SAMPLES = HERE.parent / "findings" / "samples-2026-12-25-dwa-sheets"
 MAX_DIM = 256
+# A sheet with a cell keeps each render's whole frame; the rest are trimmed. The game scales a sprite by its frame, so taking the
+# planets' cell away would draw them larger.
 SHEETS = {  # name -> (frames, how build_atlas packs them)
     "dwa_ships": (("hauler", "miner"), {}),
     "dwa_station": (("hub", "tank", "habitat", "solar", "dock"), {"cell": 160, "cols": 5}),
@@ -34,9 +36,6 @@ SHEETS = {  # name -> (frames, how build_atlas packs them)
     "dwa_miner": (("autominer",), {}),
     "dwa_miner_leg": (("leg_segment",), {}),
 }
-# Kept in the render's whole frame, as every sheet with a cell is. The game scales a sprite by its frame, so trimming one of
-# these would draw it larger.
-WHOLE = {"ice", "rare-metals", "unknown"}
 # Ground that the subject encloses, or that the frame's edge cuts off, by a point in each. Found by eye.
 GAPS = {
     "miner": ((576, 380), (576, 400), (446, 590), (576, 640)),
@@ -89,11 +88,9 @@ def cut_all(sources):
 def make_sheet(sheet, cuts):
     """(picture, descriptor) of one sheet."""
     names, layout = SHEETS[sheet]
-    frames = []
-    for name in names:
-        size = layout.get("cell") or (MAX_DIM if name in WHOLE else 0)
-        cut = cuts[name]
-        frames.append((name, cut.resize((size, size), Image.LANCZOS) if size else build_atlas.fit(cut, MAX_DIM, 8)))
+    cell = layout.get("cell")
+    frames = [(name, cuts[name].resize((cell, cell), Image.LANCZOS) if cell else build_atlas.fit(cuts[name], MAX_DIM, 8))
+              for name in names]
     return build_atlas.pack(sheet, frames, **layout)
 
 

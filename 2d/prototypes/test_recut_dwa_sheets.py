@@ -19,7 +19,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import recut_dwa_sheets as recut  # noqa: E402
 
-# What the game shipped before (version 0.3.100): frame width and height, and the share of each that the subject spans.
+# Frame width and height, and the share of each that the subject spans. From the sheets the game shipped at 0.3.100, but for
+# ice, rare-metals and unknown: those had a wide empty margin, and theirs is the box of the subject inside it, scaled up.
 SHIPPED = {
     "hauler": (97, 256, 0.979, 0.992),
     "miner": (140, 256, 0.986, 0.992),
@@ -29,10 +30,10 @@ SHIPPED = {
     "solar": (160, 160, 0.713, 0.831),
     "dock": (160, 160, 0.675, 0.850),
     "iron": (249, 256, 0.988, 0.992),
-    "ice": (256, 256, 0.473, 0.453),
+    "ice": (256, 245, 1.000, 1.000),
     "silicates": (256, 243, 0.988, 0.992),
-    "rare-metals": (256, 256, 0.453, 0.449),
-    "unknown": (256, 256, 0.473, 0.453),
+    "rare-metals": (256, 254, 1.000, 1.000),
+    "unknown": (256, 245, 1.000, 1.000),
     "planet-0": (256, 256, 0.844, 0.840),
     "planet-1": (256, 256, 0.836, 0.836),
     "planet-2": (256, 256, 0.844, 0.840),
