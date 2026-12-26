@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-25
 **Track:** audio (music)
-**Verdict:** works; the owner's picks are open
+**Verdict:** works; the owner kept 19 of the 24 takes
 
 ## Goal
 
@@ -83,6 +83,38 @@ included, is written beside its raw FLAC.
 
 The second run, with the same seeds, gave the same music for all 24 takes. A pick can be made again from its recipe.
 
-## Next
+## Picks and loops
 
-- The owner picks; the picks then get a seamless loop version with `optimize_audio.py --loop`.
+The owner kept 19 takes, listed as `KEPT` in `demo_music.py`. Each has a looping version from
+[`make_loops.py`](../prototypes/music/make_loops.py). A take has a real ending, so `optimize_audio.py --loop`, which
+fades a file's end into its start, would leave a dip. `make_loops.py` cuts between two points whose surroundings sound
+alike and crossfades 0.5 s there.
+
+- **Difference** is how unlike the two points' surroundings are: 0 is the same, about 2 is unrelated.
+- **Tone and level** say where the change across the join ranks among the loop's own changes, as a percentile. The whole
+  takes, repeated as they are, rank 99 or 100 for tone in 18 of 19.
+- The joins with the least margin are `felt_piano_strings_3102` (tone 98), `lofi_keys_3103` (tone 94),
+  `marimba_strings_3103` (level 91), and `fingerpicked_guitar_3103` and `minimal_pads_3101` (difference 0.34).
+- The session did not hear the joins; the owner can, on the listening page.
+
+| Take | Loop from the take (s) | Seconds | Difference | Tone | Level |
+|---|---|---|---|---|---|
+| felt_piano_strings_3101 | 62.6 to 125.9 | 63 | 0.13 | 3 | 45 |
+| felt_piano_strings_3102 | 12.6 to 132.6 | 120 | 0.27 | 98 | 35 |
+| felt_piano_strings_3103 | 72.7 to 132.7 | 60 | 0.11 | 49 | 75 |
+| fingerpicked_guitar_3101 | 9.0 to 129.0 | 120 | 0.01 | 24 | 82 |
+| fingerpicked_guitar_3102 | 32.1 to 130.3 | 98 | 0.08 | 33 | 51 |
+| fingerpicked_guitar_3103 | 68.1 to 132.8 | 65 | 0.34 | 47 | 2 |
+| warm_synth_pulse_3101 | 25.2 to 115.2 | 90 | 0.01 | 86 | 50 |
+| warm_synth_pulse_3102 | 24.4 to 125.5 | 101 | 0.16 | 68 | 52 |
+| warm_synth_pulse_3103 | 28.5 to 129.5 | 101 | 0.10 | 50 | 27 |
+| marimba_strings_3101 | 13.6 to 127.8 | 114 | 0.07 | 8 | 54 |
+| marimba_strings_3103 | 16.1 to 136.1 | 120 | 0.06 | 39 | 91 |
+| cinematic_rise_3103 | 33.8 to 97.0 | 63 | 0.28 | 68 | 60 |
+| ambient_guitar_3101 | 5.7 to 101.7 | 96 | 0.01 | 82 | 77 |
+| ambient_guitar_3102 | 19.8 to 129.5 | 110 | 0.04 | 48 | 43 |
+| ambient_guitar_3103 | 56.9 to 125.5 | 69 | 0.14 | 74 | 56 |
+| lofi_keys_3102 | 2.2 to 134.9 | 133 | 0.07 | 60 | 72 |
+| lofi_keys_3103 | 15.7 to 129.4 | 114 | 0.03 | 94 | 30 |
+| minimal_pads_3101 | 42.0 to 106.0 | 64 | 0.34 | 64 | 39 |
+| minimal_pads_3102 | 2.0 to 138.0 | 136 | 0.12 | 52 | 64 |

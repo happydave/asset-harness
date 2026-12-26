@@ -60,6 +60,18 @@ TRACKS = [
              "very sparse, even, calm, gentle warmth, no drums, no lead melody, no vocals, 60 BPM"},
 ]
 
+# The seeds the owner kept, 2026-12-25.
+KEPT = {
+    "felt_piano_strings": (3101, 3102, 3103),
+    "fingerpicked_guitar": (3101, 3102, 3103),
+    "warm_synth_pulse": (3101, 3102, 3103),
+    "marimba_strings": (3101, 3103),
+    "cinematic_rise": (3103,),
+    "ambient_guitar": (3101, 3102, 3103),
+    "lofi_keys": (3102, 3103),
+    "minimal_pads": (3101, 3102),
+}
+
 
 def takes(args):
     for t in TRACKS:
