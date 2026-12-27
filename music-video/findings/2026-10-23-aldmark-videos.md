@@ -19,7 +19,7 @@ im Stein* (German) and *Doon in the Deep* (English), through `run_brief.py` in p
   language. The wrapper was retired with aldmark WIs 2876 and 2892.
 - Stills: Z-Image base, 3 candidates per shot, machine-provisional picks. Ken Burns on every shot.
 - **No Wan clips.** A Wan job requires a ComfyUI restart on `ai2` before the next Z-Image or ACE-Step
-  batch, and the `notdave` account cannot restart the service (it runs as `dave`); a clip left
+  batch, and the account it ran under cannot restart the service (it runs as `dave`); a clip left
   overnight would slow other sessions' jobs until the owner restarts it.
 
 ## Licensing (commercial / redistribution)
@@ -97,7 +97,7 @@ shot 3 (horde, 2 links, 12.1 s for a 9.2 s window):
 - A test cut (`watch/Die Feuerkette - animated test (shots 1 and 3).mp4`) puts both clips in place
   of their stills from a copy of the manifest with the two shots' candidate lists cleared, since a
   manifest refuses a promoted asset that is not its chosen candidate.
-- ComfyUI on `ai2` restarted by `notdave` after the Wan jobs (ops WI 2473).
+- ComfyUI on `ai2` restarted after the Wan jobs (ops WI 2473).
 
 **Full animation at this recipe:** 106 links across the three videos (32, 37, 37), about 20 h of GPU.
 

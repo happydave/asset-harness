@@ -81,11 +81,11 @@ cannot apply to one frame.
 ## Rules
 
 - **Never** clean the seam frame with a low-denoise img2img or realifier. It restores more detail but
-  shifts content, which breaks the seam. That also makes [WI 1162](../../../../tickets/docs/pending/1162-ah-qwen-image-edit-realifier-spike/workitem.md)'s
+  shifts content, which breaks the seam. That also makes WI 1162's
   realifier a stills tool, not a chaining tool.
 - **Never** apply a colour grade per seam (above).
 - Feed opaque RGB; the driver refuses alpha before spending GPU time.
 
 Evidence: [`samples-2026-08-25-clip-chaining/`](samples-2026-08-25-clip-chaining/) — seam and whole-clip
 filmstrips plus the run record. Full plan, review and test artifacts:
-[WI 1160](../../../../tickets/docs/pending/1160-ah-music-video-clip-chaining/).
+WI 1160.

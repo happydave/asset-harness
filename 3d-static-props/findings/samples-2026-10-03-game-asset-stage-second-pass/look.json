@@ -47,11 +47,11 @@
   "fail",
   "refused since WI 2158 (the round class on the lathe only): its body does not lathe (shape 9.99 %, a floating piece, colour 28–56 %). WI 2143's run accepted the generic arm's faceted rebuild"
  ],
- "2120_elwynn_fence": [
+ "2120_rail_fence": [
   "hold",
   "posts and rails kept"
  ],
- "2120_westfall_fence": [
+ "2120_plank_fence": [
   "hold",
   "planks kept, one piece now"
  ],

@@ -44,8 +44,8 @@ model weights installed. The weights are deliberately *not* in this repo
 2. **A reachable ComfyUI server** with the model artifacts a track needs already
    installed. Each track's [`discover.md`](../2d/discover.md) lists the exact
    artifact names (checkpoints, ControlNets, VAE) **and a license matrix** — read
-   it before running and install those into your ComfyUI. Scripts default to
-   `--server http://ai2:8188`; override it with your own host.
+   it before running and install those into your ComfyUI. Scripts take
+   `--server`, or read `COMFYUI_SERVER`; the default is `http://127.0.0.1:8188`.
 3. **ffmpeg** — for the `audio` track and any loop/normalize post-processing, and
    for `music-video` assembly (which runs on your workstation, not on the ComfyUI
    server).

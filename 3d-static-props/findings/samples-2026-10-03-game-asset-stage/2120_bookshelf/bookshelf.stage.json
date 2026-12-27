@@ -476,7 +476,7 @@
   "texture": 512,
   "governing": "height",
   "size": 4.22,
-  "size_source": "abbeyshelf01.m2, 214 placements in the Elwynn pack, median scale 0.833"
+  "size_source": "the consuming game's height for a prop of this kind"
  },
  "normalisation": {
   "generator": "trellis2",

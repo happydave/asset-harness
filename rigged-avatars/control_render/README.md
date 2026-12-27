@@ -67,7 +67,7 @@ Fun-Control graph with our skeleton as `control_video` and the mannequin still a
 graph holds no pose-estimator node, and runs it against a ComfyUI server (`run`). The run needs the R9700 under a reeve
 claim and WI 2579's container, by the ops persona's playbooks. Start that container with
 [`tools/comfyui-container/funcontrol_container.sh`](../../tools/comfyui-container/funcontrol_container.sh): from `ai`,
-`rsync -a tools/comfyui-container/ notdave@ai2:wi2579/comfyui-container/`, then `~/wi2579/launch.sh` on `ai2`, a wrapper
+`rsync -a tools/comfyui-container/ ai2:wi2579/comfyui-container/`, then `~/wi2579/launch.sh` on `ai2`, a wrapper
 that runs that copy. It removes the old container if it has exited, and refuses, saying how to take it down, if it still
 runs. Then it removes a dead container's empty database lock, runs a GPU probe, and starts the container only if the
 probe passes.

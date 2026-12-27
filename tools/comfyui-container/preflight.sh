@@ -142,7 +142,7 @@ EOF
   container was killed holding the R9700 faulted at its first GPU kernel (ops WI 2833), and the fault cleared on its
   own later. Wait, and re-probe every 5 minutes; once a re-probe passes, run the launcher again:
     $1
-  Before anything else, as notdave and without root, record into the work item's folder:
+  Before anything else, without root, record into the work item's folder:
     dmesg --time-format iso
     coredumpctl list --since today; coredumpctl info   (the newest dump)
     ls -la /dev/shm

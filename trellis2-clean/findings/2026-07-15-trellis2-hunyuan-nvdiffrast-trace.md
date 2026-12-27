@@ -50,7 +50,7 @@ the whole repo (geometry included) is under the Tencent Hunyuan 3D 2.1 Community
   CUDA/torch for the diffusion, but no custom rasterizer extension).
 - **License is repo-wide and is the real gate.** Top-level LICENSE = **TENCENT HUNYUAN 3D 2.1
   COMMUNITY LICENSE AGREEMENT** — the same territorial (EU/UK/South Korea excluded, extends to
-  Outputs) + 1M-MAU-gate license quoted verbatim in the [UltraShape finding](../../../../tickets/docs/projects/asset-studio/research/web-research-ultrashape.md).
+  Outputs) + 1M-MAU-gate license quoted verbatim in the UltraShape finding.
   It blankets **both** shape and texture, so generating *geometry only* does not escape it — unlike
   TRELLIS, where the license is MIT and only the optional nvdiffrast paint stage is restricted.
   (Inconsistency worth flagging, consistent with the known Hunyuan pattern: `custom_rasterizer/setup.py`'s
@@ -104,5 +104,5 @@ README requirement of **≥24 GiB**, on CUDA 12.4 — a toolchain predating the 
 
 Still genuinely unverified: whether hipify handles **o-voxel and CuMesh**, which have ROCm build flags
 but no HIP-specific source. Only FlexGEMM shows evidence of having been built on AMD. That is the
-question [WI 1197](../../../../tickets/docs/pending/1197-trellis2-rocm-geometry-spike/spike.md) exists
+question WI 1197 exists
 to settle by running it.

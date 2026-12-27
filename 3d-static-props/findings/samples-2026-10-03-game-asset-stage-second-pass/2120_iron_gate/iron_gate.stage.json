@@ -476,7 +476,7 @@
   "texture": 512,
   "governing": "height",
   "size": 2.23,
-  "size_source": "gatesegment01.m2, 190 placements"
+  "size_source": "the consuming game's height for a prop of this kind"
  },
  "normalisation": {
   "generator": "trellis2",

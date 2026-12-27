@@ -4,6 +4,7 @@
 Run: python3 test_stage.py [--fast]
 `--fast` keeps to the cases without Blender. Without it, the end-to-end cases run the stage on small
 synthetic props (Blender and glTF-Validator needed; their absence fails the run, never skips it).
+The up-axis case reads WI 2112's chair source from STAGE_CHAIR, and fails when it is not there.
 """
 import json
 import os
@@ -125,7 +126,7 @@ try:
     check("an unsupported generator is refused", False)
 except ValueError as e:
     check("an unsupported generator is refused", "unsupported generator pixal3d" in str(e))
-chair = os.path.expanduser("~/sandbox-classic-pack/tmp/2112/src/chair.glb")
+chair = os.environ.get("STAGE_CHAIR", "")  # WI 2112's dense chair source, about 60 MB, not in the repository
 if os.path.exists(chair):
     m = trimesh.load(chair, force="mesh", process=False)
     m.apply_transform(TO_Z_UP)
@@ -133,7 +134,7 @@ if os.path.exists(chair):
     check("WI 2112's chair keeps its seat up and records the stable pose's tilt (88)",
           abs(nc["stable_pose_tilt_deg"] - 88) < 5 and nc["extents_after"][2] > 0.9, str(nc["extents_after"]))
 else:
-    check("WI 2112's chair source is present for the up-axis case", False, chair)
+    check("WI 2112's chair source is present for the up-axis case", False, f"STAGE_CHAIR={chair!r}")
 
 print("the lathe")
 cyl = trimesh.creation.cylinder(radius=0.5, height=1.0, sections=96,
@@ -292,8 +293,8 @@ print("a missing tool")
 toolsrc = os.path.join(TMP, "tool.glb")
 export_yup(cube(), toolsrc)
 r = subprocess.run([sys.executable, os.path.join(HERE, "stage.py"), toolsrc, "--category", "barrel",
-                    "--table", os.path.join(HERE, "consumers", "sandbox-classic-pack.json"), "--rig",
-                    os.path.join(HERE, "rigs", "sandbox-classic-pack.json"), "--out", os.path.join(TMP, "tool_out"), "--control", "trellis2"],
+                    "--table", os.path.join(HERE, "consumers", "fantasy-props.json"), "--rig",
+                    os.path.join(HERE, "rigs", "forest.json"), "--out", os.path.join(TMP, "tool_out"), "--control", "trellis2"],
                    capture_output=True, text=True, env={**os.environ, "STAGE_BLENDER": "/nonexistent/blender"})
 check("a missing Blender exits 2 naming it", r.returncode == 2 and "blender not found" in r.stderr, r.stderr[-200:])
 
@@ -312,7 +313,7 @@ r = subprocess.run([sys.executable, os.path.join(HERE, "batch.py"), lst, os.path
 check("on its own slice the same batch runs", r.returncode == 0, r.stderr[-200:])
 
 print("the consumer table")
-table = json.load(open(os.path.join(HERE, "consumers", "sandbox-classic-pack.json")))
+table = json.load(open(os.path.join(HERE, "consumers", "fantasy-props.json")))
 manifest = json.load(open(os.path.join(HERE, "..", "prototypes", "shape_set", "zone_pool_manifest.json")))
 need = [i["name"] for i in manifest["items"]] + ["stump", "bench", "crate"]
 missing = [n for n in need if n not in table["categories"]]
@@ -343,7 +344,7 @@ check("a validator that cannot run fails the row", not any(ok for ok, _ in rows.
 
 if not FAST:
     print("end to end (Blender)")
-    rig = os.path.join(HERE, "rigs", "sandbox-classic-pack.json")
+    rig = os.path.join(HERE, "rigs", "forest.json")
     tab = os.path.join(TMP, "table.json")
     json.dump({"categories": {
         "can": {"class": "round", "governing": "horizontal", "size": 1.0, "budget": 300, "texture": 256},

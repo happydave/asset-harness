@@ -1,6 +1,6 @@
 # WI 2784: video-to-sprite-cycle lane
 
-Spike record: tickets `docs/pending/2784-ah-spike-video-to-sprite-cycle-lane/spike.md` (design, results, verdict). One
+One
 stylised character on a magenta key, the Quaternius UAL1 mannequin (CC0) as the motion source, on `ai2`'s R9700.
 
 | Folder | What it holds (committed unless noted) |

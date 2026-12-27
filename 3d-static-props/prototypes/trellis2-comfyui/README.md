@@ -2,8 +2,8 @@
 
 Scaffolding from the WI 1600 spike: does ComfyUI 0.34.x's **core** TRELLIS.2 path run on the
 32 GiB R9700 (gfx1201) in `ai2`? Short answer: yes, natively, ~270 s per object — but the shipped
-template's own `RemeshMesh` step dies on NaN vertices the decode emits. Full findings and evidence:
-`tickets/docs/pending/1600-ah-spike-trellis2-comfyui-core-rocm/spike.md`.
+template's own `RemeshMesh` step dies on NaN vertices the decode emits.
+Findings: [2026-09-19](../../findings/2026-09-19-trellis2-comfyui-core-gfx1201.md).
 
 Nothing here is production code. It is the smallest thing that produced a decisive result, kept
 because the image recipe is the uncertain half of any future containerised ComfyUI worker.
@@ -40,8 +40,7 @@ numpy stays the base image's own). ComfyUI's UV packer (`comfy_extras/mesh3d/uv_
 on the CPU when numba imports. Without it, the packer's torch path demands about 29 GiB of GPU memory
 for a 700k-face mesh, and torch keeps that reserved until the next model load (WI 1766).
 
-On `ai2`, run the lane through `ai2_lane.sh` (below) and the tickets runbook
-`docs/projects/asset-harness/runbooks/ai2-trellis2-container.md`: killing a container that holds the
+On `ai2`, run the lane through `ai2_lane.sh` (below): killing a container that holds the
 R9700 can wedge that host, and the script never does. The bare commands, for reference:
 
 ```
@@ -140,8 +139,7 @@ samplers included. The template's MoGe crops to 1024 x 1024 but uses only the fi
 
 ## On `gtr` (Strix Halo, gfx1151)
 
-The same image builds and runs on `gtr` (WI 1745); the procedure is the tickets runbook
-`docs/projects/asset-harness/runbooks/gtr-trellis2-container.md`. Differences from `ai2`:
+The same image builds and runs on `gtr` (WI 1745). Differences from `ai2`:
 - Neither of `ai2`'s wrong products happens on `gtr`: long products and batches of more than 65,536 were right on both of its torch builds
   (WI 3363; the two findings of 2026-12-19). The guards stay installed and change nothing there.
 - no `--disable-mmap`, which doubles resident memory on a unified-memory host;

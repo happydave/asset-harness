@@ -23,11 +23,11 @@
   "fail",
   "the body goes octagonal (15 pieces, as the source's 14)"
  ],
- "elwynn_fence": [
+ "rail_fence": [
   "hold",
   "posts and rails kept"
  ],
- "westfall_fence": [
+ "plank_fence": [
   "hold",
   "reads right at this size, but the planks come apart (24 pieces)"
  ],

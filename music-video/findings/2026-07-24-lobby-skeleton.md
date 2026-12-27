@@ -8,7 +8,7 @@ budget). Owner `[human]` review is the real gate on whether to build the full ga
 
 ## Goal
 
-[WI 1004](../../../../tickets/docs/pending/1004-ah-music-video-walking-skeleton/workitem.md): prove the
+WI 1004: prove the
 music-video artifact before building the process around it. One song → timeline → **shot-list
 manifest** → stills + one hero clip → ffmpeg assembly → a ~60 s Clamor lobby loop. No gate machinery,
 no candidate loop. The durable contribution is the **manifest schema**, decided here by contact with a

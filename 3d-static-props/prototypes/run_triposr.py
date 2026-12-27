@@ -5,6 +5,7 @@ Clean-lane candidate (MIT incl. weights). Graph: TripoSRModelLoader -> TripoSRSa
 (Flowty `ComfyUI-Flowty-TripoSR` nodes). Reuses the HTTP helpers from run_hunyuan3d.py.
 """
 import argparse
+import os
 from pathlib import Path
 
 from run_hunyuan3d import download, queue, upload_image, wait
@@ -23,7 +24,7 @@ def build_graph(image_name: str, model: str, geom_res: int, threshold: float, pr
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--server", default="http://ai2:8188")
+    ap.add_argument("--server", default=os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188"))
     ap.add_argument("--image", required=True)
     ap.add_argument("--model", default="ilustmix_v9.safetensors",
                     help="TripoSRModelLoader combo value (Flowty may auto-download TripoSR regardless)")

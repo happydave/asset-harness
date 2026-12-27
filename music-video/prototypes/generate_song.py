@@ -30,6 +30,7 @@ Same tags + same lyrics + different noise; ACE-Step's own "retake lottery" in it
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import time
 from pathlib import Path
@@ -197,7 +198,7 @@ def write_lyric_sheet(t: dict, out_dir: Path) -> Path:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--server", default="http://ai2:8188")
+    ap.add_argument("--server", default=os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188"))
     ap.add_argument("--out", default=str(Path(__file__).parent / "outputs"))
     ap.add_argument("--seeds", default="701",
                     help="comma-separated seeds; several = several candidates for the pick gate")

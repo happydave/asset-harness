@@ -4,10 +4,8 @@ What a narrated video is exposed to, and which gate checks each exposure. Like m
 this is clean by process: the same pipeline can make a video that is fine to show and one that is
 not, depending on whose voice it uses and what the footage shows.
 
-> **Not legal advice.** An operating policy for a hobby/indie pipeline, from the design
-> ([design-narrated-video.md](../../../tickets/docs/projects/asset-harness/design-narrated-video.md))
-> and the TTS discovery
-> ([WI 2499](../../../tickets/docs/pending/2499-ah-local-tts-discovery/discover.md)).
+> **Not legal advice.** An operating policy for a hobby/indie pipeline, from the track's
+> design and the TTS discovery (WI 2499).
 
 ## The exposures
 

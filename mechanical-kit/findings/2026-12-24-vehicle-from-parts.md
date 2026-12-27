@@ -57,7 +57,7 @@ check and rebuild the truck.
      the file came through a mirror that tags it MIT. Each mesh's licence record says `conditional` until that is decided.
      Deciding it does not clear these three meshes, because of BiRefNet.
 - **Training data:** no maker in the picture steps lists its sources. Those files, TRELLIS.2, DINOv3, NAF and BiRefNet are in the
-  training-data register, `docs/projects/asset-harness/training-data-register.md` in the tickets repository.
+  training-data register in the maintainers' private notes.
 - **Safe for a clean/commercial asset pack?** Prototype only, while the generated parts are in it.
 - **Notes:** crediting "Built with DINOv3" is recommended, not required. The words are in Meta's web page and not in its licence
   file, and we read a generated mesh as an output, which does not trigger the duty. Whether to show it is open (O2, same findings).
@@ -155,4 +155,4 @@ The fused mesh is the one reduced to 22,296 triangles. The truck is shown before
 - WI 3621: the cab, front end and bed scripted too, to compare the two sets.
 - WI 3622, done: [a slight curve for flat body panels](2026-12-25-curved-panels.md).
 
-The full records are WI 3477 (pictures and fused meshes) and WI 3569 (the truck) in the tickets repository.
+The full records are WI 3477 (pictures and fused meshes) and WI 3569 (the truck).

@@ -25,7 +25,7 @@ seed frames for [`prompting-wan-i2v`](../prompting-wan-i2v/SKILL.md), or standal
 `ZImageFunControlnet` (ComfyUI 0.22.0 recognises them by their keys; the vendor's cards name only VideoX-Fun).
 
 - **Base:** `alibaba-pai/Z-Image-Fun-Controlnet-Union-2.1` (apache-2.0; on `ai2` the full file is in the shared
-  `/opt/comfyui/models/model_patches/` since 2026-12-01, and the lite file in `~notdave/wi2872/models/model_patches/`,
+  `/opt/comfyui/models/model_patches/` since 2026-12-01, and the lite file in `~/wi2872/models/model_patches/`,
   reached with `--extra-model-paths-config`): full (6.7 GB) and lite (2.0 GB). At
   Base's own 28 steps / cfg 4 it follows a canny control and the image stays a Base image: negatives work and seeds
   still vary inside the layout. Strength (`control_context_scale`, vendor range 0.65–1.00) **1.0 on the full file** for
@@ -112,8 +112,8 @@ Preset and traps: `../../music-video/prototypes/generate_still.py` and the music
 findings entry. Cut-outs: `../../2d/cliptools/README.md`, `../../2d/prototypes/generate_emoji.py` and
 `../../2d/findings/2026-09-01-world-of-magic-emoji.md`. Prompt hygiene:
 `../../music-video/license-lane.md`. Steps, seconds per still, the handoff, weighting and ControlNet on Base:
-`../../character-art/findings/wi1607/` (tickets WI 1607 `spike.md`, 2026-12-01; WI 924's finding F1 for ControlNet
-on Base at cfg 1). The Base ControlNet: `../../character-art/findings/wi2872/` (tickets WI 2872 `spike.md`,
+`../../character-art/findings/wi1607/` (WI 1607 `spike.md`, 2026-12-01; WI 924's finding F1 for ControlNet
+on Base at cfg 1). The Base ControlNet: `../../character-art/findings/wi2872/` (WI 2872 `spike.md`,
 2026-12-01). Vendor ratings and ControlNet variants: the Z-Image GitHub README's model zoo and the ControlNet
-cards, re-checked 2026-12-01 (tickets `docs/projects/asset-harness/research/web-research-zimage-vendor-recheck.md`).
-Photographic negatives: tickets WI 1591 round 1.
+cards, re-checked 2026-12-01.
+Photographic negatives: WI 1591 round 1.

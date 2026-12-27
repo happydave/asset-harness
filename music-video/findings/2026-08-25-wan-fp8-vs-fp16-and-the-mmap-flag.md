@@ -15,7 +15,7 @@ fp8 is **3.0×** faster than fp16. The mmap flag is **~360×** on a checkpoint l
 
 ## The mmap flag was off, and that is the bigger story
 
-`ai2`'s `--disable-mmap` drop-in (from [WI 1054](../../../../tickets/docs/pending/1054-ai2-comfyui-wan-mmap-load-hang/investigate.md))
+`ai2`'s `--disable-mmap` drop-in (from WI 1054)
 was renamed `.disabled` on **2026-08-05** because with the **fp16** pair it drove host RAM near full.
 With it off, every load pays a per-tensor page-fault stall:
 
@@ -73,4 +73,4 @@ Evidence: [`samples-2026-08-25-fp8-vs-fp16/`](samples-2026-08-25-fp8-vs-fp16/) �
 frame-32 comparison, the two `compare.json` measurement sets (including the determinism control), and the
 per-run timing records.
 
-Full design, execution log and reflect: [WI 1161 spike.md](../../../../tickets/docs/pending/1161-ah-wan-fp8-two-stage-speed/spike.md).
+Full design, execution log and reflect: WI 1161 spike.md.

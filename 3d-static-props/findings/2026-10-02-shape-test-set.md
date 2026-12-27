@@ -1,11 +1,11 @@
 # Findings: five generated props through the game-asset chain's generic rebuild
 
-**Date:** 2026-10-02 · **Work item:** WI 2112 (tickets) · **Hosts:** `gtr` (Z-Image Turbo through
+**Date:** 2026-10-02 · **Work item:** WI 2112 · **Hosts:** `gtr` (Z-Image Turbo through
 `comfyui.service`; the TRELLIS.2 template arm, ComfyUI v0.37.2, image `localhost/wi1600-comfyui:0.37.2`);
 `ai2`, cores 12–23 (Blender 4.2.22 headless, trimesh 4.x, meshoptimizer, Khronos glTF-Validator)
 
 The test input for WI 2092 (the game-asset stage): a barrel and a tree stump (round), a chair and a
-bench (open frame) and a lantern (small, detailed), each through sandbox-classic-pack WI 2091's chain
+bench (open frame) and a lantern (small, detailed), each through WI 2091's chain
 with its **generic rebuild only**: normalise, voxel remesh at 1/96 of the size, collapse to 300
 triangles, unwrap, a 512² colour bake from the dense mesh, meshoptimizer LODs, a convex hull, glTF
 validation and the budget gate. The per-class rebuild rule is WI 2092's.

@@ -18,6 +18,7 @@ owns outputs); training data fully licensed (AudioSparx + Freesound CC). Stack b
 T5Gemma encoder under the Gemma Terms of Use. See ../../discover.md.
 """
 import argparse
+import os
 import time
 import uuid
 from pathlib import Path
@@ -124,7 +125,7 @@ def generate(server: str, item: dict, out_dir: Path, seed: int | None = None) ->
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--server", default="http://ai2:8188")
+    ap.add_argument("--server", default=os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188"))
     ap.add_argument("--out", default=str(Path(__file__).parent / "outputs"))
     ap.add_argument("--only", help="generate only this SFX name")
     ap.add_argument("--seed", type=int, default=None, help="override seed (use with --only for re-rolls)")

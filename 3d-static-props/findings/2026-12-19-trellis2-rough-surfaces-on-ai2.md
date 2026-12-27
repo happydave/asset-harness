@@ -1,9 +1,8 @@
 # Findings: why `ai2`'s TRELLIS.2 meshes were rougher than `gtr`'s
 
-**Date:** 2026-12-19 · **Work item:** WI 3278 (tickets) · **Host:** `ai2`, R9700 (gfx1201), kernels 7.0.0-42 and -44 ·
+**Date:** 2026-12-19 · **Work item:** WI 3278 · **Host:** `ai2`, R9700 (gfx1201), kernels 7.0.0-42 and -44 ·
 **Image:** `localhost/wi1600-comfyui:0.37.2` (`64364b38b3e7`), torch 2.10.0+rocm7.2.4 ·
-**Checkout:** ComfyUI v0.37.2 (`830232b8`) ·
-**Evidence:** tickets `docs/pending/3278-ah-trellis2-rough-surfaces-on-ai2/investigate.md`
+**Checkout:** ComfyUI v0.37.2 (`830232b8`)
 
 ## Verdicts
 

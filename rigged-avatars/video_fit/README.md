@@ -1,6 +1,6 @@
 # video_fit: generated video fitted onto our own rig (WI 2789 spike)
 
-Throwaway spike code. The record is the tickets repo's `docs/pending/2789-ah-spike-video-fitted-motion-on-own-rig/spike.md`.
+Throwaway spike code (WI 2789).
 
 **Verdict: reference only.** A single generated view does not determine depth: two fits that match the image equally put
 the hands and feet 17–55 cm apart. The fit also misses large hip flexion. Procedural keying and library retargets stay

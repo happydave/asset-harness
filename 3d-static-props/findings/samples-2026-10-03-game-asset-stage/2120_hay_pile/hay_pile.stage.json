@@ -476,7 +476,7 @@
   "texture": 512,
   "governing": "horizontal",
   "size": 1.5,
-  "size_source": "WI 2120's manifest (longest horizontal side, a guess from the classic pack's models of the same kind)"
+  "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
  },
  "normalisation": {
   "generator": "trellis2",

@@ -12,7 +12,7 @@ Microsoft's **TRELLIS.2** (4B image→3D; MIT weights + code) usable for **comme
 generation by removing its non-commercial NVIDIA dependencies. Fork:
 `github.com/happydave/TRELLIS.2`. Tracked as **WI 950**.
 
-**Checkout:** `/home/dave/Documents/projects/TRELLIS.2` (cloned 2026-08-27; needs `--recursive` for the
+**Checkout:** a local clone of the fork (cloned 2026-08-27; needs `--recursive` for the
 Eigen submodule). `main` @ `75fbf01` is **byte-identical to upstream** — no patch work has started. The
 fork had not been cloned locally before, presumed lost in the July drive swap; this directory
 (`trellis2-clean/`) is a **docs track only**, not the code.
@@ -61,13 +61,13 @@ The binding constraint is VRAM, not vendor: the README demands **≥24 GiB**.
 | `ai2` | R9700 (gfx1201) | 31.9 GiB | ROCm 7.2.4 — ahead of gfx1201's 6.4+ | **preferred target** |
 
 Runs in a rootless-podman ROCm container on `ai2`, inheriting the recipe and bare-metal-parity verdict
-from [gen-workers WI 1064](../../../tickets/docs/pending/1064-genworkers-rocm-container-perf-spike/spike.md).
+from gen-workers WI 1064.
 Base image `rocm/pytorch:rocm7.2.4_ubuntu24.04_py3.12_pytorch_release_2.10.0` supplies a version-matched
 torch + hipcc + ROCm-Triton, so `setup.sh --new-env` is skipped entirely. Note the card is shared and
-foundry-arbitrated — see the [gen-workers design](../../../tickets/docs/projects/gen-workers/design.md).
+foundry-arbitrated — see the gen-workers design.
 
 Open question: hipify is unproven for **o-voxel and CuMesh** (only FlexGEMM shows a hand-written AMD
-shim). [WI 1197](../../../tickets/docs/pending/1197-trellis2-rocm-geometry-spike/spike.md) settles it.
+shim). WI 1197 settles it.
 
 ## Findings
 

@@ -1,0 +1,46 @@
+{
+ "rig": "forest, warm sun and cool sky",
+ "sources": {
+  "colours": "round values chosen for a warm sun and a cool sky, in linear RGB",
+  "sun elevation at noon": "73 degrees, a midsummer noon at latitude 40",
+  "low sun elevation": "15 degrees, the angle that showed WI 2091's facets",
+  "strengths": "Blender sun strength and world strength set by calibration (WI 2092)",
+  "sun azimuth": "60 degrees, on the cameras' side (front camera at 35, side at 125); set by the calibration (WI 2092)"
+ },
+ "lightings": {
+  "noon": {
+   "sun_elevation_deg": 73,
+   "sun_azimuth_deg": 60,
+   "sun_colour": [
+    1.0,
+    0.95,
+    0.8
+   ],
+   "sun_strength": 4.0,
+   "ambient_colour": [
+    0.15,
+    0.2,
+    0.3
+   ],
+   "ambient_strength": 0.6,
+   "exposure": 0.0
+  },
+  "low": {
+   "sun_elevation_deg": 15,
+   "sun_azimuth_deg": 60,
+   "sun_colour": [
+    1.0,
+    0.8,
+    0.5
+   ],
+   "sun_strength": 4.0,
+   "ambient_colour": [
+    0.12,
+    0.15,
+    0.2
+   ],
+   "ambient_strength": 0.45,
+   "exposure": 0.0
+  }
+ }
+}

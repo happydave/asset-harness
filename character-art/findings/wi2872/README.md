@@ -1,6 +1,6 @@
 # WI 2872: alibaba-pai's Base Fun ControlNet on Z-Image Base
 
-Spike record: tickets `docs/pending/2872-ah-spike-zimage-base-fun-controlnet/spike.md` (design, results, verdict).
+The artifacts of WI 2872's spike.
 
 - `code/`: `cnspike.py` (the plan: 9 stills and 9 canny extractions against a loopback ComfyUI, built from
   WI 1607's `zspike.py`), `sheets.py` (determinism against WI 1607, the edge read against both controls, the

@@ -1,8 +1,7 @@
 # Findings: the TRELLIS.2 texture tail on `ai2` (gfx1201)
 
-**Date:** 2026-12-17 · **Work item:** WI 3214 (tickets) · **Host:** `ai2`, R9700 (gfx1201), 32,624 MB ·
-**Image:** `localhost/wi1600-comfyui:0.37.2` (`64364b38b3e7`) · **Checkout:** ComfyUI v0.37.2 (`830232b8`) ·
-**Runbook:** tickets `docs/projects/asset-harness/runbooks/ai2-trellis2-container.md`
+**Date:** 2026-12-17 · **Work item:** WI 3214 · **Host:** `ai2`, R9700 (gfx1201), 32,624 MB ·
+**Image:** `localhost/wi1600-comfyui:0.37.2` (`64364b38b3e7`) · **Checkout:** ComfyUI v0.37.2 (`830232b8`)
 
 ## Verdicts
 

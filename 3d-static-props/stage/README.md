@@ -9,8 +9,8 @@ prototypes of WIs 2091, 2112 and 2120 (`../prototypes/shape_set/`); the findings
 (WI 2143), [2026-10-03-game-asset-stage-second-pass.md](../findings/2026-10-03-game-asset-stage-second-pass.md).
 
 ```sh
-python3 stage.py SOURCE.glb --category NAME --table consumers/sandbox-classic-pack.json \
-    --rig rigs/sandbox-classic-pack.json --out DIR [--provisional provisional.json]
+python3 stage.py SOURCE.glb --category NAME --table consumers/fantasy-props.json \
+    --rig rigs/forest.json --out DIR [--provisional provisional.json]
 python3 stage.py SOURCE.glb ... --control trellis2     # no lane record: a control, the generator named
 python3 batch.py LIST.json OUTDIR --cpus 12-23          # one prop at a time, under taskset on that slice
 python3 write_prop_entry.py DIR/STEM.stage.json --id ID [--out DIR]   # an accepted prop's catalog entry
@@ -18,8 +18,8 @@ python3 test_stage.py [--fast]                          # the tests; --fast skip
 python3 test_write_prop_entry.py                        # the entry writer's tests
 ```
 
-Run it in the venv that has trimesh, numpy, scipy, networkx, rtree, pillow and meshoptimizer. On `ai2`,
-that is `~/sandbox-classic-pack/tmp/2091/.venv`. It also needs Blender 5.2 LTS (`STAGE_BLENDER`, default
+Run it in the venv that has trimesh, numpy, scipy, networkx, rtree, pillow and meshoptimizer.
+It also needs Blender 5.2 LTS (`STAGE_BLENDER`, default
 `~/blender-5.2/blender`; 4.2.22 runs it too, with `STAGE_BLENDER=~/blender-4.2/blender`), glTF-Validator
 (`STAGE_VALIDATOR`, default `bin/gltf_validator` beside the stage) and a thread count for Blender
 (`STAGE_THREADS`, default 12). A missing tool exits 2, naming it.
@@ -34,13 +34,13 @@ Exit codes: 0 accepted, 1 refused, 2 wrong inputs or tools.
 - **The consumer table** (`consumers/*.json`): per category, a `class`, a `governing` axis
   (`horizontal`, the longest horizontal side; or `height`), a `size` in yards on that axis, a triangle
   `budget` for LOD0 and a `texture` size. The stage holds no consumer's numbers.
-  `consumers/sandbox-classic-pack.json` covers the 29 categories of WIs 2112 and 2120. Its rows name
-  where each size came from: the tall categories' heights from the Elwynn pack's most-placed model of
-  the kind, and two labelled guesses.
+  `consumers/fantasy-props.json` covers the 29 categories of WIs 2112 and 2120, and its rows say where
+  each size came from.
 - **The light rig** (`rigs/*.json`): lightings `noon` and `low`, each a sun elevation and azimuth,
-  colour and strength, an ambient colour and strength, and an exposure. `rigs/sandbox-classic-pack.json`
-  takes Elwynn's light keys from the pack, as the client decodes them, and is calibrated against WI
-  2091's in-game capture. It records its sources.
+  colour and strength, an ambient colour and strength, and an exposure. `rigs/forest.json` is a
+  warm sun over a cool sky.
+  The stage records and consumer-light sheets under `../findings/` were made with an earlier table and rig,
+  whose heights and colours differ slightly.
 - **An optional provisional record**, carried into the sidecar unchanged.
 
 ## Which arm for which class

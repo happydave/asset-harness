@@ -1,6 +1,6 @@
 # Findings: the TRELLIS.2 texture tail and the Pixal3D arm on gfx1151
 
-**Date:** 2026-09-23 · **Work item:** WI 1615 (tickets) · **Host:** `gtr`, Radeon 8060S (gfx1151),
+**Date:** 2026-09-23 · **Work item:** WI 1615 · **Host:** `gtr`, Radeon 8060S (gfx1151),
 ComfyUI v0.34.6, image `localhost/wi1600-comfyui:0.34.6`
 
 ## Verdicts

@@ -1,6 +1,6 @@
 # Findings: a zone's candidate pool through the generic chain, by shape class
 
-**Date:** 2026-10-02 to 03 · **Work item:** WI 2120 (tickets) · **Hosts:** `gtr` (Z-Image Turbo through
+**Date:** 2026-10-02 to 03 · **Work item:** WI 2120 · **Hosts:** `gtr` (Z-Image Turbo through
 `comfyui.service`; the TRELLIS.2 template arm at an upsample target of 1,024, ComfyUI v0.37.2, image
 `localhost/wi1600-comfyui:0.37.2`); `ai2`, cores 12–23 (Blender 4.2.22 headless, trimesh 4.x,
 meshoptimizer, Khronos glTF-Validator)
@@ -12,7 +12,7 @@ LoRA exists; the prompts are re-run once it lands). The licence is the lane's `c
 *Corrected 2026-12-25 (WI 3625): BiRefNet cut out the inputs and fails our licence rule, so deciding O1 and O2
 does not clear these props ([licence record](2026-09-23-trellis2-lane-licence.md)).*
 
-One generated prop for each of the 27 hard-surface categories among Elwynn's most-placed doodads
+One generated prop for each of 27 hard-surface categories a fantasy zone needs
 ([prototypes/shape_set/zone_pool_manifest.json](../prototypes/shape_set/zone_pool_manifest.json): the
 name, the group, the shape class, the category's longest side and the subject prompt), foliage out of
 scope. Each through the chain of WIs 2091 and 2112 with its **generic rebuild only**, keeping the
@@ -47,7 +47,7 @@ same object, by eye (`look.json`, one reader, the author). A **hit** needs both.
 | **all** | **27** | **10** | **15** | **9** |
 
 **The gate passed 26 of 27.** It caught only the cliff rock, and that on its triangle count. The nine
-hits are the barrel, bottle, chest, Elwynn fence, table, chair, weapon rack, rug and rock.
+hits are the barrel, bottle, chest, rail fence, table, chair, weapon rack, rug and rock.
 
 | Prop | Class | Pieces | p95 | Worst view | Gate | Numbers | Look | Note |
 |---|---|---|---|---|---|---|---|---|
@@ -60,8 +60,8 @@ hits are the barrel, bottle, chest, Elwynn fence, table, chair, weapon rack, rug
 | crate | box | 1 | 6.0 % | 12.4 % | pass | fail | fail | generated open-topped; the thin walls' lower half is lost, the floor hangs in the frame |
 | bookshelf | box | 1 | 1.7 % | 6.8 % | pass | fail | hold | generated as a closed cabinet, shelves to one side |
 | planter_box | box | 4 | 3.8 % | 3.3 % | pass | fail | hold | the box holds; the plants thin to a few leaves |
-| elwynn_fence | open frame | 1 | 1.1 % | 1.6 % | pass | hold | hold | posts and rails kept |
-| westfall_fence | open frame | 24 | 2.2 % | 2.7 % | pass | fail | hold | reads right at this size; the planks come apart |
+| rail_fence | open frame | 1 | 1.1 % | 1.6 % | pass | hold | hold | posts and rails kept |
+| plank_fence | open frame | 24 | 2.2 % | 2.7 % | pass | fail | hold | reads right at this size; the planks come apart |
 | iron_gate | open frame | 8 | 2.5 % | 13.0 % | pass | fail | fail | the bars fuse into a dark sheet with fins; finial gone |
 | post_light | open frame | 3 | 1.0 % | 4.7 % | pass | fail | hold | the lamp hangs free of the arm |
 | candelabra | open frame | 19 | 2.1 % | 2.9 % | pass | fail | fail | candles become spikes, the arms thin out |
@@ -93,7 +93,7 @@ hits are the barrel, bottle, chest, Elwynn fence, table, chair, weapon rack, rug
   has to be read against the source's (`stats.json`, pieces over 50 faces): the lantern goes from 5
   to 50, but the keg's 15 and the candelabra's 19 match their sources' 14 and 21. A
   raw count also over-refuses. The post light's lamp hangs free in the source too (7 pieces, 3 rebuilt),
-  and the Westfall fence goes from 6 to 24 yet reads right at this size.
+  and the plank fence goes from 6 to 24 yet reads right at this size.
 - **Thin-walled hollow boxes fail differently.** The open-topped crate is one piece by count, yet half
   its wall is gone. The p95 (6.0 %) and the worst view (12.4 %) catch it where the piece count does
   not.

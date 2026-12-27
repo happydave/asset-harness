@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bring up cinematic-engine WI 2579's ComfyUI container on ai2, as notdave, rootless podman: the WI 1611 image with
+# Bring up cinematic-engine WI 2579's ComfyUI container on ai2, rootless podman: the WI 1611 image with
 # the Wan2.2 Fun-Control and Fun-VACE fp8 pairs from ~/wi2579/models (extra_models.yaml), on 127.0.0.1:7124.
 #
 #   funcontrol_container.sh [main.py args...]

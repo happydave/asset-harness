@@ -6,7 +6,7 @@
 
 ## Goal
 
-The rest of the Aldmark song book (tickets `docs/projects/aldmark/songs.md`, aldmark WI 2468) after
+The rest of the Aldmark song book (WI 2468) after
 the owner accepted the tone test's sound ([2026-10-22-aldmark-tone-test.md](2026-10-22-aldmark-tone-test.md)):
 seven German songs and two dwarven songs in English.
 

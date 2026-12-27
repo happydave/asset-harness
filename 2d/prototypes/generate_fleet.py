@@ -8,6 +8,7 @@ set visually consistent without LoRAs/IPAdapter.
 Outputs each ship's RGBA/opaque/canny into <out>/, ready for build_atlas.py.
 """
 import json
+import os
 import uuid
 from pathlib import Path
 
@@ -16,7 +17,7 @@ import make_primitives
 from run_zimage_controlnet import (STYLE, build_graph, compose, download,
                                    queue, upload_image, wait)
 
-SERVER = "http://ai2:8188"
+SERVER = os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188")
 FLEET_SEED = 729703840979498   # fixed across the fleet for coherence
 STRENGTH = 0.85
 

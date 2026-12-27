@@ -5,12 +5,13 @@ For each material: generate a flat shadowless albedo on ai2, then derive the Bev
 locally (seamless albedo, normal, metallic-roughness, occlusion, height) + a tiled preview.
 """
 import json
+import os
 from pathlib import Path
 
 import gen_albedo
 import derive_pbr
 
-SERVER = "http://ai2:8188"
+SERVER = os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188")
 SEED = 424242
 SIZE = 1024
 

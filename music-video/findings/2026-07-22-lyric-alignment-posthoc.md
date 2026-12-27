@@ -125,7 +125,7 @@ outro, line durations 2.14–5.30 s.
 
 ### The raw-mix control overturned an assumption
 
-The [discovery](../../../../tickets/docs/pending/989-ah-music-video-track/discover.md) recorded source
+The discovery recorded source
 separation as effectively mandatory, citing transcription WER of **47.2% → 27.7%** on mix vs stem.
 Running the same alignment with `--skip-separation`:
 

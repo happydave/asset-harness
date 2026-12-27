@@ -10,6 +10,7 @@ Emits outputs/planets/planet_variants_manifest.json (build_atlas-compatible: fra
 planet-0 .. planet-7).
 """
 import json
+import os
 import uuid
 from pathlib import Path
 
@@ -19,7 +20,7 @@ from generate_celestial import CELESTIAL_STYLE
 from run_zimage_controlnet import (build_graph, compose, download, queue,
                                    upload_image, wait)
 
-SERVER = "http://ai2:8188"
+SERVER = os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188")
 BASE_SEED = 729703840979498   # same seed family as the WI 584 celestial set
 STRENGTH = 0.85
 

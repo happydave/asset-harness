@@ -5,7 +5,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 clip=$1 drive=$2
-py=/home/notdave/Documents/projects/asset-harness/2d/cliptools/.venv/bin/python
+py=$here/../../2d/cliptools/.venv/bin/python
 mkdir -p "$here/work/gtr" "$here/findings/gtr/runs" "$here/findings/gtr/measures"
 rsync -a "gtr:wi2901/data/out/$clip" "$here/work/gtr/"
 rsync -a "gtr:wi2901/data/runs/$clip.*" "$here/findings/gtr/runs/"

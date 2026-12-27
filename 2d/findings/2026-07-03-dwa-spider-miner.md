@@ -10,7 +10,7 @@ Produce the DWA WI 801 **spider-miner** body/head sprite for DWA WI 813 — a to
 orientation-neutral hub (central rock-crusher maw, hexagonal armored body, eight leg-root sockets
 around the rim) that DWA WI 808 will swap in for the procedural `generateAutoMinerTexture`
 silhouette. The miner's legs stay procedural in-engine (rig WIs 805–807), so only the body/head is
-sourced here. Several candidates were generated for Dave to choose from.
+sourced here. Several candidates were generated for the owner to choose from.
 
 ## Tooling
 

@@ -137,8 +137,7 @@ malformed files, and inspection is the actual selection step. This is the 2d-tra
 
 - **Owner step:** pick from the delivered set and upload as `:world-of-magic:` (lower-case is a
   confirmed Slack rule; if the hyphen is refused, `world_of_magic` is the fallback).
-- **WI 1238 — animated GIF emoji** (tracked in the tickets repo; no cross-repo link, per the repo's
-  link hygiene). It consumes the delivery-target spec's animated section rather than re-deriving it.
+- **WI 1238 — animated GIF emoji**. It consumes the delivery-target spec's animated section rather than re-deriving it.
   The
   open question there is whether Wan2.2 i2v suits a ~20 px looping icon at all, or whether
   frame-authored animation is both cheaper and better-suited.

@@ -7,6 +7,7 @@ put. Outputs each module's RGBA/opaque/canny into outputs/modules/, ready for
 `build_atlas.py --cell N` (grid mode, no trim → ports stay aligned).
 """
 import json
+import os
 import uuid
 from pathlib import Path
 
@@ -15,7 +16,7 @@ import make_modules
 from run_zimage_controlnet import (build_graph, compose, download, queue,
                                    upload_image, wait)
 
-SERVER = "http://ai2:8188"
+SERVER = os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188")
 SEED = 729703840979498        # shared with the fleet for cross-coherence
 STRENGTH = 0.9                # strong structure adherence to keep ports in place
 MIN_RING = 0.7                # ports reach the cell edge on purpose, so less of the frame is ground

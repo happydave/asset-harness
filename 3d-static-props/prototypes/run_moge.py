@@ -6,6 +6,7 @@ Single-view (camera-facing) geometry — good for terrain/backdrops, not closed 
 HTTP helpers from run_hunyuan3d.py. An image of more than 2^19 pixels is refused: see `too_large`.
 """
 import argparse
+import os
 from pathlib import Path
 
 from PIL import Image
@@ -42,7 +43,7 @@ def build_graph(image_name: str, prefix: str) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--server", default="http://ai2:8188")
+    ap.add_argument("--server", default=os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188"))
     ap.add_argument("--image", required=True)
     ap.add_argument("--name", default="moge")
     ap.add_argument("--out", default="outputs")

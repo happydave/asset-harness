@@ -12,7 +12,7 @@ and F2, the VRM 0.x spring it never wrote. asset-harness WI 1366.
 
 ## Tooling
 
-- Blender 4.2.22 LTS + saturday06 VRM add-on v4.4.0 on ai2, as `notdave` (WI 1524). The add-on's spring API
+- Blender 4.2.22 LTS + saturday06 VRM add-on v4.4.0 on ai2 (WI 1524). The add-on's spring API
   was probed live and then exercised in a throwaway export before anything was planned on it.
 - [`prototypes/vrm_export.py`](../prototypes/vrm_export.py) gained `export_vrm(springs=…)`;
   [`prototypes/blender_v1_face_rig.py`](../prototypes/blender_v1_face_rig.py) gained the hair;

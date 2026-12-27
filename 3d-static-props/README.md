@@ -28,8 +28,7 @@ the gate agreeing with the eye on 26
 - **TripoSR: abandoned.** The Flowty node was last pushed 2024-06-16 and is GPL-3.0, and TRELLIS.2
   outclasses it.
 - **Hunyuan3D: no longer tracked.** Its licence excludes the EU, UK and South Korea, the repo has
-  been stale since 2025-10-17, and 3.0/3.1 are closed. The evidence is WI 1591 round 6
-  (tickets `docs/projects/asset-harness/research/web-research-orbit-frames-for-3d.md`).
+  been stale since 2025-10-17, and 3.0/3.1 are closed. The evidence is WI 1591 round 6.
 - The text below is the track as it stood on 2026-06-22.
 
 **Former status:** 🟡 discovery done; see [discover.md](discover.md). ⚠️ 3D breaks the clean lane —

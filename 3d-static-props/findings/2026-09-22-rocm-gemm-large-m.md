@@ -1,7 +1,7 @@
 # The TRELLIS.2 NaN is a ROCm GEMM defect for M > 2^20 rows with a small N
 
 **WI 1613** · 2026-09-22 · ai2 (R9700, gfx1201, torch `2.10.0+rocm7.2.4`, HIP 7.2.53211) ·
-follows [2026-09-19's WI 1600 findings](../../../../tickets/docs/pending/1600-ah-spike-trellis2-comfyui-core-rocm/spike.md)
+follows 2026-09-19's WI 1600 findings
 
 > **Corrected 2026-12-19, WI 3334: this rule is for fp16 and bf16 at narrow outputs. In fp32 the limit is lower and width does not
 > save it.** The text below stands as it was written, from fp16 runs and one fp32 length. Measured since, on both torch builds on
@@ -60,7 +60,7 @@ unguarded decodes wrong, 8 of 8 guarded ones right
 
 All in `prototypes/trellis2-comfyui/`: `run_trellis2_decode.py`, `trellis2_latent_io.py` +
 `wi1613_latent_io/`, `bisect_decode.py`, `repro_linear.py`, `repro_synthetic.py`,
-`workaround_chunked_linear.py`. Evidence and the full trail: the WI 1613 spike record in tickets.
+`workaround_chunked_linear.py`. Evidence and the full trail: WI 1613's spike record.
 
 ## Caution for the rest of the estate's ROCm work
 

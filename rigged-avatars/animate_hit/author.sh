@@ -7,7 +7,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 round=$1 pin=$2
 out=$here/findings/authored/$round work=$here/work/authored/$round
 rig=/srv/3rd/quaternius/ual1-standard/Unreal-Godot/UAL1_Standard.glb
-py=${CONTROL_RENDER_PY:-/home/notdave/Documents/projects/asset-harness/rigged-avatars/control_render/.venv/bin/python}
+py=${CONTROL_RENDER_PY:-$here/../control_render/.venv/bin/python}
 mkdir -p "$work/rig"
 remote=$(ssh ai2 mktemp -d)
 [[ $remote == /tmp/tmp.* ]] || { echo "unexpected temporary folder: $remote" >&2; exit 1; }

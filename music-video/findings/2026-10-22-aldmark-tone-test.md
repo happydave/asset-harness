@@ -6,7 +6,7 @@
 
 ## Goal
 
-Bracket the sound of the Aldmark song cycle (tickets `docs/projects/aldmark/songs.md`, aldmark WI
+Bracket the sound of the Aldmark song cycle (WI
 2461) before generating all twelve songs: the sparsest German song (*Namen im Stein*), the loudest
 (*Die Feuerkette*), and a dwarven song in English with a deep male voice and a Scottish accent (*Doon
 in the Deep*). Songs only; no video yet.

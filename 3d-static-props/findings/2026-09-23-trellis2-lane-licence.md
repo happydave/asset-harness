@@ -1,8 +1,8 @@
 # Findings: the licence record of the ComfyUI TRELLIS.2 lane, and DINOv3 attribution
 
-**Date:** 2026-09-23 · **Work item:** WI 1749 (tickets) · **Lane:** ComfyUI v0.34.6 core nodes,
+**Date:** 2026-09-23 · **Work item:** WI 1749 · **Lane:** ComfyUI v0.34.6 core nodes,
 `prototypes/trellis2-comfyui/` · **Sources:** fetched on the date above. The fetched copies are in
-tickets, `docs/pending/1749-ah-trellis2-dinov3-attribution-and-licence-lane/scratch/1749/`. The machine-readable rows are `prototypes/trellis2-comfyui/lane_licences.json`.
+the maintainers' private notes. The machine-readable rows are `prototypes/trellis2-comfyui/lane_licences.json`.
 
 These are readings of licence texts. They are not legal advice. Re-read a source before relying on
 it: Meta's licence lets Meta change it "effective immediately" (§8).

@@ -2,7 +2,7 @@
 """Generate spider-miner LEG-SEGMENT sprite CANDIDATES for DWA WI 818.
 
 Mirrors generate_spider_miner.py (WI 813): a single subject + one control primitive + the shared
-STYLE anchor, sweeping the SEED across N candidates so Dave can pick the final. The subject is a
+STYLE anchor, sweeping the SEED across N candidates so the owner can pick the final. The subject is a
 single reusable leg segment (DWA WI 817 stretches it along each rig segment and rotates it into
 pose), so it is DIRECTIONAL: pivot-joint end -> drill-tip end, tool (drill/chainsaw) edge on one
 side. Same fleet seed family + STYLE as the WI 813 body, so the leg reads as the same machine.
@@ -11,6 +11,7 @@ Outputs -> outputs/leg_segment/.  Once picked, atlas the chosen RGBA with build_
 """
 import argparse
 import json
+import os
 import uuid
 from pathlib import Path
 
@@ -20,7 +21,7 @@ from generate_spider_miner import contact_sheet
 from run_zimage_controlnet import (STYLE, build_graph, compose, download, queue,
                                    upload_image, wait)
 
-SERVER = "http://ai2:8188"
+SERVER = os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188")
 BASE_SEED = 729703840979498          # same family as the shipped fleet + WI 813 body (coherence)
 STRENGTH = 0.85
 

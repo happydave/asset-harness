@@ -1,6 +1,6 @@
 # Findings: the lane on ComfyUI v0.37.2, and Pixal3D multi-view on gfx1151
 
-**Date:** 2026-09-23 · **Work item:** WI 1751 (tickets) · **Host:** `gtr`, Radeon 8060S (gfx1151) ·
+**Date:** 2026-09-23 · **Work item:** WI 1751 · **Host:** `gtr`, Radeon 8060S (gfx1151) ·
 **Image:** `localhost/wi1600-comfyui:0.37.2` (`c5db1a05a18c`) · **Checkout:** v0.37.2 (`830232b8`)
 
 ## Verdicts

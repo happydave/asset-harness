@@ -30,6 +30,7 @@ already builds this graph and already had the `--fp16` flag; the fix was to use 
 from __future__ import annotations
 
 import argparse
+import os
 import time
 from pathlib import Path
 
@@ -79,7 +80,7 @@ def build_graph_single(image_name: str, prompt: str, *, width: int, height: int,
 def main() -> None:
     here = Path(__file__).parent
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--server", default="http://ai2:8188")
+    ap.add_argument("--server", default=os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188"))
     ap.add_argument("--image", required=True)
     ap.add_argument("--prompt", required=True)
     ap.add_argument("--out", default=None)

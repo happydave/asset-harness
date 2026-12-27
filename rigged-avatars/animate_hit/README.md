@@ -1,8 +1,7 @@
 # animate_hit
 
 WI 2877's throwaway spike: does Wan-Animate-2 (bf16 distill, no LoRA), driven by our UAL1 mannequin render, give a
-usable hit reaction entered from the guard, and does spreading the guard's drop over 3+ Wan latents remove the cut
-(tickets `docs/pending/2877-ah-spike-funcontrol-hit-reaction-12f-blend/spike.md`)?
+usable hit reaction entered from the guard, and does spreading the guard's drop over 3+ Wan latents remove the cut?
 
 | File | Does |
 |---|---|
@@ -26,14 +25,13 @@ every-frame and onset sheets, and the blind read with its key. Clips and raw fra
 `findings/authored/` is WI 2901's: each round's keys, report, `.blend`, sheet, and blind read with its key.
 `findings/gtr/` is its GPU half: run records, server logs, measures, the coded sheets, and the blind read
 (`blind_read.md`). Verdict: the authored drive gives a hit that reads as one, but frames 13 and 14 are smeared in both
-seeds, so the clips are not usable whole (tickets `docs/pending/2901-ah-spike-hit-reaction-authored-from-guard/spike.md`).
+seeds, so the clips are not usable whole.
 
 A blind reader can swap two codes: ask for one identifying detail per clip, and check the answers against the key by
 content.
 
 `hurt_sprite/` verdict: frames 10, 12, 16, 20, 24 and 32 read as a hit from the front in both seeds, but neither passed:
-the recoil cell's hands break up at 128 px, and seed 2's plume is cut by the canvas (tickets
-`docs/pending/3196-ah-spike-hurt-sprite-from-clean-frames/spike.md`). Seed 1 needs `--merge 0.03`, or its shield gets a
+the recoil cell's hands break up at 128 px, and seed 2's plume is cut by the canvas. Seed 1 needs `--merge 0.03`, or its shield gets a
 tan patch that changes from cell to cell.
 
 ```

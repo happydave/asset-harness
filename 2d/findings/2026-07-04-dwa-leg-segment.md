@@ -10,7 +10,7 @@ Produce the DWA WI 801 spider-miner **leg-segment** sprite for DWA WI 818 — on
 directional limb segment that DWA WI 817 stretches along each rig segment (root→knee, knee→tip)
 and rotates into pose, replacing the procedural vector-stroke legs. Companion to WI 813 (the
 radially-symmetric body); same fleet STYLE anchor + seed family so the leg reads as the same
-machine. Several candidates were generated for Dave to choose from.
+machine. Several candidates were generated for the owner to choose from.
 
 ## Tooling
 

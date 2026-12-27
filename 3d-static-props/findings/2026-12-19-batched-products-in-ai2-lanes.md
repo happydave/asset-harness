@@ -1,8 +1,7 @@
 # Findings: batched matrix products in the lanes that run on `ai2`
 
-**Date:** 2026-12-19 · **Work item:** WI 3284 (tickets) · **Host:** `ai2`, R9700 (gfx1201), kernel 7.0.0-44 ·
-**Builds:** torch 2.10.0+rocm7.2.4 in the images, 2.10.0+rocm7.0 in `/opt/comfyui-env` ·
-**Evidence:** tickets `docs/pending/3284-ah-ai2-batched-products-other-lanes/`; for `gtr`, `docs/pending/3363-ah-gtr-matrix-fault-test/evidence/`
+**Date:** 2026-12-19 · **Work item:** WI 3284 · **Host:** `ai2`, R9700 (gfx1201), kernel 7.0.0-44 ·
+**Builds:** torch 2.10.0+rocm7.2.4 in the images, 2.10.0+rocm7.0 in `/opt/comfyui-env`
 
 ## Verdicts
 

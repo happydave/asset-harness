@@ -12,7 +12,7 @@ So this document does not grant a clearance. It names the exposures, says which 
 noise, and binds each one to the pipeline gate that checks it.
 
 > **Not legal advice.** This is an operating policy for a hobby/indie asset pipeline, written from the
-> research in [WI 989](../../../tickets/docs/pending/989-ah-music-video-track/discover.md) and the
+> research in WI 989 and the
 > owner's direction of 2026-07-21. It exists to make the exposures explicit and give each one a
 > control. It is not an assurance that any particular output is lawful anywhere.
 
@@ -159,7 +159,7 @@ surface.
 ## Gate names are forward references
 
 "Lyrics gate", "candidate-pick gate" and "shot-list gate" name a pipeline that does not exist yet —
-[WI 1004](../../../tickets/docs/pending/1004-ah-music-video-walking-skeleton/workitem.md) builds the
+WI 1004 builds the
 first version of it, and the full gated pipeline comes after.
 
 This is deliberate and the dependency runs in this direction on purpose: **a check with no gate is not

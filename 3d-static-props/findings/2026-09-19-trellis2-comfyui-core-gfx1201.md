@@ -1,7 +1,6 @@
 # TRELLIS.2 on ComfyUI core nodes, gfx1201 — 2026-09-19
 
-Spike WI 1600. Full record and evidence:
-`tickets/docs/pending/1600-ah-spike-trellis2-comfyui-core-rocm/spike.md`.
+Spike WI 1600.
 Scaffolding to reproduce: `../prototypes/trellis2-comfyui/`.
 
 ## What was established

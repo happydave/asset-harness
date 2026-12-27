@@ -459,7 +459,7 @@
   "texture": 512,
   "governing": "height",
   "size": 0.6,
-  "size_source": "a guess: the pack's most-placed lanterns are a lantern on a post (generallantern03.m2, 1.80) and lanterns hung on chains, different objects from the concept's hand lantern"
+  "size_source": "a guess for a hand lantern"
  },
  "normalisation": {
   "generator": "trellis2",

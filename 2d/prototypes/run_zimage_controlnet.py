@@ -15,6 +15,7 @@ Stdlib + requests; the cut-out runs in the cliptools venv.
 """
 import argparse
 import json
+import os
 import time
 import uuid
 from pathlib import Path
@@ -176,7 +177,7 @@ def download(server: str, hist: dict, out_dir: Path) -> list[Path]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--server", default="http://ai2:8188")
+    ap.add_argument("--server", default=os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188"))
     ap.add_argument("--control", default="inputs/hauler_primitive.png")
     ap.add_argument("--prompt", default=None, help="full prompt override; else style+subject")
     ap.add_argument("--style", default=STYLE)

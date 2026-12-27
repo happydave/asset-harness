@@ -73,7 +73,7 @@ faster-but-still-huge load *and* a permanent spill.
 ## Output is fine — the blocker is time+fit, not quality
 
 Frames 0/40/80 ([`samples-2026-07-22-wan/fp16_frame{00,40,80}.png`](samples-2026-07-22-wan/),
-clip [`fp16_clip_s901.mp4`](samples-2026-07-22-wan/fp16_clip_s901.mp4)): coherent planet + a small
+clip `fp16_clip_s901.mp4`, not in the repository): coherent planet + a small
 moon, concentric swirling motion, colour drifting teal→gold. **No invented background, no hallucinated
 title text** — the opaque-input rule ([WI 1002 F-5](2026-07-22-wan22-i2v-rocm-fp8.md)) held again. The
 motion is a spin/vortex rather than the prompt's "gentle push-in", but that is a prompt/model trait,

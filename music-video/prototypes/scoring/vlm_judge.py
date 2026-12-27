@@ -16,7 +16,7 @@ and corpus B reports the "always answer first" rate (4/6 by construction) beside
 
 Stdlib + ffmpeg; talks to a llama.cpp server over its OpenAI-compatible endpoint.
 
-    python3 vlm_judge.py --server http://ai2:8080 --corpus a --out vlm_a.json
+    python3 vlm_judge.py --server http://127.0.0.1:8080 --corpus a --out vlm_a.json
 """
 from __future__ import annotations
 
@@ -104,7 +104,7 @@ def corpus_a(with_sanity: bool = False, order: str = "shuffled") -> list[dict]:
 
 
 # --- corpus B: the held-out extension ---------------------------------------------------------------
-# Prompts and picks come from the WI 1111 manifest (tickets/docs/pending/1111-.../manifest.md).
+# Prompts and picks come from the WI 1111 manifest.
 B_BRIEF_TAIL = ("cinematic concept art, warm lantern amber light held against deep blue-black dusk, "
                 "volumetric haze, calm curious methodical mood, richly detailed, moody atmospheric")
 B_SLOTS = {
@@ -322,7 +322,7 @@ def permutation_p(rho: float, n: int) -> float:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--server", default="http://ai2:8080")
+    ap.add_argument("--server", default="http://127.0.0.1:8080")
     ap.add_argument("--corpus", choices=["a", "b"], required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--sanity", action="store_true", help="corpus A: add the off-brief image to shot4")

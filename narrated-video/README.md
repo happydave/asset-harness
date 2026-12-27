@@ -8,8 +8,7 @@ are burned in from the same alignment, with an SRT beside the video (WI 2512,
 segment and section whose inputs are unchanged (WI 2514, [findings](findings/2026-10-28-driver.md)).
 The **mix** carries three buses, with the capture audio and an instrumental ACE-Step bed ducked under
 the voice, normalised to −16 LUFS (WI 2513, [findings](findings/2026-10-28-mix.md)). The cloned voice
-comes next (WI 2515). Design:
-[design-narrated-video.md](../../../tickets/docs/projects/asset-harness/design-narrated-video.md).
+comes next (WI 2515).
 
 **Making a video?** Read [`AGENTS.md`](AGENTS.md), the operator card. The rest of this README is the
 track's record, for developing the pipeline.
@@ -18,7 +17,7 @@ track's record, for developing the pipeline.
 
 Produce a **narrated presentation video**: a script read by a voice, over owner-recorded screen
 captures, screenshots and title cards. The first consumer is an ~8-minute video presenting the Project
-Zomboid mods (WI 2501), made to ready the harness for a work presentation.
+Zomboid mods (WI 2501).
 
 Like `music-video`, this is a **composite** track: its output is a media artifact, not a
 game-importable asset. It composes the TTS lane, ACE-Step (`audio`) for a bed, and music-video's shot

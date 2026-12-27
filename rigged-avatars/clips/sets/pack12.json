@@ -1,6 +1,6 @@
 {
  "name": "pack12",
- "comment": "The sandbox-classic-pack client's 12 animation ids (client/pack/src/anim.rs) on MPFB 2's game_engine armature. pack_anim names the pack::anim constant each clip stands for. Travel is kept as root motion for the death and the attacks (WI 1588 6: irregular travel), read from the kit's _RM export. The jump is UAL 2's NinjaJump_Start: UAL 1's Jump_Start puts its right foot 7.4 cm below its own ground.",
+ "comment": "The consuming client's 12 animation ids on MPFB 2's game_engine armature. pack_anim names the pack::anim constant each clip stands for. Travel is kept as root motion for the death and the attacks (WI 1588 6: irregular travel), read from the kit's _RM export. The jump is UAL 2's NinjaJump_Start: UAL 1's Jump_Start puts its right foot 7.4 cm below its own ground.",
  "jerk_limit": null,
  "clips": [
   {

@@ -10,6 +10,7 @@ Emits two build_atlas-compatible manifests under outputs/celestial/:
   asteroid_manifest.json -> later atlas `dwa_asteroids` (iron/ice/silicates/rare-metals/unknown)
 """
 import json
+import os
 import uuid
 from pathlib import Path
 
@@ -18,7 +19,7 @@ import make_celestial
 from run_zimage_controlnet import (build_graph, compose, download, queue,
                                    upload_image, wait)
 
-SERVER = "http://ai2:8188"
+SERVER = os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188")
 BASE_SEED = 729703840979498   # shared seed family (ties celestial set to the fleet style)
 
 # Celestial-neutral house style: keep the clean-cutout framing/lighting/background that the

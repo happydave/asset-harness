@@ -476,7 +476,7 @@
   "texture": 512,
   "governing": "height",
   "size": 2.91,
-  "size_source": "generalweaponrack01.m2, 245 placements"
+  "size_source": "the consuming game's height for a prop of this kind"
  },
  "normalisation": {
   "generator": "trellis2",

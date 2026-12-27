@@ -6,6 +6,7 @@ derivation to a Bevy-ready map set (albedo / normal / metallic-roughness / occlu
 Outputs ./materials/<name>/<name>_{albedo,normal,metallic_roughness,occlusion,height}.png — pushed to
 `ai2` and bound onto the parts by blender_texture_parts.py. Fully clean (Z-Image = Apache).
 """
+import os
 import sys
 from pathlib import Path
 
@@ -14,7 +15,7 @@ sys.path.insert(0, str(ROOT / "pbr-materials" / "prototypes"))
 import gen_albedo   # noqa: E402
 import derive_pbr   # noqa: E402
 
-SERVER = "http://ai2:8188"
+SERVER = os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188")
 SIZE = 512
 HERE = Path(__file__).parent
 OUT = HERE / "materials"

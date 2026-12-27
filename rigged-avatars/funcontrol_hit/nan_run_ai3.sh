@@ -1,5 +1,5 @@
 #!/bin/bash
-# WI 2871, on ai3 as notdave: nan_split.py calls in a row in one temporary container of the CUDA ComfyUI image, with
+# WI 2871, on ai3: nan_split.py calls in a row in one temporary container of the CUDA ComfyUI image, with
 # ComfyUI's default memory settings. The standing service (container comfyui, port 8188) is not touched.
 #   nan_run_ai3.sh up          start the container wi2871 on 127.0.0.1:7124
 #   nan_run_ai3.sh run LIST    (a line: "<tag> <nan_split.py arguments>"; results in ~/wi2871/runs/<tag>/)

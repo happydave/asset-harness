@@ -476,7 +476,7 @@
   "texture": 512,
   "governing": "height",
   "size": 1.0,
-  "size_source": "a guess: the pack's hanging lanterns hang on long chains (generalhanginglanternlong.m2 6.32, generalhanginglantern01.m2 3.16), a different object from the concept's wall-bracket lantern"
+  "size_source": "a guess for a wall-bracket lantern"
  },
  "normalisation": {
   "generator": "trellis2",

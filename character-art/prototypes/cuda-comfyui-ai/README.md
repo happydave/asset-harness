@@ -1,7 +1,6 @@
 # ComfyUI on CUDA, on `ai`'s RTX 5070
 
-Scaffolding from the WI 1616 spike (WI 1599's arm C). Full evidence and verdict:
-`tickets/docs/pending/1616-ah-spike-arm-c-cuda-comfyui-4bit-qwen-edit/spike.md`.
+Scaffolding from the WI 1616 spike (WI 1599's arm C).
 
 Two results: **a CUDA ComfyUI container works on `ai`**, and **4-bit (Q3_K_M) preserves non-human
 race features except the smallest one** — the half-orc's tusks degraded where a dragonborn's snout
@@ -38,7 +37,7 @@ recreating the SONAME symlinks (`libnvidia-ml.so.1` → `libnvidia-ml.so.<driver
 the container starts, the devices are present, and every NVIDIA library is invisible.
 
 Safe on this host because `/dev/nvidia*` are mode **666**, so the spec's `additionalGids` (44, 992)
-buy nothing — worth knowing, because `notdave` on `ai` is in no supplementary groups at all.
+buy nothing — worth knowing, because our account on `ai` is in no supplementary groups at all.
 
 Root-side alternative, not taken: strip `additionalGids` and set `cdiVersion: 0.6.0` in
 `/etc/cdi/nvidia.yaml` and `/var/run/cdi/nvidia.yaml`; `nvidia-cdi-refresh` undoes the edit to the

@@ -17,13 +17,14 @@ Stdlib + requests only. Importable by the other clients here; copyable by other 
 """
 from __future__ import annotations
 
+import os
 import time
 import uuid
 from pathlib import Path
 
 import requests
 
-DEFAULT_SERVER = "http://ai2:8188"
+DEFAULT_SERVER = os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188")
 OUTPUT_KINDS = ("videos", "gifs", "images", "audio")
 
 

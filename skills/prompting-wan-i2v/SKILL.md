@@ -37,8 +37,8 @@ python3 generate_clip.py --server http://127.0.0.1:7124 --no-lora --frames 81 --
   --seed 301 --prompt "..."
 ```
 
-`--server` names where the job runs, not a recipe setting. Without it the scripts go to `http://ai2:8188`, the
-shared `comfyui.service`, which is disabled. Run your own on `ai2`:
+`--server` names where the job runs, not a recipe setting. Without it the scripts go to
+`$COMFYUI_SERVER`, or `http://127.0.0.1:8188`. Run your own on `ai2`:
 
 1. **Claim** the GPU, cores and port from `ai` (reeve is the estate's reservation tool; `reeve --help`):
    `reeve reserve --wi <WI> --for 3h --gpu r9700 --cores 24-31 --port 7124 --note "wan clips" ai2`. `not-yet`: add
@@ -193,10 +193,9 @@ Subject motion, which shots earn a clip, seed, and frame count within the limits
 
 `../../music-video/findings/2026-08-24-production-sessions.md`,
 `2026-08-25-wan-fp8-vs-fp16-and-the-mmap-flag.md`, `2026-08-25-clip-chaining.md`; the camera, frame-count
-and three-sampler corrections from WI 1591 round 5 (tickets
-`docs/projects/asset-harness/research/web-research-wan-camera-scenes.md`); code
+and three-sampler corrections from WI 1591 round 5 (web research); code
 `../../music-video/prototypes/generate_clip.py`, `chain_clip.py`; hygiene `../../music-video/license-lane.md`;
-the LoRA-free runs, tickets WI 2834 `code.md`; motion on the licence lane, tickets WI 2839 `spike.md` and
-`../../rigged-avatars/wan_action/findings/`; attack lengths, tickets WI 2851 `spike.md` and
-`../../rigged-avatars/wan_action/findings/wi2851/`; Wan-Animate-2, tickets WI 2784 `spike.md` and
+the LoRA-free runs, WI 2834 `code.md`; motion on the licence lane, WI 2839 `spike.md` and
+`../../rigged-avatars/wan_action/findings/`; attack lengths, WI 2851 `spike.md` and
+`../../rigged-avatars/wan_action/findings/wi2851/`; Wan-Animate-2, WI 2784 `spike.md` and
 `../../2d/findings/wi2784/`.

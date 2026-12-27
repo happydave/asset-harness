@@ -10,7 +10,7 @@
 > `JoinImageWithAlpha`, which computes `alpha = 1.0 - mask`. Fixed by an `InvertMask` between them;
 > the cast was re-exported and the polarity is now enforced by `chain.figure_is_opaque`. A second,
 > unrelated framing defect the corrected tokens then revealed is
-> WI 1638 (`tickets/docs/pending/1638-ah-token-crop-decapitates-the-figure/workitem.md`).
+> WI 1638.
 > Everything from the master through the house-style pass is unaffected.
 >
 > **Correction, 2026-12-01 (WI 1638).** That framing defect is fixed: the token crop began at a
@@ -111,6 +111,6 @@ Roughly 4 minutes per character for the full chain on the R9700, dominated by th
 
 ## Samples
 
-Artifacts are retained on `ai2` under `~notdave/wi1611/out_final` (69 MB, disposable — the roster
-and this recipe regenerate them). The comparison sheets used for the verdicts above are in the
-tickets repo at `tmp/1611/`.
+Artifacts are retained on `ai2` (69 MB, disposable — the roster
+and this recipe regenerate them). The comparison sheets used for the verdicts above are not in this
+repository.

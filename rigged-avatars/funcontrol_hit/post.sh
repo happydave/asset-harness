@@ -15,7 +15,7 @@ mkdir -p "$R" "$W/measures" "$W/sheets"
 rsync -a "ai2:wi2850/$RR/$TAG/" "$R/"
 n=$(ls "$R"/"$TAG"_*.png 2>/dev/null | wc -l)
 echo "$TAG: $n frames"
-python3 /home/notdave/Documents/tickets/docs/pending/2834-ah-wan22-fp8-without-lora-gives-nan-on-ai2/check_frames.py "$R" \
+python3 "${CHECK_FRAMES:?set it to the path of check_frames.py (WI 2834)}" "$R" \
   > "$W/measures/$TAG.frames.json"
 cat "$W/measures/$TAG.frames.json"
 "$PY" "$AH/rigged-avatars/wan_action/measure.py" "$R" --key green --glob "${TAG}_*.png" --json "$W/measures/$TAG.motion.json" \

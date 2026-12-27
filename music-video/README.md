@@ -10,8 +10,7 @@ on `ai2` by an fp8/ROCm wheel gap (below). The **walking skeleton is built** (WI
 manifest → pure renderer → a 75 s / 7.1 MB Clamor lobby cut, end to end
 ([findings](findings/2026-07-24-lobby-skeleton.md)), and the **loop-seam finish is built** (WI 1159):
 the same render now also emits a **56.0 s seamless loop** whose join is adjacent source material by
-construction ([findings](findings/2026-08-25-loop-seam-finish.md)). Discovery:
-[WI 989](../../../tickets/docs/pending/989-ah-music-video-track/discover.md).
+construction ([findings](findings/2026-08-25-loop-seam-finish.md)). Discovery: WI 989.
 
 **Operating the pipeline (making a video)?** Read [`AGENTS.md`](AGENTS.md) — a one-screen card of the
 commands, rules and nevers — and the model skill for each step. The rest of this README is the
@@ -28,7 +27,7 @@ This one *composes* the existing tracks (`audio` for the song, `2d` for stills, 
 and adds a timing and assembly layer of its own. It is listed among the tracks because it follows the
 same discovery → prototypes → harness lifecycle, not because it produces an asset class.
 
-**First consumer:** a lobby video for [Clamor](../../../tickets/docs/projects/clamor/project.md), plus
+**First consumer:** a lobby video for Clamor, plus
 a promo test run.
 
 ## The rule (read this before generating anything)
@@ -258,10 +257,9 @@ python3 -m venv .venv && .venv/bin/pip install demucs whisperx
 | ~~1001~~ | ~~SPIKE — lyric→time alignment via Demucs + WhisperX~~ | **done** — post-hoc adopted as the default route ([findings](findings/2026-07-22-lyric-alignment-posthoc.md)) |
 | ~~1002~~ | ~~SPIKE — one Wan2.2 i2v clip on `ai2`~~ | **done** — ~45+ min/clip; root cause is a torch wheel built against ROCm 6.4 ([findings](findings/2026-07-22-wan22-i2v-rocm-fp8.md)) |
 | ~~1003~~ | ~~SPIKE — custom ComfyUI node exposing ACE-Step lyric timestamps~~ | **done — no node.** The feature is real & cross-attention-derived, but the port dropped the whole alignment subsystem and our XL checkpoint lacks its layer config; post-hoc stays the sole route ([findings](findings/2026-07-23-acestep-native-lyric-timing.md)) |
-| ~~1004~~ | ~~Walking skeleton — 60 s Clamor lobby loop, end to end~~ | **done — pipeline runs end to end.** manifest → pure renderer → 75 s / 7.1 MB lobby loop; `manifest.py` + `render.py` are the reusable core ([findings](findings/2026-07-24-lobby-skeleton.md)). Owner `[human]` review closed 2026-08-24; the loop-seam finish is [WI 1159](../../../tickets/docs/pending/1159-ah-music-video-loop-seam-finish/workitem.md), **done 2026-08-25** |
+| ~~1004~~ | ~~Walking skeleton — 60 s Clamor lobby loop, end to end~~ | **done — pipeline runs end to end.** manifest → pure renderer → 75 s / 7.1 MB lobby loop; `manifest.py` + `render.py` are the reusable core ([findings](findings/2026-07-24-lobby-skeleton.md)). Owner `[human]` review closed 2026-08-24; the loop-seam finish is WI 1159, **done 2026-08-25** |
 | ~~1179~~ | ~~SPIKE — VLM-as-judge for still selection~~ | **done — verdict: neither.** Two Qwen3-VL sizes × three protocols × two archived corpora: top-1 0/2 and 2/6, below PickScore and below "answer the first one". The gate/selector split is now 3-for-3, and presentation order turned out to be a confound worth more than the verdict ([findings](findings/2026-08-28-vlm-judge.md)) |
 | ~~1159~~ | ~~Loop-seam finish for videos intended to loop~~ | **done** — `loop_finish.py` + a manifest `loop` block; the lobby cut now also renders a 56.0 s seamless loop, gates measured ([findings](findings/2026-08-25-loop-seam-finish.md)) |
 | ~~1181~~ | ~~Put the wrap's dissolve at the end~~ | **done** — owner feedback on 1159: the dissolve now sits at the end, so a single pass opens clean; the repeat is the same cycle. Also corrected the level measurement (the old window lay inside the crossfade) |
 
-Detail lives in [`tickets/docs/pending/`](../../../tickets/docs/pending/) and in the
-[project backlog](../../../tickets/docs/projects/asset-harness/project.md).
+Detail lives in the maintainers' private tracker.

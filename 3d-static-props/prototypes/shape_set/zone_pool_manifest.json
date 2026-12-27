@@ -1,13 +1,13 @@
 {
  "work_item": 2120,
- "purpose": "One generated prop per hard-surface category of Elwynn's most-placed doodads (sandbox-classic-pack schema-15 pack, ranked by placements); a candidate pool and WI 2092's test input, not final art.",
+ "purpose": "One generated prop per hard-surface category of a fantasy zone; a candidate pool and WI 2092's test input, not final art.",
  "provisional": {
   "style": "unanchored: no style guide, anchor set or style LoRA exists until asset-harness WI 2093; the prompts here are re-run once it lands",
   "licence": "conditional: the 3D lane is conditional until WI 1749's O1 (the DINOv3 conditioner's source) and O2 (the credit line); and BiRefNet, which cut out the batch of 2026-10-02, fails the estate's licence rule (WI 2232), so that batch is not cleared to ship even once both are decided",
   "corrected": {"date": "2026-12-25", "by": "asset-harness WI 3625", "was": {"licence": "conditional: the 3D lane is conditional until WI 1749's O1 (the DINOv3 conditioner's source) and O2 (the credit line); nothing from this batch ships before both are decided"}}
  },
  "frame": "Three-quarter view from slightly above, the whole object in frame and centred, on a plain light grey background, soft even studio light, a stylised hand-painted fantasy game prop, clean readable shapes.",
- "size_note": "longest: the category's longest horizontal side in yards, the normaliser's scale (WI 2091); a guess from the classic pack's models of the same kind, not a measurement of each",
+ "size_note": "longest: the category's longest horizontal side in yards, the normaliser's scale (WI 2091); a guess for a prop of the kind",
  "items": [
   {"name": "barrel", "group": "containers", "class": "round", "longest": 0.9, "subject": "A single upright wooden barrel bound with three dark iron hoops, its staves bulging at the middle."},
   {"name": "jar", "group": "containers", "class": "round", "longest": 0.5, "subject": "A single large clay storage jar with a narrow neck, a rolled rim and two small handles, glazed brown."},
@@ -15,8 +15,8 @@
   {"name": "chest", "group": "containers", "class": "box", "longest": 1.0, "subject": "A single closed wooden treasure chest with a curved lid, iron corner bands and a front lock plate."},
   {"name": "crate", "group": "containers", "class": "box", "longest": 1.3, "subject": "A single wooden shipping crate made of planks with diagonal braces on each side."},
   {"name": "keg", "group": "containers", "class": "round", "longest": 0.7, "subject": "A single small wooden keg lying on its side on a little wooden cradle, with a brass tap in one end."},
-  {"name": "elwynn_fence", "group": "fences and gates", "class": "open frame", "longest": 3.0, "subject": "A single section of rustic wooden fence: two round posts joined by two split-log rails."},
-  {"name": "westfall_fence", "group": "fences and gates", "class": "open frame", "longest": 3.0, "subject": "A single section of rough farm fence: weathered vertical planks nailed unevenly to two cross rails between two posts."},
+  {"name": "rail_fence", "group": "fences and gates", "class": "open frame", "longest": 3.0, "subject": "A single section of rustic wooden fence: two round posts joined by two split-log rails."},
+  {"name": "plank_fence", "group": "fences and gates", "class": "open frame", "longest": 3.0, "subject": "A single section of rough farm fence: weathered vertical planks nailed unevenly to two cross rails between two posts."},
   {"name": "iron_gate", "group": "fences and gates", "class": "open frame", "longest": 2.5, "subject": "A single wrought iron gate with vertical bars, a scrolled top and two stone pillars on either side."},
   {"name": "post_light", "group": "lights", "class": "open frame", "longest": 0.6, "subject": "A single tall wooden lamp post with a curved iron arm holding a glowing lantern."},
   {"name": "candelabra", "group": "lights", "class": "open frame", "longest": 0.5, "subject": "A single iron candelabra standing on three feet, holding five lit candles on curved arms."},

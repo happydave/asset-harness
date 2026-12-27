@@ -77,10 +77,8 @@ burst VFX/ragdoll on a defined failure event. The `vfx` track already produces b
 
 External web-AI-researcher pass (2026-07-08) surveying the current AI mesh-gen + auto-rig + animation
 landscape, per-tool output licensing (read against actual license text / ToS), indie/solo-dev reports,
-and Bevy import specifics. Full raw results:
-[`research/web-research-rigged-avatars.md`](../../../tickets/docs/projects/asset-harness/research/web-research-rigged-avatars.md)
-(under `tickets/docs/projects/asset-harness/research/`). Confidence labels below follow
-`workflow/skills/evidence.md`. No local feasibility probe yet — that is the first prototype (see
+and Bevy import specifics. The confidence
+labels below say how well each claim is supported. No local feasibility probe yet — that is the first prototype (see
 Recommendation); the research is decisive enough to act on without it.
 
 ## Findings

@@ -1,6 +1,6 @@
 # WI 1607: Z-Image Base step count, Base→Turbo handoff, weighting, Fun ControlNet on Base
 
-Spike record: tickets `docs/pending/1607-ah-spike-zimage-steps-and-latent-handoff/spike.md` (design, results, verdict).
+The artifacts of WI 1607's spike.
 
 - `code/`: `zspike.py` (the plan: 47 stills and 5 canny extractions against a loopback ComfyUI), `sheets.py`
   (comparison sheets, 1:1 crops, blind sheets, ControlNet edge read), `start.sh` / `run_batch.sh` /

@@ -11,7 +11,7 @@ working MoGe path to real use on terrain (the Sounding ground/LOD/backdrop need)
 
 ## Infra note (how Blender runs)
 
-`ai2` (192.168.2.126) is a **separate box** from the workstation (192.168.2.133); Blender 4.0.2
+`ai2` is a **separate box** from the workstation; Blender 4.0.2
 is on `ai2`, my shell is on the workstation. So Blender is driven **over SSH** (`ssh ai2 'blender
 --background --python …'`), scp'ing the glb across. Reusable script: `prototypes/blender_decimate.py`
 (`import glTF → COLLAPSE-decimate → export glTF`, textures/UVs preserved).

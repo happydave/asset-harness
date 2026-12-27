@@ -2,8 +2,7 @@
 
 Scaffolding from the WI 1599 spike: does the edit model preserve non-human race features (horns,
 snouts, tusks) when it re-projects a character to a new angle? Short answer: **yes — nothing was
-humanised in any of 11 runs.** Full evidence and verdict:
-`tickets/docs/pending/1599-ah-spike-edit-model-non-human-faces/spike.md`.
+humanised in any of 11 runs.**
 
 Nothing here is production code. It is the smallest thing that produced a decisive result, kept
 because WI 1611's harness will need the same graph.

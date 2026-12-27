@@ -45,7 +45,7 @@ or locomotion, the events to derive, and the set's jerk limit.
 - `<set>_entry.json`: the set's `clip-set` catalog entry, holding the same records. Its licence allows
   redistribution on its own only when every clip's does. The credits list can be made from it alone
   (`contracts_rules.credits`).
-- `<set>_pack.json`: the sandbox-classic-pack client's `sequences` (index, id, duration, move speed).
+- `<set>_pack.json`: the consuming client's `sequences` (index, id, duration, move speed).
 - `CREDITS.md`: generated from the records.
 
 ## The retarget

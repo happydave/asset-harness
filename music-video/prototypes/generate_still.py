@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 from pathlib import Path
 
@@ -74,7 +75,7 @@ def build_graph(prompt: str, negative: str, *, width: int, height: int, seed: in
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--server", default="http://ai2:8188")
+    ap.add_argument("--server", default=os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188"))
     ap.add_argument("--prompt", required=True, help="full positive prompt (subject + style)")
     ap.add_argument("--negative", default=DEFAULT_NEGATIVE)
     ap.add_argument("--out", required=True, help="output path stem")

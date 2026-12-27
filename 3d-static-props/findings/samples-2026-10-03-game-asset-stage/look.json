@@ -47,11 +47,11 @@
   "fail",
   "generic: the end goes polygonal (the lathe found no clean axis with the cradle)"
  ],
- "2120_elwynn_fence": [
+ "2120_rail_fence": [
   "hold",
   "posts and rails kept"
  ],
- "2120_westfall_fence": [
+ "2120_plank_fence": [
   "hold",
   "planks kept, one piece now"
  ],

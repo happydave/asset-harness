@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# WI 2882 (from WI 2784's container.sh): the WI 1611 image (ComfyUI 0.34.6) on ai2 as notdave, rootless podman, on 127.0.0.1:7124.
+# WI 2882 (from WI 2784's container.sh): the WI 1611 image (ComfyUI 0.34.6) on ai2, rootless podman, on 127.0.0.1:7124.
 # Qwen-Image-Edit-2511 int8 from ~/wi1599/models and Wan-Animate-2 from ~/wi2784/models, read-only, through
 # extra_models.yaml; the shared text encoders read-only. No loras folder is mounted from either work item.
 #   container.sh TAG [main.py args...]

@@ -21,6 +21,7 @@ against a fake in test_preflight.py.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -38,7 +39,7 @@ except ImportError:  # the first precondition of all
 HERE = Path(__file__).resolve().parent
 TRACK = HERE.parent
 STAGES = ("song", "align", "still", "clip", "render")
-DEFAULT_SERVER = "http://ai2:8188"
+DEFAULT_SERVER = os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188")
 DEFAULT_HOST = "ai2"
 IDLE_GPU_PCT = 10  # healthy idle is ~3 %, compute ~100 %; a running job below this is the hang fingerprint
 MMAP_DROPIN = "/etc/systemd/system/comfyui.service.d/disable-mmap-workaround.conf"

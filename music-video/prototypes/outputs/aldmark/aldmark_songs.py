@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Aldmark song sweep: songs from the tickets song book through the song stage (select_song.py).
+"""Aldmark song sweep: songs from the song book through the song stage (select_song.py).
 
-The song book (tickets docs/projects/aldmark/songs.md) is the single source of the tags, settings and
+The song book ($SONG_BOOK, a Markdown file, default songs.md) is the single source of the tags, settings and
 lyrics. Each spec carries its `language`, which the pipeline sends to the encoder (asset-harness WI
 2462), so German songs are sung as German.
 
     python3 aldmark_songs.py "Namen im Stein" "Die Feuerkette" "Doon in the Deep" [--seeds 4611,4612,4613]
 """
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
@@ -16,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 import select_song  # noqa: E402
 
-SONG_BOOK = Path("/home/notdave/Documents/tickets/docs/projects/aldmark/songs.md")
+SONG_BOOK = Path(os.environ.get("SONG_BOOK", "songs.md"))
 
 
 def slug(title: str) -> str:

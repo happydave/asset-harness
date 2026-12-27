@@ -39,9 +39,9 @@ precondition the character does not meet (a hair control without hair, `prop-on-
 **Clip sets from library clips (WI 2794, 2026-11-29):** [`clips/`](clips/README.md) retargets
 licence-recorded library clips onto MPFB 2's `game_engine` armature (built from MPFB's own rig file) with
 our own headless Blender script, keys what the library lacks, refuses any clip that fails thirteen checks,
-and writes the set glb, its clip records, the sandbox-classic-pack sequences and a credits list generated
+and writes the set glb, its clip records, the consuming client's sequences and a credits list generated
 from each clip's licence. No clip is built from a kit whose licence `.txt` has not been read and archived.
-The first set, [`clips/out/pack12/`](clips/out/pack12/CREDITS.md), is the sandbox-classic-pack client's 12
+The first set, [`clips/out/pack12/`](clips/out/pack12/CREDITS.md), is a game client's 12
 animations: ten from Quaternius's free Universal Animation Library 1 and 2 (CC0), and a two-hand attack and a
 ground sit keyed here. UAL 1's `Jump_Start` was refused because its right foot sinks 7.4 cm below its own ground.
 
@@ -154,7 +154,7 @@ both; AI-mesh comparison (Meshy→UniRig) is an owner-run recipe in the B findin
 `blender_corn.py --vrm` — 19-bone humanoid map (no re-rig), clean-lane meta, a husk-tuft spring chain,
 game-lane `.glb` kept (VRMs drop clips by convention). The reusable exporter is
 [`prototypes/vrm_export.py`](prototypes/vrm_export.py); [findings](findings/2026-07-14-corn-vrm.md).
-Needs Blender 4.2+ with the saturday06 VRM add-on (on ai2: `~/blender-4.2/blender`, WI 933; as user `notdave` since WI 1524). [visual/manual]
+Needs Blender 4.2+ with the saturday06 VRM add-on (on ai2: `~/blender-4.2/blender`, WI 933). [visual/manual]
 three-vrm browser load pending. This is the VTuber ladder's walking skeleton — it de-risks the export chain
 before the WI 926 skinned + shape-key kill-shot. **Until 2026-12-26 these files faced backwards** (WI 3703): corn is now
 built facing Blender -Y, glTF +Z, and [`prototypes/avatar_facing.py`](prototypes/avatar_facing.py) checks it.

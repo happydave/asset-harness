@@ -2,7 +2,7 @@
 """Generate spider-miner body/head sprite CANDIDATES for DWA WI 813.
 
 Single subject + single control primitive + the shared STYLE anchor, sweeping the SEED across N
-candidates so Dave can pick the final. Seed is the harness's coherence-preserving lever (see
+candidates so the owner can pick the final. Seed is the harness's coherence-preserving lever (see
 generate_fleet.py): everything else is held fixed, so the candidates are the "same design, rolled
 a few times." Writes each candidate's RGBA/opaque/canny, a manifest, and a single contact-sheet
 image for side-by-side comparison.
@@ -14,6 +14,7 @@ Outputs -> outputs/spider_miner/.  Once picked, atlas the chosen RGBA with build
 """
 import argparse
 import json
+import os
 import uuid
 from pathlib import Path
 
@@ -24,7 +25,7 @@ import make_primitives
 from run_zimage_controlnet import (STYLE, build_graph, compose, download, queue,
                                    upload_image, wait)
 
-SERVER = "http://ai2:8188"
+SERVER = os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188")
 BASE_SEED = 729703840979498          # same family as the shipped fleet (coherence)
 STRENGTH = 0.85
 

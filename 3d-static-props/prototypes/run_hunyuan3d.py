@@ -12,6 +12,7 @@ Requires `hunyuan3d-dit-v2_fp16.safetensors` in ComfyUI/models/checkpoints/ (bun
 MODEL+CLIP_VISION+VAE). Stdlib + requests only.
 """
 import argparse
+import os
 import time
 import uuid
 from pathlib import Path
@@ -92,7 +93,7 @@ def download(server, hist, out_dir: Path) -> list[Path]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--server", default="http://ai2:8188")
+    ap.add_argument("--server", default=os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188"))
     ap.add_argument("--image", required=True, help="concept image (single object, plain background)")
     ap.add_argument("--name", default="prop")
     ap.add_argument("--seed", type=int, default=7)

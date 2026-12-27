@@ -18,13 +18,14 @@ gradient), and `tone` (anchor the albedo's mean colour to a target sRGB — the 
 their consuming biomes' tints).
 """
 import json
+import os
 import sys
 from pathlib import Path
 
 import gen_albedo
 import derive_pbr
 
-SERVER = "http://ai2:8188"
+SERVER = os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188")
 SEED = 424242
 SIZE = 1024
 

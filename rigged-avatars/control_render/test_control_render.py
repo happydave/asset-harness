@@ -277,7 +277,7 @@ def test_safety(tmp):
     check("safety 1: a sibling of both is allowed", may_write(tmp / "o", src2)[0])
     good = "/tmp/tmp.ddGneVu9DM"
     check("safety 2: a whole mktemp path may be removed", may_remove_remote(good))
-    for bad in ("/tmp", "/", "~", good + "/..", "/tmp/tmp.short", "/home/notdave/tmp.ddGneVu9DM", "", good + "\n"):
+    for bad in ("/tmp", "/", "~", good + "/..", "/tmp/tmp.short", "/home/someone/tmp.ddGneVu9DM", "", good + "\n"):
         check(f"safety 2: {bad!r} may not be removed", not may_remove_remote(bad))
 
 

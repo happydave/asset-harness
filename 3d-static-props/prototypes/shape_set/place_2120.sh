@@ -3,9 +3,10 @@
 # lane sidecar, the reports and a provisional.json carrying both marks; sheets as webp.
 #   place_2120.sh NAME...
 set -eu
-D=/home/notdave/Documents/projects/asset-harness/3d-static-props/findings/samples-2026-10-02-zone-pool
-M=/home/notdave/Documents/projects/asset-harness/3d-static-props/prototypes/shape_set/zone_pool_manifest.json
-R=sandbox-classic-pack/tmp/2120
+here=$(cd "$(dirname "$0")" && pwd)
+D=$here/../../findings/samples-2026-10-02-zone-pool
+M=$here/zone_pool_manifest.json
+R=${RUN_ROOT:-prop-runs}/2120
 mkdir -p "$D/sheets" "$D/.png"
 for s in "$@"; do
   mkdir -p "$D/$s"

@@ -1,0 +1,238 @@
+{
+ "consumer": "fantasy-props",
+ "budgets": "Look 1: props 100-300 triangles, textures 512 or smaller",
+ "categories": {
+  "barrel": {
+   "class": "round",
+   "budget": 300,
+   "texture": 512,
+   "governing": "horizontal",
+   "size": 0.9,
+   "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
+  },
+  "jar": {
+   "class": "round",
+   "budget": 300,
+   "texture": 512,
+   "governing": "horizontal",
+   "size": 0.5,
+   "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
+  },
+  "bottle": {
+   "class": "round",
+   "budget": 300,
+   "texture": 512,
+   "governing": "horizontal",
+   "size": 0.15,
+   "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
+  },
+  "chest": {
+   "class": "box",
+   "budget": 300,
+   "texture": 512,
+   "governing": "horizontal",
+   "size": 1.0,
+   "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
+  },
+  "crate": {
+   "class": "box",
+   "budget": 300,
+   "texture": 512,
+   "governing": "horizontal",
+   "size": 1.3,
+   "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
+  },
+  "keg": {
+   "class": "round",
+   "budget": 300,
+   "texture": 512,
+   "governing": "horizontal",
+   "size": 0.7,
+   "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
+  },
+  "rail_fence": {
+   "class": "open frame",
+   "budget": 300,
+   "texture": 512,
+   "governing": "horizontal",
+   "size": 3.0,
+   "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
+  },
+  "plank_fence": {
+   "class": "open frame",
+   "budget": 300,
+   "texture": 512,
+   "governing": "horizontal",
+   "size": 3.0,
+   "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
+  },
+  "iron_gate": {
+   "class": "open frame",
+   "budget": 300,
+   "texture": 512,
+   "governing": "height",
+   "size": 2.2,
+   "size_source": "a round height for a prop of this kind"
+  },
+  "post_light": {
+   "class": "open frame",
+   "budget": 300,
+   "texture": 512,
+   "governing": "height",
+   "size": 4.0,
+   "size_source": "a round height for a prop of this kind"
+  },
+  "candelabra": {
+   "class": "open frame",
+   "budget": 300,
+   "texture": 512,
+   "governing": "height",
+   "size": 1.5,
+   "size_source": "a round height for a prop of this kind"
+  },
+  "lantern": {
+   "class": "small detailed",
+   "budget": 300,
+   "texture": 512,
+   "governing": "height",
+   "size": 0.6,
+   "size_source": "a guess for a hand lantern"
+  },
+  "hanging_lantern": {
+   "class": "small detailed",
+   "budget": 300,
+   "texture": 512,
+   "governing": "height",
+   "size": 1.0,
+   "size_source": "a guess for a wall-bracket lantern"
+  },
+  "table": {
+   "class": "open frame",
+   "budget": 300,
+   "texture": 512,
+   "governing": "horizontal",
+   "size": 1.8,
+   "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
+  },
+  "chair": {
+   "class": "open frame",
+   "budget": 300,
+   "texture": 512,
+   "governing": "horizontal",
+   "size": 0.6,
+   "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
+  },
+  "bookshelf": {
+   "class": "box",
+   "budget": 300,
+   "texture": 512,
+   "governing": "height",
+   "size": 4.2,
+   "size_source": "a round height for a prop of this kind"
+  },
+  "rug": {
+   "class": "flat",
+   "budget": 300,
+   "texture": 512,
+   "governing": "horizontal",
+   "size": 2.5,
+   "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
+  },
+  "planter_box": {
+   "class": "box",
+   "budget": 300,
+   "texture": 512,
+   "governing": "horizontal",
+   "size": 1.2,
+   "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
+  },
+  "utensils": {
+   "class": "cluster",
+   "budget": 300,
+   "texture": 512,
+   "governing": "horizontal",
+   "size": 0.5,
+   "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
+  },
+  "book_stack": {
+   "class": "cluster",
+   "budget": 300,
+   "texture": 512,
+   "governing": "horizontal",
+   "size": 0.4,
+   "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
+  },
+  "weapon_rack": {
+   "class": "open frame",
+   "budget": 300,
+   "texture": 512,
+   "governing": "height",
+   "size": 2.9,
+   "size_source": "a round height for a prop of this kind"
+  },
+  "mug": {
+   "class": "round",
+   "budget": 300,
+   "texture": 512,
+   "governing": "horizontal",
+   "size": 0.15,
+   "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
+  },
+  "tools": {
+   "class": "cluster",
+   "budget": 300,
+   "texture": 512,
+   "governing": "height",
+   "size": 1.6,
+   "size_source": "a round height for a prop of this kind"
+  },
+  "hay_pile": {
+   "class": "organic",
+   "budget": 300,
+   "texture": 512,
+   "governing": "horizontal",
+   "size": 1.5,
+   "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
+  },
+  "rock": {
+   "class": "organic",
+   "budget": 300,
+   "texture": 512,
+   "governing": "horizontal",
+   "size": 1.0,
+   "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
+  },
+  "cliff_rock": {
+   "class": "organic",
+   "budget": 300,
+   "texture": 512,
+   "governing": "horizontal",
+   "size": 4.0,
+   "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
+  },
+  "tombstone": {
+   "class": "slab",
+   "budget": 300,
+   "texture": 512,
+   "governing": "horizontal",
+   "size": 0.8,
+   "size_source": "WI 2120's manifest (longest horizontal side, a guess for a prop of this kind)"
+  },
+  "stump": {
+   "class": "organic",
+   "governing": "horizontal",
+   "size": 1.2,
+   "budget": 300,
+   "texture": 512,
+   "size_source": "WI 2112's shapes.sh"
+  },
+  "bench": {
+   "class": "open frame",
+   "governing": "horizontal",
+   "size": 2.0,
+   "budget": 300,
+   "texture": 512,
+   "size_source": "WI 2112's shapes.sh"
+  }
+ }
+}

@@ -5,11 +5,11 @@
 **Verdict:** partial — the model-native route **exists and is cross-attention-derived** (WI 989's
 premise is now **Confirmed**), but a custom **ComfyUI node** is the wrong means to it, and the route
 we actually have installed (`acestep_v1.5_xl_base_bf16`) is blocked on a missing alignment-layer
-config. **Default route stays post-hoc** ([WI 1001](../../../../tickets/docs/pending/1001-ah-music-video-lyric-alignment-spike/workitem.md)).
+config. **Default route stays post-hoc** (WI 1001).
 
 ## Goal
 
-Answer [WI 1003](../../../../tickets/docs/pending/1003-ah-music-video-acestep-lrc-node-spike/workitem.md):
+Answer WI 1003:
 can ACE-Step 1.5's own cross-attention be read out **through a custom ComfyUI node** to produce
 line-level lyric timings, and does that beat the post-hoc route (Demucs → WhisperX → reconcile) that
 WI 1001 already adopted (16/16 lines high-confidence, 0.04 s chorus self-consistency, 39 s CPU)?

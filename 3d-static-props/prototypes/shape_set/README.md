@@ -3,7 +3,7 @@
 Throwaway scripts that take a generated prop from the 3D lane to a game asset, kept as the input for
 WI 2092's stage. Not production code. Findings: [../../findings/2026-10-02-shape-test-set.md](../../findings/2026-10-02-shape-test-set.md) (WI 2112)
 and [../../findings/2026-10-02-zone-candidate-batch.md](../../findings/2026-10-02-zone-candidate-batch.md) (WI 2120);
-the first run is sandbox-classic-pack WI 2091's spike (tickets).
+the first run is WI 2091's spike.
 
 | Script | Host | What it does |
 |---|---|---|

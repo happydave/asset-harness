@@ -19,6 +19,7 @@ Licensing: ACE-Step 1.5 weights MIT; training data licensed + royalty-free + syn
 claim). See ../../discover.md.
 """
 import argparse
+import os
 import time
 import uuid
 from pathlib import Path
@@ -113,7 +114,7 @@ def generate(server: str, t: dict, out_dir: Path) -> Path:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--server", default="http://ai2:8188")
+    ap.add_argument("--server", default=os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188"))
     ap.add_argument("--out", default=str(Path(__file__).parent / "outputs"))
     ap.add_argument("--only", help="generate only this track name")
     args = ap.parse_args()

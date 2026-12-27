@@ -15,13 +15,14 @@ Stdlib + requests only. Importable by the other clients here; copyable by other 
 """
 from __future__ import annotations
 
+import os
 import time
 import uuid
 from pathlib import Path
 
 import requests
 
-DEFAULT_SERVER = "http://ai2:8188"
+DEFAULT_SERVER = os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188")
 OUTPUT_KINDS = ("videos", "gifs", "images", "audio")
 # Their steps combine past predictions in one fp32 product with a row for each latent element. ai2's card leaves the rows
 # from 524,288 on unwritten (WI 3334), and a clip of 33 frames at 832x480 already has 898,560.

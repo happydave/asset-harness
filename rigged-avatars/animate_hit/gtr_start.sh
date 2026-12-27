@@ -1,5 +1,5 @@
 #!/bin/bash
-# WI 2901, on gtr as notdave: start this spike's own ComfyUI 0.46.3 on 127.0.0.1:7124, its log follower and its
+# WI 2901, on gtr: start this spike's own ComfyUI 0.46.3 on 127.0.0.1:7124, its log follower and its
 # memory watchdog. Refuses when the standing service's queue is not empty (counts only), foundry holds a model,
 # the port is taken or memory is short. Never touches comfyui.service; every start goes through this script, since
 # run-comfyui.sh's own defaults are the service's name and port. Each start logs to its own folder, logs/current.

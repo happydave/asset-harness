@@ -8,6 +8,7 @@ motion; these are the sprites it consumes.
 
 Outputs per flame: <name>.png (additive, on black) + <name>_rgba.png, and a preview montage.
 """
+import os
 import pathlib
 import sys
 
@@ -17,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "pbr-materials" / "prototypes"))
 import gen_albedo  # noqa: E402  (generic Z-Image txt2img CLI/module)
 
-SERVER = "http://ai2:8188"
+SERVER = os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188")
 HERE = pathlib.Path(__file__).parent
 OUT = HERE / "outputs"
 OUT.mkdir(parents=True, exist_ok=True)

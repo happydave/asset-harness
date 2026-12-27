@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -273,7 +274,7 @@ def check_mmap(server: str) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--server", default="http://ai2:8188")
+    ap.add_argument("--server", default=os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188"))
     ap.add_argument("--image", required=True, type=Path, help="start still (opaque RGB)")
     ap.add_argument("--prompt", action="append", required=True,
                     help="motion prompt; repeat for per-link prompts (last one repeats)")

@@ -144,7 +144,7 @@ def upload_image(server: str, path: Path) -> str:
 def main() -> None:
     here = Path(__file__).parent
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--server", default="http://ai2:8188")
+    ap.add_argument("--server", default=os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188"))
     ap.add_argument("--image", required=True, help="input still (i2v start frame)")
     ap.add_argument("--prompt", required=True, help="motion prompt — see ../license-lane.md exposure 4")
     ap.add_argument("--out", default=None, help="output path stem")

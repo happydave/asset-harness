@@ -476,7 +476,7 @@
   "texture": 512,
   "governing": "height",
   "size": 1.49,
-  "size_source": "generalcandelabra01.m2, 262 placements"
+  "size_source": "the consuming game's height for a prop of this kind"
  },
  "normalisation": {
   "generator": "trellis2",

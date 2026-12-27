@@ -31,8 +31,7 @@ settings, and traps we have already paid for.
 - **Prompt hygiene is a hard gate.** Image/video/lyric prompts obey
   [`music-video/license-lane.md`](../music-video/license-lane.md): no franchise, character, living-artist,
   or named-song references. "If it would embarrass you in a credits roll, it fails."
-- **Discoverability:** the global skill convention points at `tickets/skills` + `superpowers/skills`, not
-  this repo, so the repo `README.md` links here to make these surface when working in `asset-harness`.
+- **Discoverability:** the repo `README.md` links here to make these surface when working in `asset-harness`.
 
 ## Adding a model (the shared skeleton)
 

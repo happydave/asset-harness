@@ -4,7 +4,7 @@
 **Track:** character-art
 **Verdict:** works — IlustMix survives in both roles; the Pony family is eliminated for generation
 
-Evidence for WI 1630 (`tickets/docs/pending/1630-ah-character-lane-checkpoint-search/spike.md`),
+Evidence for WI 1630,
 which holds the design, the controls and the verdict. This file is the artifact record.
 
 ## Goal
@@ -103,7 +103,7 @@ paired with a shorter negative. Restoring WI 1617's exact prompt and negative, F
 
 So the incumbent's recorded weakness is **partly a prompt-length artifact**: on the shorter roster
 prompt that the live pipeline actually uses, IlustMix's tusks come out large and clear. Filed as
-WI 1642 (`tickets/docs/pending/1642-ah-roster-does-not-reproduce-the-wi1599-cast/workitem.md`).
+WI 1642.
 *2026-09-22, WI 1642:* the roster now carries WI 1599's prompts and negatives, so the live
 pipeline's masters are made from the long prompt. This run's sweep arms were built from the short
 one (`sweep.py` reads the roster); only its FC1 reproduction control used the long one.

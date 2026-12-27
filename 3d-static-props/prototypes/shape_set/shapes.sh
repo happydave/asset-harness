@@ -2,7 +2,7 @@
 # WI 2112 on ai2: each shape of the test set through WI 2091's chain with its generic rebuild only
 # (normalise, voxel remesh and collapse to 300 triangles, a 512 colour bake, LODs, hull, gate), its
 # renders against the source (even light, and a low sun), its LOD renders, and what the rebuild kept.
-# Run from its folder (~/sandbox-classic-pack/tmp/<WI>) as `taskset -c 12-23 ./shapes.sh` (the ledger
+# Run from its folder (~/prop-runs/<WI>) as `taskset -c 12-23 ./shapes.sh` (the ledger
 # row's cores; Blender told 12 threads); the source glbs are in src/, the scripts beside this file.
 set -u
 cd "$(dirname "$0")" || exit 1

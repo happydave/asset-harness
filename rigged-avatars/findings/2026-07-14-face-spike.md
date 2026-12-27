@@ -97,7 +97,6 @@ Load `face_spike.vrm` in a browser `three-vrm` viewer and confirm **(1)** the he
 under the bone motion (skinned, not rigid) and **(2)** driving each expression (`eyeBlinkLeft`,
 `eyeBlinkRight`, `jawOpen`, `mouthSmileLeft`, and presets `blink`/`aa`/`happy`) to weight 1.0 produces a
 visibly distinct deformation. Optionally load `face_spike.vrm0.vrm` in VSeeFace for the 0.x preset path.
-Full instructions in [test.md](../../../../tickets/docs/pending/926-ah-spike-skinned-shapekey-vrm/test.md).
 This confirms the consumer-side experience; it does not gate the kill-shot verdict (already answered by the
 automated round-trip).
 

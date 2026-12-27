@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bring up the WI 1626 ComfyUI container on ai2, as notdave, rootless podman.
+# Bring up the WI 1626 ComfyUI container on ai2, rootless podman.
 #
 # Reuses WI 1611's image unchanged -- the group-shot spike needs the same core 0.34.6 stack plus
 # that work item's masters and mattes, so rebuilding would cost 31 GB to arrive at the same place.

@@ -19,6 +19,7 @@ Prompt hygiene per ../license-lane.md: no franchise, artist, or real-person name
 """
 from __future__ import annotations
 
+import os
 import shutil
 from pathlib import Path
 
@@ -33,7 +34,7 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE / "outputs"
 BUILD = OUT / "lobby"
 ASSETS = BUILD / "assets"
-SERVER = "http://ai2:8188"
+SERVER = os.environ.get("COMFYUI_SERVER", "http://127.0.0.1:8188")
 
 SONG = OUT / "clamor_hold_the_line_seed701.flac"
 TIMELINE = OUT / "clamor_hold_the_line_seed701_posthoc.timeline.json"

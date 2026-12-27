@@ -5,6 +5,6 @@ set -u
 wi=$1 s=$2
 f=$(ssh -n gtr "ls -t ~/wi1745/output/3d/wi${wi}_${s}_*.glb 2>/dev/null | head -1")
 [ -n "$f" ] || { echo "$s: no glb on gtr"; exit 1; }
-d=sandbox-classic-pack/tmp/$wi
+d=${RUN_ROOT:-prop-runs}/$wi
 scp -q -3 "gtr:$f" "ai2:$d/src/$s.glb" && scp -q -3 "gtr:$f.lane.json" "ai2:$d/src/$s.glb.lane.json" || { echo "$s: copy failed"; exit 1; }
 ssh -n ai2 "cd ~/$d && UP=${UP:-stable} SHAPES=$s taskset -c 12-23 ./shapes.sh"

@@ -1,6 +1,6 @@
 # Findings: the game-asset stage, a rebuild rule per shape class, scored on WIs 2112 and 2120's sets
 
-**Date:** 2026-10-03 · **Work item:** WI 2092 (tickets) · **Host:** `ai2`, cores 12–23 (Blender
+**Date:** 2026-10-03 · **Work item:** WI 2092 · **Host:** `ai2`, cores 12–23 (Blender
 4.2.22 headless, trimesh 5.1.1, meshoptimizer 0.2.30a0 through its library, glTF-Validator
 2.0.0-dev.3.10) · **The stage:** [../stage/](../stage/README.md)
 
@@ -85,7 +85,7 @@ of 6 agree.
   - **The others are not boxes:** the chest's lid is domed, the crate open-topped, the bookshelf a
     cabinet with feet and a cornice, the tombstone a stone on a base.
 - **The generic arm,** with the voxel chosen by pieces and debris dropped, gives one piece for the
-  Westfall fence (WI 2120: 24) and carries open frames: 6 of 8 hits.
+  plank fence (WI 2120: 24) and carries open frames: 6 of 8 hits.
 - **The planar arm crashed on the rug.** Its coarse remesh (size/40) left an empty mesh, *Hypothesis*:
   the rug is 4 cm thick, under one voxel. The generic arm took it. Blender exits 0 on a script error
   unless told otherwise, so the stage now passes `--python-exit-code 1`. The run read the missing
@@ -124,7 +124,7 @@ The pieces, floating, shape and colour rows run with no rebuild over WI 2120's g
 | keg | 1 | 1 | 6 | 3.4 % | 4.1 % | refuse |
 | barrel | 1 | 1 | 0 | 1.6 % | 1.9 % | accept |
 | bottle | 1 | 1 | 0 | 1.6 % | 1.0 % | accept |
-| elwynn_fence | 1 | 1 | 0 | 1.1 % | 1.6 % | accept |
+| rail_fence | 1 | 1 | 0 | 1.1 % | 1.6 % | accept |
 | table | 1 | 1 | 0 | 1.4 % | 1.3 % | accept |
 | chair | 1 | 1 | 0 | 1.2 % | 0.8 % | accept |
 | rock | 1 | 1 | 0 | 1.3 % | 0.8 % | accept |
@@ -141,19 +141,11 @@ The pieces, floating, shape and colour rows run with no rebuild over WI 2120's g
 - **The shape row is two-way.** Leaving out source points buried in a closed rebuild (WI 2120's
   `outside.py`) let a rebuild that encloses its source pass: a box around a sphere read 1.9 %. The
   rebuild-to-source direction reads it at 26.3 %.
-- **The consumer's light:** Elwynn's keys from the pack (`sun` and `ambient` at 12:00 and 18:00, sRGB
-  decoded as the client does), with the sun at 73° and 15°. Calibrated against WI 2091's in-game
-  capture of its generic crate: with the sun on the cameras' side (azimuth 60°), the rig shows the
-  notch and facets the game showed; at azimuth 160° it did not.
-- **The tall categories' heights** come from the Elwynn pack's most-placed model of the kind:
-  - bookshelf 4.22;
-  - weapon rack 2.91;
-  - post light 4.10;
-  - candelabra 1.49;
-  - tools 1.56;
-  - iron gate 2.23.
-
-  The two lanterns' heights (0.6 and 1.0) are guesses, since the pack's lanterns are other objects.
+- **The consumer's light:** a warm sun at 73° and 15° over a cool sky. With the sun on the cameras' side
+  (azimuth 60°), the rig shows the notch and facets WI 2091's generic crate showed in game; at azimuth
+  160° it did not.
+- **The tall categories' heights** are the consuming game's for props of the kind. The two lanterns'
+  heights (0.6 and 1.0) are guesses.
 - **Time:** 14–50 s a prop, 821 s for all 33. The first arm's success is the fast path.
 
 **Correction (WI 2143, 2026-10-03):** the tombstone was not shrunk by the debris rule. The three

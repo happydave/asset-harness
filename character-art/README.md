@@ -4,9 +4,7 @@ Generation of **character assets**: portraits and profile pictures, reference / 
 VTT tokens, group shots. The asset class is characters; the first consumer is the D&D campaign
 (`dnd-platform`), but the track is scoped as an asset class rather than as one campaign's lane.
 
-Track opened 2026-09-19 from the WI 1591 research series (six rounds, archived in the tickets repo
-under `docs/projects/asset-harness/research/`). Start with the digest:
-`docs/pending/1591-ah-dnd-character-art-research/discover.md`.
+Track opened 2026-09-19 from the WI 1591 research series, six rounds.
 
 ## Boundary with other tracks
 
@@ -19,8 +17,7 @@ under `docs/projects/asset-harness/research/`). Start with the digest:
 
 ## The architecture (designed and approved, 2026-09-19 — WI 1598)
 
-**Split generation lane, single finishing lane.** The design lives in the tickets repo at
-`docs/projects/asset-harness/design-character-art.md`; a working implementation of it is at
+**Split generation lane, single finishing lane.** A working implementation of the design is at
 [`prototypes/harness/`](prototypes/harness/), with findings in
 [`findings/2026-09-20-harness-prototype.md`](findings/2026-09-20-harness-prototype.md).
 
@@ -33,7 +30,7 @@ under `docs/projects/asset-harness/research/`). Start with the digest:
 
 ## Model lanes and licence
 
-Per the owner decision of 2026-09-19 (see tickets WI 1594):
+Per the owner decision of 2026-09-19 (WI 1594):
 
 - **Clean lane (anything that could ship): Illustrious XL v1.1.** It declares OpenRAIL++-M explicitly
   with a `license_link` to the canonical text. v2.0 declares a bare `creativeml-openrail-m` tag that

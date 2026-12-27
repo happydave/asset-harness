@@ -1,6 +1,6 @@
 # WI 2882: one character design across 8 direction anchors
 
-Spike record: tickets `docs/pending/2882-ah-spike-consistent-direction-anchors/spike.md`. Verdict: neither route gives
+Verdict: neither route gives
 one design across the 8 directions. Route (1), Qwen-Image-Edit-2511 with WI 2784's `A_left_s2` as a second picture,
 copies the reference's side view. Route (2), the same edit from a figure coloured by part, keeps the views and loses the
 design. 8-direction sets stay with the 3D bake.

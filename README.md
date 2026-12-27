@@ -10,6 +10,16 @@ a first-asset walkthrough. **Here to make a music video?** The
 Per-track status lives in the [tracks table](#tracks--status) below; each track's own
 `README.md`, `discover.md`, and `findings/` hold the detail.
 
+**Reusing a sample asset?** Not every sample here is cleared for reuse. Read
+[Sample assets](#sample-assets) first.
+
+**Names you will meet.** `WI 1234` is a work item in the maintainers' private tracker. `ai`, `ai2`, `ai3` and
+`gtr` are our machines, named in the findings because the hardware matters: an RTX 5070 workstation, an AMD
+R9700 (gfx1201), an RTX 5090 and a Strix Halo APU (gfx1151). `reeve` is our tool for reserving them; without
+it, skip the reservation steps. Scripts that call ComfyUI take `--server` or read `COMFYUI_SERVER`, and
+default to `http://127.0.0.1:8188`. Run logs and records under `findings/` are kept as they were written,
+paths included.
+
 ## How this repo is organized
 
 Work is split into independent **per-asset-class tracks**. Each track is a self-contained
@@ -56,7 +66,7 @@ Legend: ⚪ not started · 🟡 in progress · 🟢 repeatable harness exists
   This gates which assets can go into a "clean" (commercially redistributable) pack later.
   Training data that a maker leaves out, or names under a restricted licence without comment, does
   not reject the model by itself. It goes in the training-data register
-  (`docs/projects/asset-harness/training-data-register.md` in the tickets repository).
+  in the maintainers' private notes.
 - **Local-first.** Try ComfyUI locally before reaching for hosted APIs; if a hosted service is
   used, note why local fell short.
 - Large generated outputs and model weights are git-ignored (see `.gitignore`); commit
@@ -133,7 +143,22 @@ for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
 dual licensed as above, without any additional terms or conditions.
 
 **This license covers the harness itself** — the scripts, workflows, and docs in
-this repo. It does **not** relicense generated asset outputs: each generated asset
-carries its own effective license, determined by the *most restrictive link* in its
-model/LoRA/ControlNet chain (see [Conventions](#conventions)). Check an asset's
-`findings.md` before redistributing it.
+this repo. It does **not** relicense generated asset outputs.
+
+### Sample assets
+
+Each generated asset carries its own effective license, determined by the *most restrictive link* in its
+model/LoRA/ControlNet chain (see [Conventions](#conventions)). Some samples are kept only as evidence and
+are **not cleared to ship or redistribute**. Among them:
+
+- anything whose record says `conditional`, or has `commercial_in_game` or `standalone_redistributable` false:
+  the generated 3D props, and the older 2D atlases whose ids end in `-birefnet`;
+- most `character-art` samples, made with checkpoints we use for personal work only.
+
+Before reusing an asset, read the record beside it and its track's findings. If neither clears it, treat it as
+not cleared.
+
+## AI use
+
+AI coding tools, mainly Anthropic's Claude, were used heavily in this project. The maintainers direct the work
+and are responsible for what is released.

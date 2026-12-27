@@ -1,6 +1,6 @@
 # Findings: the game-asset stage's second pass, re-scored on WIs 2112 and 2120's sets
 
-**Date:** 2026-10-03 · **Work item:** WI 2143 (tickets) · **Host:** `ai2`, cores 12–23 (Blender
+**Date:** 2026-10-03 · **Work item:** WI 2143 · **Host:** `ai2`, cores 12–23 (Blender
 4.2.22 headless, trimesh 5.1.1, scipy 1.18.1, glTF-Validator 2.0.0-dev.3.10) · **The stage:**
 [../stage/](../stage/README.md) · **Before:** [WI 2092's findings](2026-10-03-game-asset-stage.md)
 

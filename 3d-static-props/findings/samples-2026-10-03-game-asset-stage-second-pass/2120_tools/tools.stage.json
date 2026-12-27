@@ -476,7 +476,7 @@
   "texture": 512,
   "governing": "height",
   "size": 1.56,
-  "size_source": "shovel.m2, 148 placements"
+  "size_source": "the consuming game's height for a prop of this kind"
  },
  "normalisation": {
   "generator": "trellis2",

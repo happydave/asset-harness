@@ -1,6 +1,6 @@
 # wan_action
 
-Throwaway code and findings of tickets WI 2839 (spike): Wan2.2 I2V action and locomotion prompts on `ai2`, fp8_scaled,
+Throwaway code and findings of WI 2839 (spike): Wan2.2 I2V action and locomotion prompts on `ai2`, fp8_scaled,
 no LoRA. The verdict and every measured number are in the work item's `spike.md`; this folder holds what it rests on.
 
 | File | What it does |
@@ -25,6 +25,6 @@ no LoRA. The verdict and every measured number are in the work item's `spike.md`
 Measures need `../../2d/cliptools/.venv` (NumPy, SciPy, Pillow). A clip needs an ephemeral ComfyUI on `ai2` under a
 reeve claim, reached by an ssh tunnel on port 7124 (`findings/server/start.sh`).
 
-`findings/wi2851/` holds tickets WI 2851's (33 and 49 frame strikes): run records, measures, sheets of every second frame
+`findings/wi2851/` holds WI 2851's (33 and 49 frame strikes): run records, measures, sheets of every second frame
 and three GIFs, the blind read's sheets of every frame and key, and the server's launch script, logs and VRAM samples.
 Its mp4s in `findings/wi2851/clips/` stay on `ai`, out of git.
